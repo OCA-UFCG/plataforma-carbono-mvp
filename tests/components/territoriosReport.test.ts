@@ -486,6 +486,9 @@ describe('ThemeStep', () => {
     // The rainiest year is the chart's default, outlined, and the one Tab reaches.
     expect(markup).toMatch(/class="tg-ybar tg-ybar--selected"[^>]*aria-label="1985: 1.618 mm, chuvoso" tabindex="0"/)
     expect(markup.match(/role="img" aria-label="\d{4}: /g)).toHaveLength(41)
+    // The bars' group is named by its question, the keys read after it.
+    const labelledBy = /<div role="group" aria-labelledby="([^"]+)"/.exec(markup)![1]
+    expect(markup).toContain(`<h4 id="${labelledBy}" class="tg-section-title">Como foi a chuva ano a ano?</h4>`)
     // The old answer, strip and chart titles are not drawn in the frames.
     expect(markup).not.toContain('A chuva ficou')
     expect(markup).not.toContain('Como foi a classificação ao longo do tempo?')

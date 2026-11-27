@@ -17,6 +17,7 @@ import {
   landUseGroupShares,
   rainChart,
   rainComparison,
+  rainCounts,
   rainKind,
   rainPeriod,
   rainRank,
@@ -257,6 +258,12 @@ describe('rain', () => {
     expect(rainRank(chart, 2025)).toEqual({ position: 8, total: 40, end: 'seco' })
     expect(rainRank(chart, 1988)).toBeNull()
     expect(rainRank(chart, 1900)).toBeNull()
+  })
+
+  it('counts the years of each class, 14, 13 and 14 of 41, leaving out a year without data', () => {
+    expect(rainCounts(rainChart(paraiba(), withBiome)!)).toEqual({ seco: 14, normal: 13, chuvoso: 14 })
+    const series = paraiba().map((p, i) => (i === 3 ? { ...p, value: null } : p))
+    expect(rainCounts(rainChart(series, withBiome)!)).toEqual({ seco: 13, normal: 14, chuvoso: 13 })
   })
 
   it('takes the rainiest year as the chart\'s default, the earliest on a tie', () => {

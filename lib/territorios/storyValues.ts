@@ -465,6 +465,13 @@ export function rainRank(
   return { position: ahead + 1, total: values.length, end }
 }
 
+/** How many of the years measured fall in each class: 14, 13 and 14 of 41. */
+export function rainCounts(data: RainChartData): Record<RainYearKind, number> {
+  const counts: Record<RainYearKind, number> = { seco: 0, normal: 0, chuvoso: 0 }
+  for (const y of data.years) if (y.valueMm !== null && y.kind) counts[y.kind] += 1
+  return counts
+}
+
 /** The rainiest year, the earliest on a tie: the default year of the rain chart. */
 export function rainiestYear(data: RainChartData): number {
   let best: { year: number; valueMm: number } | null = null

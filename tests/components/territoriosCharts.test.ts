@@ -295,6 +295,11 @@ describe('YearBarChart', () => {
     expect(markup).toMatch(/aria-label="2011: 1.082 mm, chuvoso" tabindex="0"/)
   })
 
+  it('names the group by the heading it is given, and by nothing when given none', () => {
+    expect(html(YearBarChart, props({ labelledBy: 'chuva-anos' }))).toMatch(/<div role="group" aria-labelledby="chuva-anos" aria-describedby="/)
+    expect(html(YearBarChart, props())).not.toContain('aria-labelledby')
+  })
+
   it('outlines the selected year with a pointer over it', () => {
     const markup = html(YearBarChart, props())
     expect(markup.match(/tg-ybar--selected/g)).toHaveLength(1)

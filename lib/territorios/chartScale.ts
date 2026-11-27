@@ -27,6 +27,14 @@ export function niceTicks(max: number): number[] {
 }
 
 /**
+ * A key the chart may take: none of Alt, Ctrl or ⌘ held, so the browser's own
+ * shortcuts (Alt+← goes back) still reach the browser.
+ */
+export function isPlainKey(event: { altKey: boolean; ctrlKey: boolean; metaKey: boolean }): boolean {
+  return !event.altKey && !event.ctrlKey && !event.metaKey
+}
+
+/**
  * The bar a key moves the selection to: ← and → one year, kept between the
  * ends; Home the first, End the last. Null for any other key, which the page
  * keeps.

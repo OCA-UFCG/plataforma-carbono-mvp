@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { moveSelection, niceTicks } from '@/lib/territorios/chartScale'
+import { isPlainKey, moveSelection, niceTicks } from '@/lib/territorios/chartScale'
 
 describe('niceTicks', () => {
   it('takes the smallest step of 1, 2, 2,5, 3 or 5 × 10ⁿ that covers the maximum in at most six ticks from 0', () => {
@@ -41,6 +41,14 @@ describe('moveSelection', () => {
   it('goes to the first and the last year with Home and End', () => {
     expect(moveSelection('Home', 12, 41)).toBe(0)
     expect(moveSelection('End', 12, 41)).toBe(40)
+  })
+
+  it('leaves a key with Alt, Ctrl or ⌘ to the browser, as Alt+← goes back', () => {
+    const none = { altKey: false, ctrlKey: false, metaKey: false }
+    expect(isPlainKey(none)).toBe(true)
+    expect(isPlainKey({ ...none, altKey: true })).toBe(false)
+    expect(isPlainKey({ ...none, ctrlKey: true })).toBe(false)
+    expect(isPlainKey({ ...none, metaKey: true })).toBe(false)
   })
 
   it('leaves every other key to the page', () => {

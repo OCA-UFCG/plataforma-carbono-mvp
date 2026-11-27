@@ -5,14 +5,24 @@
 // its year, which the parent shows in its summary above the chart, and the
 // selected bar is outlined with a pointer over it. Rain uses it, and fire will.
 //
-// The bars are what a screen reader reads: a group described by its keys, and
-// one image per year, "1985: 1.618 mm, chuvoso". Only the selected bar is in
-// the Tab order (roving tabindex); ← → Home End move the selection; leaving
-// the chart, by mouse or by focus, hands the year back to the parent's
-// default. The axes repeat the bars' words and are hidden from it.
+// The bars are what a screen reader reads: a group named by the chart's
+// heading and described by its keys, and one image per year, "1985: 1.618 mm,
+// chuvoso". Only the selected bar is in the Tab order (roving tabindex);
+// ← → Home End move the selection; leaving the chart hands the year back to
+// the parent's default. While a bar holds the focus, the focus and the
+// selection stay one: the pointer moves the focus with it, and the mouse
+// leaving does not reset the year the keyboard is on. The axes repeat the
+// bars' words and are hidden from it.
 
-import { useId, useRef, type FocusEvent, type KeyboardEvent, type SyntheticEvent } from 'react'
-import { moveSelection } from '@/lib/territorios/chartScale'
+import {
+  useId,
+  useRef,
+  type FocusEvent,
+  type KeyboardEvent,
+  type MouseEvent,
+  type SyntheticEvent,
+} from 'react'
+import { isPlainKey, moveSelection } from '@/lib/territorios/chartScale'
 import { cssVars, outlineOf } from './ChartFigure'
 import '@/app/territorios-graficos.css'
 
@@ -40,6 +50,8 @@ export interface YearBarChartProps {
   mean?:       number
   /** How to use the keys, the group's description. */
   instruction: string
+  /** Id of the chart's heading, the group's name ("Como foi a chuva ano a ano?"). */
+  labelledBy?: string
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100
@@ -51,7 +63,7 @@ function heightPct(value: number, top: number): number {
 }
 
 export default function YearBarChart({
-  bars, selected, onSelect, onLeave, ticks, formatTick, mean, instruction,
+  bars, selected, onSelect, onLeave, ticks, formatTick, mean, instruction, labelledBy,
 }: YearBarChartProps) {
   const instructionId = useId()
   const barRefs = useRef<(HTMLDivElement | null)[]>([])
@@ -68,16 +80,33 @@ export default function YearBarChart({
     return bar && Number.isInteger(at) && at >= 0 && at < count ? at : null
   }
 
-  // Hover, click and focus select the bar they land on. They are handled on
-  // the group, as the keys are, so the bars stay plain images.
+  // Click and focus select the bar they land on. They are handled on the
+  // group, as the keys and the pointer are, so the bars stay plain images.
   function select(event: SyntheticEvent) {
     const at = barAt(event)
     if (at !== null && bars[at].year !== selected) onSelect(bars[at].year)
   }
 
-  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+  /** Whether a bar of this chart holds the focus. */
+  const holdsFocus = (group: HTMLElement) => group.contains(document.activeElement)
+
+  // Hover selects a bar; with the focus on another bar, the focus moves with
+  // it (and selects it), so the focused bar is always the one in the Tab order.
+  function onMouseOver(event: MouseEvent<HTMLDivElement>) {
     const at = barAt(event)
     if (at === null) return
+    if (holdsFocus(event.currentTarget)) barRefs.current[at]?.focus({ preventScroll: true })
+    else if (bars[at].year !== selected) onSelect(bars[at].year)
+  }
+
+  // The mouse leaving gives the year back, unless the keyboard is on it.
+  function onMouseLeave(event: MouseEvent<HTMLDivElement>) {
+    if (!holdsFocus(event.currentTarget)) onLeave()
+  }
+
+  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    const at = barAt(event)
+    if (at === null || !isPlainKey(event)) return
     const next = moveSelection(event.key, at, count)
     if (next === null) return
     event.preventDefault()
@@ -102,14 +131,15 @@ export default function YearBarChart({
         {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the spec's pattern (Charts): a group of role=img bars with a roving tabindex, the keys and the pointer moving the selection */}
         <div
           role="group"
+          aria-labelledby={labelledBy}
           aria-describedby={instructionId}
           className="tg-ybars-bars"
           onKeyDown={onKeyDown}
-          onMouseOver={select}
+          onMouseOver={onMouseOver}
           onClick={select}
           onFocus={select}
           onBlur={onBlur}
-          onMouseLeave={onLeave}
+          onMouseLeave={onMouseLeave}
         >
           {bars.map((bar, i) => {
             const isSelected = i === selectedAt
