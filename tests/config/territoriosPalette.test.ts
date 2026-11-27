@@ -127,26 +127,22 @@ const OUTLINED = new Set<string>([
 ])
 
 describe('Territórios palette', () => {
-  it('takes the tab colors of the design, fire in the slot it gave degradation', () => {
-    // Figma 19257:5752: carbon green, land brown, rain blue.
+  it('takes the tab colors of the handoff', () => {
+    // Figma 19591:17345, "Cores por aba".
     expect(STEP_COLORS).toEqual({
       territorio: '#587c22',
+      chuva:      '#2f6f82',
+      uso:        '#8c6239',
+      fogo:       '#c2561f',
       estoque:    '#27725b',
-      fluxo:      '#27725b',
-      uso:        '#7f765a',
-      fogo:       '#7f765a',
-      chuva:      '#367483',
-      resumo:     '#587c22',
+      fluxo:      '#4a5d8f',
     })
   })
 
-  it('reads each tab color at 3:1 on the page and on a summary card', () => {
-    // Icons, 24 px titles, 40 px figures and chart bars: large text and
-    // graphics, which WCAG holds to 3:1. --bg-superficie, the summary cards.
-    const CARD_SURFACE = '#fefcf7'
+  it('reads each tab color at 3:1 on the page', () => {
+    // Icons and 24 px titles: large text and graphics, which WCAG holds to 3:1.
     for (const [step, color] of Object.entries(STEP_COLORS)) {
       expect(contrast(color, SURFACE_COLOR), `${step} on the page`).toBeGreaterThanOrEqual(3)
-      expect(contrast(color, CARD_SURFACE), `${step} on a card`).toBeGreaterThanOrEqual(3)
     }
   })
 

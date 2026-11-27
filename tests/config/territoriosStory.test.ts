@@ -6,6 +6,7 @@ import { LAYER_META } from '@/config/mapa/layerMeta'
 import { CHOOSER } from '@/config/territorios/chooserScript'
 import {
   clippedToBiome,
+  GLOSSARY_SLUGS,
   LAND_USE_YEARS,
   RAIN_FIRST_YEAR,
   RAIN_LAST_YEAR,
@@ -46,12 +47,26 @@ describe('STORY_THEMES', () => {
   })
 })
 
-describe('glossarySlug', () => {
+describe('GLOSSARY_SLUGS', () => {
   // The story links /glossario?termo=<slug> without importing the terms, whose
   // texts would ride into its bundle; an unknown slug opens the first term.
-  it('names a term the Glossário has, for every theme', () => {
+  it('names a term the Glossário has, for every tab that has one', () => {
     const slugs = TERMOS.map((t) => t.slug)
-    for (const theme of STORY_THEMES) expect(slugs, theme.id).toContain(theme.glossarySlug)
+    for (const [step, slug] of Object.entries(GLOSSARY_SLUGS)) {
+      if (slug !== null) expect(slugs, step).toContain(slug)
+    }
+  })
+
+  // "Bioma Caatinga" and "Queimadas" are not terms of the Glossário yet.
+  it('gives each tab the term of the handoff', () => {
+    expect(GLOSSARY_SLUGS).toEqual({
+      territorio: null,
+      chuva:      'fotossintese',
+      uso:        'degradacao',
+      fogo:       null,
+      estoque:    'estoque-de-carbono',
+      fluxo:      'fluxos-de-carbono',
+    })
   })
 })
 

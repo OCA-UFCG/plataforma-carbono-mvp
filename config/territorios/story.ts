@@ -78,21 +78,19 @@ export interface StoryTheme {
   railLabel: string
   /** Year of the map on this step; null for a static layer. */
   mapYear:   string | null
-  /** The Glossário term the linked word of "Por que importa?" opens. */
-  glossarySlug: string
 }
 
-// The order of the steps, the tabs and the summary's rows: the conditions of
-// the place first (rain, land use, fire), then the carbon they shape.
+// The order of the steps and the tabs: the conditions of the place first
+// (rain, land use, fire), then the carbon they shape.
 export const STORY_THEMES: StoryTheme[] = [
-  { id: 'chuva',   layerId: 'chirps3_pr',      railLabel: 'Chuva',        mapYear: '2025', glossarySlug: 'fotossintese' },
-  { id: 'uso',     layerId: 'lulc_mapbiomas',  railLabel: 'Uso da terra', mapYear: '2025', glossarySlug: 'estoque-de-carbono' },
-  { id: 'fogo',    layerId: 'fogo_frequencia', railLabel: 'Fogo',         mapYear: '2023', glossarySlug: 'fluxos-de-carbono' },
-  { id: 'estoque', layerId: 'estoque_carbono', railLabel: 'Estoque',      mapYear: null,   glossarySlug: 'estoque-de-carbono' },
-  { id: 'fluxo',   layerId: 'gfw_netflux',     railLabel: 'Fluxo',        mapYear: null,   glossarySlug: 'fluxos-de-carbono' },
+  { id: 'chuva',   layerId: 'chirps3_pr',      railLabel: 'Chuva',        mapYear: '2025' },
+  { id: 'uso',     layerId: 'lulc_mapbiomas',  railLabel: 'Uso da terra', mapYear: '2025' },
+  { id: 'fogo',    layerId: 'fogo_frequencia', railLabel: 'Fogo',         mapYear: '2023' },
+  { id: 'estoque', layerId: 'estoque_carbono', railLabel: 'Estoque',      mapYear: null },
+  { id: 'fluxo',   layerId: 'gfw_netflux',     railLabel: 'Fluxo',        mapYear: null },
 ]
 
-export const STEPS: StepId[] = ['territorio', 'chuva', 'uso', 'fogo', 'estoque', 'fluxo', 'resumo']
+export const STEPS: StepId[] = ['territorio', 'chuva', 'uso', 'fogo', 'estoque', 'fluxo']
 
 export const STEP_LABELS: Record<StepId, string> = {
   territorio: 'Território',
@@ -101,7 +99,20 @@ export const STEP_LABELS: Record<StepId, string> = {
   fogo:       'Fogo',
   estoque:    'Estoque',
   fluxo:      'Fluxo',
-  resumo:     'Resumo',
+}
+
+/**
+ * The Glossário term each tab opens (Figma 19591:17345). null where the
+ * handoff names a term the Glossário does not have yet, "Bioma Caatinga" and
+ * "Queimadas": the link then opens the Glossário on its first term.
+ */
+export const GLOSSARY_SLUGS: Record<StepId, string | null> = {
+  territorio: null,
+  chuva:      'fotossintese',
+  uso:        'degradacao',
+  fogo:       null,
+  estoque:    'estoque-de-carbono',
+  fluxo:      'fluxos-de-carbono',
 }
 
 export function storyTheme(id: ThemeId): StoryTheme {

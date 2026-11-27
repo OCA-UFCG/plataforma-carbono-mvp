@@ -8,7 +8,7 @@
  * this file only adds the story's aliases, overrides the base rules it needs
  * otherwise, and lays out the band and the report's panels. The components
  * bring their own sheets: the gallery, the chooser, the report's building
- * blocks, the summary, the charts and the map.
+ * blocks, the charts and the map.
  */
 
 :root {
@@ -158,11 +158,35 @@ input:focus-visible,
   padding-block: 40px;
 }
 
-/* The design's green (19254:37347), 4.75:1 on --am-100. Beside the
-   actions it may shrink below its longest word and wrap. */
-.territorios-secao-titulo {
+/* The title with the report's eyebrow over it and subtitle under it, 4 px
+   apart (Figma 19591:12020). Beside the actions it may shrink below its
+   longest word and wrap. */
+.territorios-secao-titulos {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
   min-width: 0;
+}
+
+/* The design's green (19254:37347), 4.75:1 on --am-100. */
+.territorios-secao-titulo {
   color: var(--role-categorica1-padrao);
+}
+
+/* "TERRITÓRIO": Rubik Medium 14/14, uppercase in the frame. */
+.territorios-secao-sobretitulo {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 14px;
+  text-transform: uppercase;
+  color: var(--bg-texto-secundario);
+}
+
+/* "Recorte paraibano dentro da Caatinga": Rubik Regular 14/20. */
+.territorios-secao-subtitulo {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--bg-texto-secundario);
 }
 
 .territorios-secao-titulo:focus {
@@ -244,11 +268,6 @@ input:focus-visible,
   align-items: stretch;
 }
 
-/* Set on the summary's tab: the attribute alone loses to the display above. */
-.territorios-relatorio[hidden] {
-  display: none;
-}
-
 .territorios-relatorio-mapa {
   position: relative;
   align-self: start;
@@ -277,7 +296,14 @@ input:focus-visible,
   min-width: 0;
 }
 
-/* The tab's question: its icon, and its color inline from STEP_COLORS (19257:5752). */
+/* The tab's name over its question, 12 px apart (Figma 19591:12020). */
+.territorios-etapa-cabecalho {
+  display: grid;
+  gap: 12px;
+}
+
+/* The tab's name: its icon, and its color inline from STEP_COLORS; Rubik
+   SemiBold 24/32. */
 .territorios-etapa-titulo {
   display: flex;
   align-items: center;
@@ -285,12 +311,20 @@ input:focus-visible,
   font-size: 24px;
   font-weight: 600;
   line-height: 32px;
-  letter-spacing: -0.144px;
+  letter-spacing: -0.1px;
 }
 
 /* Focused by a change of tab or of screen, not by the visitor. */
 .territorios-etapa-titulo:focus {
   outline: none;
+}
+
+/* Rubik Medium 16/24. */
+.territorios-etapa-pergunta {
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 24px;
+  color: var(--bg-texto-primario);
 }
 
 .territorios-passo-texto {
@@ -531,19 +565,11 @@ input:focus-visible,
     background: #ffffff;
   }
 
-  /* Only the summary prints: the rest of the page, the section's band and
-     tabs, and the open tab step aside while a report is open. */
-  body:has(.territorios-resumo) > :not(main),
-  main:has(.territorios-resumo) > :not(.territorios-secao) {
-    display: none !important;
-  }
-
   .territorios {
     max-width: none;
     padding: 0;
   }
 
-  .territorios-relatorio,
   .territorios-no-print {
     display: none !important;
   }

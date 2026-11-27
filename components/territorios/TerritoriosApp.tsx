@@ -8,7 +8,6 @@ import ReportActions, { type LocationBadge } from './ReportActions'
 import ReportBand from './ReportBand'
 import ReportTabs from './ReportTabs'
 import { useStoryScript } from './StoryScriptContext'
-import StorySummary from './StorySummary'
 import type { LandUseYear } from './StoryMap'
 import ThemeStep, { type ThemeLoad } from './ThemeStep'
 import TypeCards from './TypeCards'
@@ -22,18 +21,17 @@ import {
   type TerritoryType,
 } from '@/config/territorios/story'
 import { CHOOSER, REPORT } from '@/config/territorios/chooserScript'
-import { TERRITORY_SCRIPT, UI } from '@/config/territorios/storyScript'
+import { UI } from '@/config/territorios/storyScript'
 import { RECORTE_DATA_VERSION } from '@/lib/mapa/recorteDataVersion'
 import {
   nextStep,
   previousStep,
-  readyToPrint,
   sectionId,
-  stalePrintRequest,
   stepFromQuery,
   storyPath,
   wantedThemes,
 } from '@/lib/territorios/storyTabs'
+import { bandSubtitle, territoryNames } from '@/lib/territorios/territoryNames'
 import type { StepId, TerritoryPayload, ThemeId, ThemeResponse } from '@/types/territorios'
 
 // MapLibre needs WebGL and window.
@@ -81,9 +79,6 @@ interface Scheduler {
   inFlight:   Set<ThemeId>
 }
 
-/** The steps the map draws; the summary has no map of its own. */
-type MapStep = Exclude<StepId, 'resumo'>
-
 const THEME_IDS = STORY_THEMES.map((t) => t.id)
 const LOADING: ThemeLoad = { kind: 'loading' }
 const NO_RETRIES: ThemeId[] = []
@@ -119,34 +114,12 @@ export default function TerritoriosApp({ initialRecorte, initialFeicao, initialE
     return restored ? initialFeicao : ''
   })
   const [tab, setTab] = useState<StepId>(() => stepFromQuery(initialEtapa))
-  /**
-   * The step the map draws: the open tab's, kept through the summary so the map
-   * is where the visitor left it on the way back.
-   */
-  const [mapStep, setMapStep] = useState<MapStep>(() => {
-    const step = stepFromQuery(initialEtapa)
-    return step === 'resumo' ? 'territorio' : step
-  })
-  if (tab !== 'resumo' && tab !== mapStep) setMapStep(tab)
-  /**
-   * Whether a tab with the map has been open yet. An address can open on the
-   * summary, where the map's column is hidden, and MapLibre created in a
-   * hidden container never draws once shown: the map waits for its first tab.
-   */
-  const [mapSeen, setMapSeen] = useState(() => stepFromQuery(initialEtapa) !== 'resumo')
-  if (tab !== 'resumo' && !mapSeen) setMapSeen(true)
   const [expired, setExpired] = useState(false)
   const [landUseYear, setLandUseYear] = useState<LandUseYear>(LAND_USE_YEARS[LAND_USE_YEARS.length - 1])
 
   const [territoryLoad, setTerritoryLoad] = useState<TerritoryLoad | null>(null)
   const [territoryAttempt, setTerritoryAttempt] = useState(0)
   const [themeLoads, setThemeLoads] = useState<ThemeLoads>({ key: null, entries: {}, retrying: [] })
-  /** The territory printed with the browser's own command, which then wants every theme. */
-  const [printedKey, setPrintedKey] = useState<string | null>(null)
-  /** The territory whose summary "Baixar" prints once its last theme settles. */
-  const [printKey, setPrintKey] = useState<string | null>(null)
-  /** Counts the prints "Baixar" set off; each one prints after its commit. */
-  const [printRun, setPrintRun] = useState(0)
 
   const sectionRef = useRef<HTMLElement | null>(null)
   const bandHeadingRef = useRef<HTMLHeadingElement | null>(null)
@@ -168,19 +141,6 @@ export default function TerritoriosApp({ initialRecorte, initialFeicao, initialE
   )
   const retrying = themeLoads.key === territoryKey ? themeLoads.retrying : NO_RETRIES
   const screen = !type ? 'intro' : !featureId ? 'search' : 'story'
-
-  // Derived during render, as mapStep is: the print itself waits for the
-  // effect below, once the summary holds the last answer. A request left on
-  // another territory is dropped first.
-  if (stalePrintRequest(printKey, territoryKey)) setPrintKey(null)
-  if (readyToPrint(printKey, territoryKey, expired, entries)) {
-    setPrintKey(null)
-    setPrintRun((n) => n + 1)
-  }
-
-  useEffect(() => {
-    if (printRun > 0) window.print()
-  }, [printRun])
 
   const onUnauthorized = useCallback(() => setExpired(true), [])
 
@@ -295,25 +255,12 @@ export default function TerritoriosApp({ initialRecorte, initialFeicao, initialE
     pump()
   }, [])
 
-  // The browser's own print command, from any tab, outputs the summary, whose
-  // cards still loading stay off the sheet; every theme is then requested for
-  // the next print.
-  useEffect(() => {
-    if (!territoryKey) return
-    const onBeforePrint = () => setPrintedKey(territoryKey)
-    window.addEventListener('beforeprint', onBeforePrint)
-    return () => window.removeEventListener('beforeprint', onBeforePrint)
-  }, [territoryKey])
-
-  // Follows the open tab; "Baixar" and a print want every theme. Failures stay
-  // until their retry button clears them.
+  // Follows the open tab. Failures stay until their retry button clears them.
   const missingThemes = useMemo(() => {
     if (!payload || expired) return []
-    const everyTheme = territoryKey !== null && (printedKey === territoryKey || printKey === territoryKey)
-    const tabThemes = everyTheme ? THEME_IDS : wantedThemes(tab)
-    const wanted = new Set([...tabThemes, ...retrying])
+    const wanted = new Set([...wantedThemes(tab), ...retrying])
     return [...wanted].filter((theme) => !entries[theme])
-  }, [payload, expired, printedKey, printKey, territoryKey, tab, retrying, entries])
+  }, [payload, expired, tab, retrying, entries])
 
   // Called with an empty list too, which drops what is still queued.
   useEffect(() => {
@@ -385,9 +332,9 @@ export default function TerritoriosApp({ initialRecorte, initialFeicao, initialE
     scrollToSection()
   }
 
-  /** "Baixar": asks for every theme, and prints once they have all settled. */
+  /** "Baixar": the browser's print of the open tab. */
   function download() {
-    if (territoryKey) setPrintKey(territoryKey)
+    window.print()
   }
 
   const loads = Object.fromEntries(
@@ -396,26 +343,28 @@ export default function TerritoriosApp({ initialRecorte, initialFeicao, initialE
 
   const isBioma = type?.recorteId === BIOMA_RECORTE_ID
 
+  const names = payload && type ? territoryNames(payload, type) : null
+
   // Under the panel and the map: back to the previous tab, or out of the report
   // from the first; on to the next, by its name and the question it opens on.
   const previous = previousStep(tab)
   const next = nextStep(tab)
-  const stepNav = (
+  const stepNav = names && (
     <PanelNav
       wide
       back={previous
         ? { label: STEP_LABELS[previous], onClick: () => openTab(previous) }
         : isBioma ? { label: REPORT.cut, onClick: changeType } : { label: REPORT.location, onClick: changeTerritory }}
       next={next
-        ? { label: STEP_LABELS[next], detail: next === 'resumo' ? undefined : script.questions[next], onClick: () => openTab(next) }
+        ? { label: STEP_LABELS[next], detail: script.question(next, names), onClick: () => openTab(next) }
         : undefined}
     />
   )
-  const territoryTitle = payload && type
-    ? TERRITORY_SCRIPT.title(payload.featureName, type.id === 'estado' ? undefined : payload.context)
-    : null
-  // The report names its territory; the gallery and the chooser keep the section's question.
-  const bandTitle = screen === 'story' && territoryTitle ? territoryTitle : script.intro.title
+  const territoryTitle = names?.title ?? null
+  // The report names its territory under its eyebrow, and what part of the
+  // Caatinga it covers; the gallery and the chooser keep the section's question.
+  const onReport = screen === 'story' && payload !== null && type !== null
+  const bandTitle = onReport && territoryTitle ? territoryTitle : script.intro.title
   const location: LocationBadge | null | undefined =
     screen === 'search' ? null
       : isBioma ? { value: REPORT.biomeLocation, onEdit: null }
@@ -427,6 +376,8 @@ export default function TerritoriosApp({ initialRecorte, initialFeicao, initialE
       <ReportBand
         title={bandTitle}
         headingRef={bandHeadingRef}
+        eyebrow={onReport ? UI.eyebrow : undefined}
+        subtitle={onReport ? bandSubtitle(payload, type) : undefined}
         lead={screen === 'intro' ? script.intro.lead : undefined}
       >
         {screen !== 'intro' && type && (
@@ -436,7 +387,6 @@ export default function TerritoriosApp({ initialRecorte, initialFeicao, initialE
             location={location}
             shareTitle={screen === 'story' ? territoryTitle : null}
             onDownload={screen === 'story' && payload ? download : null}
-            downloading={printKey !== null && printKey === territoryKey}
           />
         )}
       </ReportBand>
@@ -490,46 +440,29 @@ export default function TerritoriosApp({ initialRecorte, initialFeicao, initialE
             )}
 
             {payload && (
-              <>
-                <div className="territorios-relatorio" hidden={tab === 'resumo'}>
-                  {tab !== 'resumo' && (
-                    <ThemeStep
-                      key={tab}
-                      step={tab}
-                      territory={payload}
-                      type={type}
-                      load={isTheme(tab) ? loads[tab] : LOADING}
-                      expired={expired}
-                      onRetry={() => { if (isTheme(tab)) retryTheme(tab) }}
-                      landUseYear={tab === 'uso' ? { year: landUseYear, onChange: setLandUseYear } : undefined}
-                    />
-                  )}
-                  {/* The one MapLibre instance of the report, kept mounted across
-                      the tabs; on the summary its column is hidden. */}
-                  <div className="territorios-relatorio-mapa territorios-no-print">
-                    {mapSeen && (
-                      <StoryMap
-                        territory={payload}
-                        step={mapStep}
-                        landUseYear={landUseYear}
-                        onLandUseYear={setLandUseYear}
-                        onUnauthorized={onUnauthorized}
-                      />
-                    )}
-                  </div>
-                  {tab !== 'resumo' && stepNav}
-                </div>
-
-                <StorySummary
-                  hidden={tab !== 'resumo'}
+              <div className="territorios-relatorio">
+                <ThemeStep
+                  key={tab}
+                  step={tab}
                   territory={payload}
                   type={type}
-                  loads={loads}
+                  load={isTheme(tab) ? loads[tab] : LOADING}
                   expired={expired}
-                  onRetry={retryTheme}
-                  onOpen={openTab}
+                  onRetry={() => { if (isTheme(tab)) retryTheme(tab) }}
+                  landUseYear={tab === 'uso' ? { year: landUseYear, onChange: setLandUseYear } : undefined}
                 />
-              </>
+                {/* The one MapLibre instance of the report, kept mounted across the tabs. */}
+                <div className="territorios-relatorio-mapa territorios-no-print">
+                  <StoryMap
+                    territory={payload}
+                    step={tab}
+                    landUseYear={landUseYear}
+                    onLandUseYear={setLandUseYear}
+                    onUnauthorized={onUnauthorized}
+                  />
+                </div>
+                {stepNav}
+              </div>
             )}
           </>
         )}

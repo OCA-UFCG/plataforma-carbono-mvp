@@ -8,9 +8,10 @@ import { useStoryScript } from './StoryScriptContext'
 import type { LandUseYear } from './StoryMap'
 import { UI_ICONS } from '@/config/territorios/icons'
 import { STEP_COLORS } from '@/config/territorios/palette'
-import { LAND_USE_YEARS, type TerritoryType } from '@/config/territorios/story'
+import { LAND_USE_YEARS, STEP_LABELS, type TerritoryType } from '@/config/territorios/story'
 import { UI } from '@/config/territorios/storyScript'
 import { sectionId } from '@/lib/territorios/storyTabs'
+import { territoryNames } from '@/lib/territorios/territoryNames'
 import type { StepId, TerritoryPayload, ThemeResponse } from '@/types/territorios'
 
 /** Where one theme's request stands, as the report's panels read it. */
@@ -20,7 +21,7 @@ export type ThemeLoad =
   | { kind: 'failed'; rateLimited: boolean }
 
 export interface ThemeStepProps {
-  step:      Exclude<StepId, 'resumo'>
+  step:      StepId
   territory: TerritoryPayload
   type:      TerritoryType
   /** Ignored on the territory step, which needs no theme request. */
@@ -33,10 +34,10 @@ export interface ThemeStepProps {
 }
 
 /**
- * One tab of the report, beside the map: the question as its title, the
- * answer, its charts each under their own question, and why the theme matters.
- * The buttons to the previous and next tabs run under the panel and the map
- * (TerritoriosApp).
+ * One tab of the report, beside the map: its name as its title with the
+ * question under it (Figma 19591:12020), the answer, its charts each under
+ * their own question, and why the theme matters. The buttons to the previous
+ * and next tabs run under the panel and the map (TerritoriosApp).
  */
 export default function ThemeStep({
   step, territory, type, load, expired, onRetry, landUseYear,
@@ -60,11 +61,14 @@ export default function ThemeStep({
 
   return (
     <section ref={sectionRef} id={id} data-step={step} className="territorios-etapa-painel" aria-labelledby={`${id}-titulo`}>
-      <h3 id={`${id}-titulo`} className="territorios-etapa-titulo" style={{ color: STEP_COLORS[step] }} tabIndex={-1}>
-        <StepIcon step={step} />
-        {script.questions[step]}
-      </h3>
-      <StepContent step={step} territory={territory} type={type} load={load} expired={expired} onRetry={onRetry} level={4}>
+      <div className="territorios-etapa-cabecalho">
+        <h3 id={`${id}-titulo`} className="territorios-etapa-titulo" style={{ color: STEP_COLORS[step] }} tabIndex={-1}>
+          <StepIcon step={step} />
+          {STEP_LABELS[step]}
+        </h3>
+        <p className="territorios-etapa-pergunta">{script.question(step, territoryNames(territory, type))}</p>
+      </div>
+      <StepContent step={step} territory={territory} type={type} load={load} expired={expired} onRetry={onRetry}>
         {landUseYear && (
           <div className="territorios-explorar">
             <img src={UI_ICONS.map} alt="" width={24} height={24} />

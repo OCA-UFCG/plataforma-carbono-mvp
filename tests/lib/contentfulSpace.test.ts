@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { SHIPPED_STORY_SCRIPT, storyScript } from '@/config/territorios/storyScript'
+import { STEPS } from '@/config/territorios/story'
+import { storyScript } from '@/config/territorios/storyScript'
 import { getContentfulClient, isContentfulConfigured } from '@/lib/contentful'
 import {
   DEFAULT_CADERNO,
@@ -109,9 +110,11 @@ describe.skipIf(!isContentfulConfigured(process.env))('the configured Contentful
   // words; an editor's question meets that check only here.
   it("keeps the story's questions within ten words", async () => {
     const script = storyScript(await loadSiteCopy(TERRITORIOS_COPY, getContentfulClient()))
+    // A one-word name without an article, so the count is the editor's words.
+    const names = { name: 'Sergipe', title: 'Sergipe', the: 'Sergipe', of: 'de Sergipe' }
 
-    expect(Object.keys(script.questions)).toEqual(Object.keys(SHIPPED_STORY_SCRIPT.questions))
-    for (const question of Object.values(script.questions)) {
+    for (const step of STEPS) {
+      const question = script.question(step, names)
       expect(question.split(/\s+/).filter(Boolean).length, question).toBeLessThanOrEqual(10)
     }
   })

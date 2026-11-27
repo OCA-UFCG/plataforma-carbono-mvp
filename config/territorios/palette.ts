@@ -7,25 +7,20 @@
 import type { StepId } from '@/types/territorios'
 
 /**
- * Accent of each tab of the report: its icon and title, its big figures and
- * the bars of its charts (Figma 19257:5752, and the summary cards of
- * 19254:37507). Carbon reads green, land brown, rain blue; fire takes the slot
- * the design gave degradation, which it replaced (13deade). None carries text
- * under 24 px, so each needs 3:1 on the page and on a card, not 4.5:1
+ * Accent of each tab of the report, as the handoff gives them (Figma
+ * 19591:17345, "Cores por aba"): its icon and title, its big figures and the
+ * bars of its charts. Each needs 3:1 on the page for its icon and 24 px title
  * (tests/config/territoriosPalette.test.ts).
  */
 export const STEP_COLORS: Record<StepId, string> = {
   // --role-marca-ancora-padrao
   territorio: '#587c22',
+  chuva:      '#2f6f82',
+  uso:        '#8c6239',
+  fogo:       '#c2561f',
   // --role-categorica1-padrao
   estoque:    '#27725b',
-  fluxo:      '#27725b',
-  // --ar-800
-  uso:        '#7f765a',
-  fogo:       '#7f765a',
-  // --role-categorica3-padrao
-  chuva:      '#367483',
-  resumo:     '#587c22',
+  fluxo:      '#4a5d8f',
 }
 
 /** The Caatinga reference marker in every comparison chart. */

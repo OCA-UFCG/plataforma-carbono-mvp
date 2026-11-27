@@ -3,13 +3,15 @@
 // (storyScript() in config/territorios/storyScript.ts) with the numbers of
 // storyValues.ts.
 //
-// Only the territory step names the feature, through displayName(), which
-// drops the "PA " of settlements and their capitals. The biome variants drop
-// the comparisons with the biome, which would compare the Caatinga with itself.
+// The territory step's answer and a question naming `{territorio}` name the
+// feature, through displayName(), which drops the "PA " of settlements and
+// their capitals. The biome variants drop the comparisons with the biome,
+// which would compare the Caatinga with itself.
 
 import { clippedToBiome, type TerritoryType } from '@/config/territorios/story'
 import { FEMININE_TYPES, STATE_LOCATIVE, TERRITORY_SCRIPT, type Change, type StoryScript } from '@/config/territorios/storyScript'
 import { displayName } from '@/lib/territorios/featureIds'
+import { territoryNames } from '@/lib/territorios/territoryNames'
 import {
   areaParts,
   biomeAreaSharePct,
@@ -29,7 +31,6 @@ import {
   tonnesParts,
 } from '@/lib/territorios/storyValues'
 import type {
-  AboutItem,
   Indicator,
   RainChartData,
   Reading,
@@ -40,14 +41,6 @@ import type {
   ThemeId,
   ThemeResponse,
 } from '@/types/territorios'
-
-export interface SummaryInput {
-  responses: Partial<Record<ThemeId, ThemeResponse>>
-  territory: TerritoryPayload
-  type:      TerritoryType
-  /** The story's words, as storyScript() builds them from the copy. */
-  script:    StoryScript
-}
 
 function isBioma(type: TerritoryType): boolean {
   return type.id === 'bioma'
@@ -71,13 +64,6 @@ export interface StepInput {
 }
 
 type Answer = Omit<StepAnswer, 'question'>
-
-/**
- * Below this share of the territory with inventory pixels, "Sobre os dados"
- * says the stock total leaves part of it out. The territory's area and the
- * report's are measured apart, so a full cover lands a little off 1.
- */
-const STOCK_FULL_COVERAGE = 0.95
 
 function joinSentences(...parts: (string | null | false)[]): string {
   return parts.filter(Boolean).join(' ')
@@ -273,8 +259,8 @@ function settled(theme: ThemeId, response: ThemeResponse | undefined): response 
  * The question, the big figure and the one sentence of a step. A theme still
  * loading or failed gets the question alone; the screen shows its own state.
  */
-export function stepAnswer(step: Exclude<StepId, 'resumo'>, input: StepInput): StepAnswer {
-  const question = input.script.questions[step]
+export function stepAnswer(step: StepId, input: StepInput): StepAnswer {
+  const question = input.script.question(step, territoryNames(input.territory, input.type))
   if (step === 'territorio') return { question, ...territoryAnswer(input) }
   if (!settled(step, input.response)) return { question, headline: null, sentence: '' }
 
@@ -285,40 +271,4 @@ export function stepAnswer(step: Exclude<StepId, 'resumo'>, input: StepInput): S
     case 'fogo':       return { question, ...fireAnswer(input) }
     case 'chuva':      return { question, ...rainAnswer(input) }
   }
-}
-
-/**
- * "Sobre os dados". A sentence that holds only for this territory joins the
- * theme it qualifies: the part the inventory covers, a value from the point
- * fallback, a coarser calculation.
- */
-export function aboutItems(input: SummaryInput): AboutItem[] {
-  const a = input.script.about
-  const { responses, territory, type } = input
-
-  const qualified = (theme: ThemeId, text: string): string => {
-    const r = responses[theme]
-    const settledHere = settled(theme, r)
-    return joinSentences(
-      text,
-      settledHere && r.status === 'available' && r.origin === 'point' && a.point,
-      settledHere && r.coarseScaleM !== null && a.coarse(r.coarseScaleM),
-    )
-  }
-
-  const stock = availableData(responses.estoque, 'estoque')
-  const coverage = stock && territory.areaHa > 0 ? stock.report.areaHa / territory.areaHa : null
-  const stockGap = coverage !== null && coverage < STOCK_FULL_COVERAGE ? formatPercent(coverage * 100) : null
-
-  const items: AboutItem[] = [
-    { title: a.territorio.title, text: clippedToBiome(type) ? a.territorio.text : a.territorio.whole },
-    { title: a.estoque.title, text: qualified('estoque', joinSentences(a.estoque.text, stockGap && a.estoque.coverage(stockGap))) },
-    { title: a.fluxo.title, text: qualified('fluxo', a.fluxo.text) },
-    { title: a.uso.title, text: qualified('uso', a.uso.text) },
-    { title: a.fogo.title, text: qualified('fogo', a.fogo.text) },
-    { title: a.chuva.title, text: qualified('chuva', a.chuva.text) },
-    a.units,
-  ]
-  if (!isBioma(type)) items.push(a.comparison)
-  return items
 }

@@ -23,10 +23,8 @@ export interface ReportActionsProps {
   location?:    LocationBadge | null
   /** Title the share sheet gives the link; null while there is no report to share. */
   shareTitle:   string | null
-  /** Prints the summary; null while there is no report to print. */
+  /** Prints the open tab; null while there is no report to print. */
   onDownload:   (() => void) | null
-  /** Set while the summary waits for its last themes before printing. */
-  downloading:  boolean
 }
 
 type ShareNotice = 'copied' | 'failed' | null
@@ -38,7 +36,7 @@ type ShareNotice = 'copied' | 'failed' | null
  * "escolher" and both buttons are disabled (19254:37382).
  */
 export default function ReportActions({
-  type, onChangeType, location, shareTitle, onDownload, downloading,
+  type, onChangeType, location, shareTitle, onDownload,
 }: ReportActionsProps) {
   const [notice, setNotice] = useState<ShareNotice>(null)
 
@@ -94,13 +92,10 @@ export default function ReportActions({
         type="button"
         className="territorios-acao territorios-acao--baixar"
         disabled={!onDownload}
-        aria-busy={downloading || undefined}
         onClick={onDownload ?? undefined}
       >
         {REPORT.download}
-        {downloading
-          ? <span className="territorios-acao-girando" />
-          : <img src={UI_ICONS.download} alt="" width={16} height={16} />}
+        <img src={UI_ICONS.download} alt="" width={16} height={16} />
       </button>
       <button
         type="button"
@@ -115,8 +110,6 @@ export default function ReportActions({
       <p className="territorios-aviso-link" role="status">
         {notice === 'copied' ? UI.linkCopied : notice === 'failed' ? UI.copyFailed : ''}
       </p>
-      {/* Always in the page, so the wait is announced when it starts. */}
-      <p className="territorios-sr" role="status">{downloading ? UI.loading : ''}</p>
     </div>
   )
 }

@@ -2,23 +2,25 @@ import { copyDefaults, defineCopy, line, paragraph, type Copy, type CopyType } f
 
 // Copy of the Territórios story (/territorios, the "Recorte Territorial"). Each
 // tab has a content type, so an editor finds a tab's words in one entry: its
-// question, the box on why the theme matters and its source, and its source in
-// "Sobre os dados".
+// question and the box on why the theme matters, with its source. The
+// presentation over the gallery of types has a type of its own.
 //
 // LEGACY: each theme's `resumoTitulo`, the title of its card on the summary, is
-// unread since the summary repeats the steps under their questions. It stays
-// declared because `npm run contentful:provision -- --apply` puts the whole
-// content type, and Contentful refuses to drop a field that was not omitted
-// first (see GLOSSARIO_PAGINA in lib/content/paginas.ts). The presentation over the gallery of types and the shared part of
-// "Sobre os dados" have a type each.
+// unread since the summary repeated the steps under their questions; the
+// "Sobre os dados" fields (each tab's `sobre*` and the whole
+// `territoriosSobreDados` type) are unread since the summary, which closed with
+// them, was taken out. They stay declared because
+// `npm run contentful:provision -- --apply` puts the whole content type, and
+// Contentful refuses to drop a field that was not omitted first (see
+// GLOSSARIO_PAGINA in lib/content/paginas.ts).
 //
 // Each tab's answer, the sentence under its big figure, is a set of fields
 // named "Resposta · ...": the page picks one by the data (a dry or rainy year,
 // a loss or a gain of native vegetation) and fills its placeholders.
 //
 // What stays in config/territorios/: interface labels (tabs, buttons, loading
-// and error messages), the chart descriptions read by screen readers, the
-// summary's badges and the grammar tables ("na Paraíba", "3ª"). The years of
+// and error messages), the chart descriptions read by screen readers and the
+// grammar tables ("na Paraíba", "3ª"). The years of
 // each series are placeholders, filled from config/territorios/story.ts by
 // storyScript(), so that a data update does not leave the copy behind.
 
@@ -66,6 +68,7 @@ export const TERRITORIOS_TERRITORIO = defineCopy({
       parteBioma: 'parte do bioma dentro do estado',
     }),
     respostaBioma: line('Resposta · Bioma', 'A Caatinga inteira, em nove estados.'),
+    // LEGACY, see the note at the top: the three "Sobre os dados" fields.
     sobreTitulo: line('Sobre os dados · Título', 'Território'),
     sobreTexto: paragraph('Sobre os dados · Texto', 'Área dentro do limite da Caatinga, segundo o IBGE (2019).'),
     sobreTextoMunicipios: paragraph(
@@ -89,7 +92,7 @@ export const TERRITORIOS_ESTOQUE = defineCopy({
     porqueTexto: paragraph('Por que importa · Texto', 'O carbono está presente nos troncos, galhos, folhas e raízes das plantas, além da matéria orgânica do solo. Esses {termo} podem ser afetados pelas mudanças no uso da terra.', TERMO),
     porqueTermo: line('Por que importa · Palavra com link', 'reservatórios de carbono'),
     fonte: line('Fonte dos dados', 'Quarto Inventário Nacional (MCTI, 2020)'),
-    // LEGACY, see the note at the top.
+    // LEGACY, see the note at the top: this field and the "Sobre os dados" ones below it.
     resumoTitulo: line('Resumo · Título do cartão', 'Carbono da vegetação original'),
     sobreTitulo: line('Sobre os dados · Título', 'Estoque'),
     sobreTexto: paragraph(
@@ -127,7 +130,7 @@ export const TERRITORIOS_FLUXO = defineCopy({
     porqueTexto: paragraph('Por que importa · Texto', 'A vegetação tira CO₂ do ar ao crescer e o devolve quando é desmatada, queimada ou degradada. Essas trocas são os {termo} do território.', TERMO),
     porqueTermo: line('Por que importa · Palavra com link', 'fluxos de carbono'),
     fonte: line('Fonte dos dados', 'Global Forest Watch (Harris et al., 2021)'),
-    // LEGACY, see the note at the top.
+    // LEGACY, see the note at the top: this field and the "Sobre os dados" ones below it.
     resumoTitulo: line('Resumo · Título do cartão', 'Carbono trocado com o ar'),
     sobreTitulo: line('Sobre os dados · Título', 'Fluxo'),
     sobreTexto: paragraph(
@@ -185,7 +188,7 @@ export const TERRITORIOS_USO = defineCopy({
     porqueTexto: paragraph('Por que importa · Texto', 'A conversão da vegetação para outros usos, como pastagem, reduz os {termo}.', TERMO),
     porqueTermo: line('Por que importa · Palavra com link', 'estoques de carbono'),
     fonte: line('Fonte dos dados', 'MapBiomas, coleção 11'),
-    // LEGACY, see the note at the top.
+    // LEGACY, see the note at the top: this field and the "Sobre os dados" ones below it.
     resumoTitulo: line('Resumo · Título do cartão', 'Vegetação nativa'),
     sobreTitulo: line('Sobre os dados · Título', 'Uso da terra'),
     sobreTexto: paragraph(
@@ -214,7 +217,7 @@ export const TERRITORIOS_FOGO = defineCopy({
     porqueTexto: paragraph('Por que importa · Texto', 'O fogo é um dos principais fatores de mudança na cobertura vegetal e pode contribuir para a {termo}.', TERMO),
     porqueTermo: line('Por que importa · Palavra com link', 'liberação de CO₂ para a atmosfera'),
     fonte: line('Fonte dos dados', 'MapBiomas Fogo, coleção 3'),
-    // LEGACY, see the note at the top.
+    // LEGACY, see the note at the top: this field and the "Sobre os dados" ones below it.
     resumoTitulo: line('Resumo · Título do cartão', 'Área que já queimou'),
     sobreTitulo: line('Sobre os dados · Título', 'Fogo'),
     sobreTexto: paragraph(
@@ -264,7 +267,7 @@ export const TERRITORIOS_CHUVA = defineCopy({
     porqueTexto: paragraph('Por que importa · Texto', 'Na Caatinga, a chuva é um dos principais fatores que regulam a {termo}.', TERMO),
     porqueTermo: line('Por que importa · Palavra com link', 'fotossíntese'),
     fonte: line('Fonte dos dados', 'CHIRPS v3 (Funk et al., 2026)'),
-    // LEGACY, see the note at the top.
+    // LEGACY, see the note at the top: this field and the "Sobre os dados" ones below it.
     resumoTitulo: line('Resumo · Título do cartão', 'Chuva'),
     sobreTitulo: line('Sobre os dados · Título', 'Chuva'),
     sobreTexto: paragraph(
@@ -275,6 +278,7 @@ export const TERRITORIOS_CHUVA = defineCopy({
   },
 })
 
+// LEGACY, see the note at the top.
 export const TERRITORIOS_SOBRE_DADOS = defineCopy({
   id: 'territoriosSobreDados',
   name: 'Territórios · Sobre os dados',
@@ -300,6 +304,7 @@ export const TERRITORIOS_SOBRE_DADOS = defineCopy({
 
 // The story's types under the keys storyScript() reads them by, in the order
 // of the tabs; lib/content/site/types.ts registers them for provisioning.
+// `sobre` is LEGACY (see the note at the top).
 export const TERRITORIOS_COPY = {
   apresentacao: TERRITORIOS_APRESENTACAO,
   territorio: TERRITORIOS_TERRITORIO,

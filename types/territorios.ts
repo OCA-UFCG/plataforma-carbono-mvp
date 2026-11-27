@@ -8,7 +8,7 @@ import type { StockReport, TimeSeriesPoint } from '@/types/mapa'
 
 export type ThemeId = 'estoque' | 'fluxo' | 'uso' | 'fogo' | 'chuva'
 
-export type StepId = 'territorio' | ThemeId | 'resumo'
+export type StepId = 'territorio' | ThemeId
 
 /**
  * `no_pixels` is a settled answer (the data has nothing over this territory)
@@ -149,12 +149,6 @@ export interface StepAnswer {
 
 /** Where the territory stands against the Caatinga, in words that judge nothing. */
 export type Reading = 'acima' | 'abaixo' | 'perto'
-
-/** One item of the "Sobre os dados" block at the end. */
-export interface AboutItem {
-  title: string
-  text:  string
-}
 
 /** Where a territory stands among those of its type by area. */
 export interface AreaRank {

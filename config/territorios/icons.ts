@@ -6,7 +6,10 @@
 // filled with the color they sit on: the fire tab's, and white on "Baixar".
 // area.svg and link-externo.svg are Material Symbols "crop_free" and
 // "open_in_new", and folha.svg "eco"; arvore.svg and mapa.svg are the
-// platform's "Nature" and "Map" (public/icons/mapa).
+// platform's "Nature" and "Map" (public/icons/mapa). aba-anterior.svg and
+// aba-proxima.svg, the arrows of the buttons between tabs (Figma 19591:11979),
+// are Material Icons "arrow_back" and "arrow_forward" (Apache 2.0) in the
+// anchor color.
 
 import type { StepId } from '@/types/territorios'
 
@@ -24,9 +27,8 @@ export interface IconBox {
 const full = (name: string): IconBox => ({ src: `${DIR}/${name}.svg`, width: 24, height: 24, top: 0, left: 0 })
 
 /**
- * The "Air" and "Summarize" glyphs export as their inner group, which the
- * design places at an inset of its 24 px frame: 12.5% 8.33% 16.67% 8.33% and
- * 12.5% all round.
+ * The "Air" glyph exports as its inner group, which the design places at an
+ * inset of its 24 px frame: 12.5% 8.33% 16.67% 8.33%.
  */
 export const STEP_ICONS: Record<StepId, IconBox> = {
   territorio: full('territorio'),
@@ -35,7 +37,6 @@ export const STEP_ICONS: Record<StepId, IconBox> = {
   uso:        full('uso'),
   fogo:       full('fogo'),
   chuva:      full('chuva'),
-  resumo:     { src: `${DIR}/resumo.svg`, width: 18, height: 18, top: 3, left: 3 },
 }
 
 /** Each in the color of the control it sits in, one file per state. */
@@ -48,6 +49,8 @@ export const UI_ICONS = {
   back:          `${DIR}/seta-esquerda.svg`,
   next:          `${DIR}/seta-direita.svg`,
   nextDisabled:  `${DIR}/seta-direita-desabilitada.svg`,
+  previousTab:   `${DIR}/aba-anterior.svg`,
+  nextTab:       `${DIR}/aba-proxima.svg`,
   forward:       `${DIR}/avancar.svg`,
   open:          `${DIR}/abrir.svg`,
   close:         `${DIR}/fechar.svg`,
