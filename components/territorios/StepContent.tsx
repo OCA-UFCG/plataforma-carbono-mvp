@@ -24,8 +24,6 @@ export interface StepContentProps {
   load:      ThemeLoad
   expired:   boolean
   onRetry:   () => void
-  /** Between the answer and the Caatinga Interativa box: the land use step's year switch. */
-  children?: ReactNode
 }
 
 /**
@@ -34,7 +32,7 @@ export interface StepContentProps {
  * data. Its headings sit under the tab's title, at level 4.
  */
 export default function StepContent({
-  step, territory, type, load, expired, onRetry, children,
+  step, territory, type, load, expired, onRetry,
 }: StepContentProps) {
   const script = useStoryScript()
   const color = STEP_COLORS[step]
@@ -116,7 +114,6 @@ export default function StepContent({
   return (
     <>
       <div className="territorios-passo-texto">{body}</div>
-      {children}
       <CaatingaInterativa step={step} names={territoryNames(territory, type)} />
     </>
   )

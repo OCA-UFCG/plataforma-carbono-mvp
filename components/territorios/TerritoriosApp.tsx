@@ -3,18 +3,16 @@
 import dynamic from 'next/dynamic'
 import { usePathname } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import PanelNav from './PanelNav'
+import { TabNav } from './PanelNav'
 import ReportActions, { type LocationBadge } from './ReportActions'
 import ReportBand from './ReportBand'
 import ReportTabs from './ReportTabs'
 import { useStoryScript } from './StoryScriptContext'
-import type { LandUseYear } from './StoryMap'
 import ThemeStep, { type ThemeLoad } from './ThemeStep'
 import TypeCards from './TypeCards'
 import {
   BIOMA_FEATURE_ID,
   BIOMA_RECORTE_ID,
-  LAND_USE_YEARS,
   STEP_LABELS,
   STORY_THEMES,
   territoryTypeByRecorte,
@@ -115,13 +113,13 @@ export default function TerritoriosApp({ initialRecorte, initialFeicao, initialE
   })
   const [tab, setTab] = useState<StepId>(() => stepFromQuery(initialEtapa))
   const [expired, setExpired] = useState(false)
-  const [landUseYear, setLandUseYear] = useState<LandUseYear>(LAND_USE_YEARS[LAND_USE_YEARS.length - 1])
 
   const [territoryLoad, setTerritoryLoad] = useState<TerritoryLoad | null>(null)
   const [territoryAttempt, setTerritoryAttempt] = useState(0)
   const [themeLoads, setThemeLoads] = useState<ThemeLoads>({ key: null, entries: {}, retrying: [] })
 
   const sectionRef = useRef<HTMLElement | null>(null)
+  const reportRef = useRef<HTMLDivElement | null>(null)
   const bandHeadingRef = useRef<HTMLHeadingElement | null>(null)
   const schedulerRef = useRef<Scheduler | null>(null)
   /** Set when the visitor changes screen, since the control they used unmounts with the old one. */
@@ -325,11 +323,18 @@ export default function TerritoriosApp({ initialRecorte, initialFeicao, initialE
   // The bioma has no chooser, so another one means another type.
   const changeTerritory = () => (type?.recorteId === BIOMA_RECORTE_ID ? changeType() : goTo(type, ''))
 
-  /** A panel's own button to the previous or next tab, which unmounts with the panel. */
+  /**
+   * A button between tabs: the new tab opens with the report's top at the top
+   * of the screen, under the site's header, when the visitor had scrolled past
+   * it, and its title takes the focus.
+   */
   function openTab(step: StepId) {
     focusPanelRef.current = true
     setTab(step)
-    scrollToSection()
+    const report = reportRef.current
+    if (!report) return
+    const header = parseFloat(getComputedStyle(report).scrollMarginTop) || 0
+    if (report.getBoundingClientRect().top < header) report.scrollIntoView({ block: 'start', behavior: 'instant' })
   }
 
   /** "Baixar": the browser's print of the open tab. */
@@ -345,13 +350,12 @@ export default function TerritoriosApp({ initialRecorte, initialFeicao, initialE
 
   const names = payload && type ? territoryNames(payload, type) : null
 
-  // Under the panel and the map: back to the previous tab, or out of the report
-  // from the first; on to the next, by its name and the question it opens on.
+  // At the foot of the content column: back to the previous tab, or out of the
+  // report from the first; on to the next, by its name and the question it opens on.
   const previous = previousStep(tab)
   const next = nextStep(tab)
   const stepNav = names && (
-    <PanelNav
-      wide
+    <TabNav
       back={previous
         ? { label: STEP_LABELS[previous], onClick: () => openTab(previous) }
         : isBioma ? { label: REPORT.cut, onClick: changeType } : { label: REPORT.location, onClick: changeTerritory }}
@@ -407,66 +411,62 @@ export default function TerritoriosApp({ initialRecorte, initialFeicao, initialE
         </p>
       )}
 
-      <div className="container territorios">
-        {screen === 'intro' && <TypeCards onSelect={chooseType} />}
+      {!(screen === 'story' && payload) && (
+        <div className="container territorios">
+          {screen === 'intro' && <TypeCards onSelect={chooseType} />}
 
-        {screen === 'search' && type && (
-          <TerritoryChooser
-            key={type.id}
-            type={type}
-            onChoose={chooseTerritory}
-            onBack={changeType}
-            onUnauthorized={onUnauthorized}
-          />
-        )}
+          {screen === 'search' && type && (
+            <TerritoryChooser
+              key={type.id}
+              type={type}
+              onChoose={chooseTerritory}
+              onBack={changeType}
+              onUnauthorized={onUnauthorized}
+            />
+          )}
 
-        {screen === 'story' && type && (
-          <>
-            {!territory && <p className="territorios-estado" role="status">{UI.loading}</p>}
+          {screen === 'story' && !territory && <p className="territorios-estado" role="status">{UI.loading}</p>}
 
-            {territory?.kind === 'failed' && (
-              <div className="territorios-estado" role="status">
-                <p>{territory.rateLimited ? UI.rateLimited : UI.territoryUnavailable}</p>
-                {!expired && (
-                  <button
-                    type="button"
-                    className="territorios-btn territorios-btn--contorno"
-                    onClick={() => { setTerritoryLoad(null); setTerritoryAttempt((n) => n + 1) }}
-                  >
-                    {UI.retry}
-                  </button>
-                )}
-              </div>
-            )}
+          {screen === 'story' && territory?.kind === 'failed' && (
+            <div className="territorios-estado" role="status">
+              <p>{territory.rateLimited ? UI.rateLimited : UI.territoryUnavailable}</p>
+              {!expired && (
+                <button
+                  type="button"
+                  className="territorios-btn territorios-btn--contorno"
+                  onClick={() => { setTerritoryLoad(null); setTerritoryAttempt((n) => n + 1) }}
+                >
+                  {UI.retry}
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
-            {payload && (
-              <div className="territorios-relatorio">
-                <ThemeStep
-                  key={tab}
-                  step={tab}
-                  territory={payload}
-                  type={type}
-                  load={isTheme(tab) ? loads[tab] : LOADING}
-                  expired={expired}
-                  onRetry={() => { if (isTheme(tab)) retryTheme(tab) }}
-                  landUseYear={tab === 'uso' ? { year: landUseYear, onChange: setLandUseYear } : undefined}
-                />
-                {/* The one MapLibre instance of the report, kept mounted across the tabs. */}
-                <div className="territorios-relatorio-mapa territorios-no-print">
-                  <StoryMap
-                    territory={payload}
-                    step={tab}
-                    landUseYear={landUseYear}
-                    onLandUseYear={setLandUseYear}
-                    onUnauthorized={onUnauthorized}
-                  />
-                </div>
-                {stepNav}
-              </div>
-            )}
-          </>
-        )}
-      </div>
+      {/* The report runs from edge to edge (Figma 19591:12020): the open tab
+          and the buttons between tabs in the content column, the map in the
+          column beside it, from the tabs down to the footer. */}
+      {screen === 'story' && type && payload && (
+        <div ref={reportRef} className="territorios-relatorio">
+          <div className="territorios-relatorio-conteudo">
+            <ThemeStep
+              key={tab}
+              step={tab}
+              territory={payload}
+              type={type}
+              load={isTheme(tab) ? loads[tab] : LOADING}
+              expired={expired}
+              onRetry={() => { if (isTheme(tab)) retryTheme(tab) }}
+            />
+            {stepNav}
+          </div>
+          {/* The one MapLibre instance of the report, kept mounted across the tabs. */}
+          <aside className="territorios-relatorio-mapa territorios-no-print" aria-label={UI.mapPanel}>
+            <StoryMap territory={payload} step={tab} onUnauthorized={onUnauthorized} />
+          </aside>
+        </div>
+      )}
     </section>
   )
 }

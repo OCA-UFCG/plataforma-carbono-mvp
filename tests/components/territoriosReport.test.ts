@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { createElement, type ComponentType } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import PanelNav from '@/components/territorios/PanelNav'
+import MapLegend from '@/components/territorios/MapLegend'
+import PanelNav, { TabNav } from '@/components/territorios/PanelNav'
 import ReportActions, { type ReportActionsProps } from '@/components/territorios/ReportActions'
 import ReportBand from '@/components/territorios/ReportBand'
 import ReportTabs from '@/components/territorios/ReportTabs'
@@ -13,6 +14,7 @@ import ThemeStep from '@/components/territorios/ThemeStep'
 import { TERRITORY_TYPES, type TerritoryType } from '@/config/territorios/story'
 import { copyFromEntry } from '@/lib/content/site/model'
 import { TERRITORIOS_COPY, territoriosCopyDefaults, type TerritoriosCopy } from '@/lib/content/territorios'
+import { themeLegend } from '@/lib/territorios/mapStyle'
 import type { BiomeReference, TerritoryPayload, TerritoryTypeId, ThemeResponse } from '@/types/territorios'
 
 // The panels read the story's words from the provider the page puts above
@@ -146,12 +148,21 @@ describe('PanelNav', () => {
     expect(markup).toContain('seta-direita-desabilitada.svg')
   })
 
-  it('names the next tab and its question across the report, each way announced', () => {
-    const markup = html(PanelNav, {
-      wide: true,
+  it('lays out the chooser\'s two halves, with no wide variant left', () => {
+    const markup = html(PanelNav, { back: { label: 'Recorte', onClick: noop }, next: { label: 'Ver relatório', onClick: noop } })
+    expect(markup).toContain('<div class="territorios-painel-nav territorios-no-print">')
+    expect(markup).not.toContain('territorios-painel-nav--largo')
+    expect(markup).not.toContain('territorios-abas-nav')
+  })
+})
+
+describe('TabNav', () => {
+  it('names the next tab and its question, each way announced', () => {
+    const markup = html(TabNav, {
       back: { label: 'Território', onClick: noop },
       next: { label: 'Uso da terra', detail: 'Como estava a cobertura vegetal nativa?', onClick: noop },
     })
+    expect(markup).toContain('<div class="territorios-abas-nav territorios-no-print">')
     expect(markup).toContain('<span class="territorios-sr">Anterior: </span>Território')
     expect(markup).toContain('<span class="territorios-sr">Próxima: </span>Uso da terra')
     expect(markup).toContain('Como estava a cobertura vegetal nativa?')
@@ -159,8 +170,47 @@ describe('PanelNav', () => {
   })
 
   it('has only the way back on the last tab', () => {
-    const markup = html(PanelNav, { wide: true, back: { label: 'Estoque', onClick: noop } })
+    const markup = html(TabNav, { back: { label: 'Estoque', onClick: noop } })
     expect(buttons(markup)).toEqual([{ text: 'Anterior: Estoque', disabled: false }])
+  })
+})
+
+describe('MapLegend', () => {
+  // CHIRPS v3 as the map paints it: 200 to 1.400 mm.
+  const rain = themeLegend('chuva')
+  const legend = (marker?: { value: number; label: string } | null) =>
+    renderToStaticMarkup(createElement(MapLegend, { legend: rain, marker }))
+
+  it('marks the territory\'s value on the ramp with a tick, named under the ramp', () => {
+    const markup = legend({ value: 800, label: 'Traço: 800 mm, média de 2025 no município' })
+    expect(markup).toContain('<span class="territorios-mapa-traco" style="left:50%"></span>')
+    expect(markup).toMatch(/<span>200<\/span><span>1\.400<\/span><\/span><p class="territorios-mapa-traco-rotulo">Traço: 800 mm, média de 2025 no município<\/p>/)
+  })
+
+  it('keeps the tick on the ramp for a value beyond either end', () => {
+    expect(legend({ value: 1900, label: 'acima' })).toContain('style="left:100%"')
+    expect(legend({ value: 120, label: 'abaixo' })).toContain('style="left:0%"')
+  })
+
+  it('draws no tick and no label without a marker', () => {
+    for (const markup of [legend(), legend(null)]) {
+      expect(markup).toContain('mm de chuva em 2025')
+      expect(markup).not.toContain('territorios-mapa-traco')
+    }
+  })
+
+  it('draws no tick for a value that is not a number, keeping the label', () => {
+    const markup = legend({ value: Number.NaN, label: 'Traço: sem dado' })
+    expect(markup).not.toContain('class="territorios-mapa-traco"')
+    expect(markup).not.toContain('NaN')
+    expect(markup).toContain('Traço: sem dado')
+  })
+
+  it('lists the classes of a class legend, each with its swatch', () => {
+    const markup = renderToStaticMarkup(createElement(MapLegend, { legend: themeLegend('fogo') }))
+    expect(markup).toContain('<ul class="territorios-mapa-classes">')
+    expect(markup.match(/class="territorios-mapa-cor"/g)).toHaveLength(3)
+    expect(markup).toContain('5 vezes ou mais')
   })
 })
 

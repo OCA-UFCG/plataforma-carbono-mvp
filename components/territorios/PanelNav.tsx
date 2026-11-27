@@ -13,19 +13,14 @@ export interface PanelNavProps {
    * disabled while onClick is null. Left out on the last tab.
    */
   next?:  { label: string; detail?: string; onClick: (() => void) | null }
-  /** The report's buttons between tabs, rather than the foot of the chooser's column. */
-  wide?:  boolean
 }
 
 /**
- * The buttons at the foot of a panel: back to the previous screen on the left,
- * on to the next one on the right. The chooser's (Figma 19254:37407) name
- * their screens; the report's (19591:11979) name the tab each leads to, with
- * "Anterior" and "Próxima" read before the name and the next tab's question
- * under it.
+ * The buttons at the foot of the chooser's column (Figma 19254:37407): back to
+ * the previous screen on the left, on to the next one on the right, each named
+ * by its screen. The report's buttons between tabs are TabNav, below.
  */
-export default function PanelNav({ back, next, wide = false }: PanelNavProps) {
-  if (wide) return <TabNav back={back} next={next} />
+export default function PanelNav({ back, next }: PanelNavProps) {
   return (
     <div className="territorios-painel-nav territorios-no-print">
       <button type="button" className="territorios-navegar territorios-navegar--voltar" onClick={back.onClick}>
@@ -47,8 +42,14 @@ export default function PanelNav({ back, next, wide = false }: PanelNavProps) {
   )
 }
 
-/** Spec, "Band, tabs, navigation": a grid of 1fr and 1.8fr; the last tab has only the way back. */
-function TabNav({ back, next }: Pick<PanelNavProps, 'back' | 'next'>) {
+/**
+ * The report's buttons between tabs (Figma 19591:11979; spec, "Band, tabs,
+ * navigation"), stuck to the foot of the content column: each names the tab it
+ * leads to, with "Anterior" and "Próxima" read before the name and the next
+ * tab's question under it, in a grid of 1fr and 1.8fr. The last tab has only
+ * the way back.
+ */
+export function TabNav({ back, next }: PanelNavProps) {
   return (
     <div className="territorios-abas-nav territorios-no-print">
       <button type="button" className="territorios-aba-botao" onClick={back.onClick}>

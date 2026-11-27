@@ -1,9 +1,9 @@
 /*
  * Building blocks of the Territórios report (Figma 19254:37412 and its
  * siblings, restyled by 19591:12020): the actions of the title band, its
- * badges, the tab bar, the tab icons and the buttons at the foot of a panel.
- * Imported by the components that draw them; territorios.css holds the band
- * itself and the panels.
+ * badges, the tab bar, the tab icons, the report's two columns and the
+ * buttons at the foot of a panel. Imported by the components that draw them;
+ * territorios.css holds the band itself and the panels.
  */
 
 /* Titles and actions on one row, bottom-aligned, 40 px above and 16 below
@@ -256,17 +256,112 @@ button.territorios-selo:focus-visible {
   flex: none;
 }
 
+/* The report (19591:12020; spec, call 1): one page scroll, the content column
+   beside the map column. The map column is clamp(320px, 42%, 640px) of the
+   row less its left gutter, which gives the frames' 570 at 1436 and leaves the
+   content its 754. The gutter is the band's: clamp(16px, 5.6vw, 80px), and on
+   a screen wider than the band's container, the container's left edge. */
+.territorios-relatorio {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(320px, 42%, 640px);
+  padding-left: max(clamp(16px, 5.6vw, 80px), calc((100% - var(--container-max)) / 2));
+  /* A change of tab brings the report's top under the site's sticky header. */
+  scroll-margin-top: var(--topo-fixo);
+}
+
+/* "Coluna de conteúdo": 40 above, 32 before the map, 24 under the buttons
+   between tabs, its parts 12 apart and at most 754 wide. */
+.territorios-relatorio-conteudo {
+  display: grid;
+  grid-template-columns: minmax(0, 754px);
+  align-content: start;
+  gap: 12px;
+  min-width: 0;
+  padding: 40px 32px 24px 0;
+}
+
+/* The map column on #e6eaeb, from the tabs down to the footer, at least a
+   screen high so the page keeps its height while the map is in fullscreen. */
+.territorios-relatorio-mapa {
+  min-width: 0;
+  min-height: calc(100vh - var(--topo-fixo));
+  background: var(--am-100);
+}
+
+/* The map stays in view while the content column scrolls past it, under the
+   site's sticky header (spec, call 1). Fullscreen lifts it out
+   (territorios-mapa.css). */
+.territorios-relatorio-mapa > .territorios-mapa:not(.territorios-mapa--tela-cheia) {
+  position: sticky;
+  top: var(--topo-fixo);
+  height: calc(100vh - var(--topo-fixo));
+}
+
 /* The buttons between the report's tabs (19591:11979; spec, "Band, tabs,
    navigation"): the way back and the way on at 1fr and 1.8fr, 12 apart, under
-   a #e6eaeb rule. Under the panel and the map, across both columns. */
+   a #e6eaeb rule, 12 above them and 16 under. Stuck to the bottom of the
+   screen while the content column scrolls, over it on the page's white. */
 .territorios-abas-nav {
-  grid-column: 1 / -1;
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr);
   align-items: start;
   gap: 12px;
-  padding-top: 12px;
+  padding: 12px 0 16px;
   border-top: 1px solid var(--am-100);
+  background: var(--bg-fundo);
+}
+
+/* A control reached with Tab stops above the buttons stuck over the column,
+   not under them. */
+@media (min-width: 860px) {
+  html:has(.territorios-abas-nav) {
+    scroll-padding-bottom: 120px;
+  }
+}
+
+/* Below 860 px: one column, the map above the report, a strip a third of the
+   screen high, and nothing sticky. No design for this width yet; it only keeps
+   the report readable. */
+@media (max-width: 859px) {
+  .territorios-relatorio {
+    grid-template-columns: minmax(0, 1fr);
+    padding-left: 0;
+  }
+
+  .territorios-relatorio-conteudo {
+    padding: 24px clamp(16px, 5.6vw, 80px);
+  }
+
+  .territorios-relatorio-mapa {
+    order: -1;
+    min-height: 0;
+    height: clamp(190px, 34vh, 300px);
+  }
+
+  .territorios-relatorio-mapa > .territorios-mapa:not(.territorios-mapa--tela-cheia) {
+    position: relative;
+    top: auto;
+    height: 100%;
+  }
+
+  .territorios-abas-nav {
+    position: static;
+  }
+}
+
+/* Until "Baixar" builds its sheets, the browser prints the open tab alone. */
+@media print {
+  .territorios-relatorio {
+    display: block;
+    padding: 0;
+  }
+
+  .territorios-relatorio-conteudo {
+    padding: 0;
+  }
 }
 
 /* Border 1 px, radius 8, padding 10/14 (here less the border, as the badges

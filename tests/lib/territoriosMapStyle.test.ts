@@ -106,6 +106,11 @@ describe('every theme', () => {
     }
   })
 
+  it('carries each ramp\'s ends as numbers beside the labels it prints', () => {
+    expect(themeLegend('chuva')).toMatchObject({ kind: 'ramp', min: '200', max: '1.400', minValue: 200, maxValue: 1400 })
+    expect(themeLegend('estoque')).toMatchObject({ kind: 'ramp', min: '0', max: '160', minValue: 0, maxValue: 160 })
+  })
+
   it('gives a distinct cache key to each palette and year', () => {
     const keys = [
       ...STORY_THEMES.map((t) => tileRequestKey(themeRaster(t.id).request)),

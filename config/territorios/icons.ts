@@ -8,11 +8,12 @@
 // 19254:37414, 19254:37407 and the type cards' arrow, I19254:37356;19175:9994;
 // baixar.svg is Material Symbols "download" (Apache 2.0), white on "Baixar".
 // area.svg and link-externo.svg are Material Symbols "crop_free" and
-// "open_in_new", and folha.svg "eco"; arvore.svg and mapa.svg are the
-// platform's "Nature" and "Map" (public/icons/mapa). aba-anterior.svg and
-// aba-proxima.svg, the arrows of the buttons between tabs (Figma 19591:11979),
-// are Material Icons "arrow_back" and "arrow_forward" (Apache 2.0) in the
-// anchor color.
+// "open_in_new", and folha.svg "eco"; arvore.svg is the platform's "Nature"
+// (public/icons/mapa). aba-anterior.svg and aba-proxima.svg, the arrows of the
+// buttons between tabs (Figma 19591:11979), are Material Icons "arrow_back"
+// and "arrow_forward" (Apache 2.0) in the anchor color. tela-cheia.svg and
+// sair-tela-cheia.svg, the map's fullscreen button (19591:12103), are Material
+// Symbols "fullscreen" and "fullscreen_exit" (Apache 2.0), filled #001d27.
 
 import type { StepId } from '@/types/territorios'
 
@@ -60,6 +61,7 @@ export const UI_ICONS = {
   area:          `${DIR}/area.svg`,
   tree:          `${DIR}/arvore.svg`,
   externalLink:  `${DIR}/link-externo.svg`,
-  map:           `${DIR}/mapa.svg`,
   leaf:          `${DIR}/folha.svg`,
+  fullscreen:     `${DIR}/tela-cheia.svg`,
+  fullscreenExit: `${DIR}/sair-tela-cheia.svg`,
 } as const

@@ -46,9 +46,6 @@ export const UI = {
   previousTab:      'Anterior: ',
   nextTab:          'Próxima: ',
   changeTerritory:  'Trocar território',
-  mapYear:          'Mostrar no mapa:',
-  exploreTitle:     'Explore no mapa',
-  exploreText:      `Veja a cobertura vegetal do território em ${LAND_USE_YEARS[0]} e em ${LAND_USE_YEARS[1]}.`,
   areaLabel:        'Área do território',
   biomeShareLabel:  'Área na Caatinga',
   sourceLabel:      'Fonte dos dados:',
@@ -62,6 +59,12 @@ export const UI = {
   copyFailed:       'Não foi possível copiar o link.',
 
   mapUnavailable: 'Mapa indisponível',
+  /** The map's column beside the report (spec, "Map panel"). */
+  mapPanel:          'Mapa do território',
+  /** The fullscreen button's name in each state (handoff 19591:17345). */
+  mapFullscreen:     'Mapa em tela cheia',
+  mapFullscreenExit: 'Sair da tela cheia',
+  mapBack:           'Voltar',
 } as const
 
 const TWO_FINGERS = 'Use dois dedos para mover o mapa'

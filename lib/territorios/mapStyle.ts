@@ -8,9 +8,8 @@
 
 import appConfig from '@/config/mapa/layers.json'
 import { LAND_USE_GROUPS, landUseGroupOf } from '@/config/territorios/landUseGroups'
-import { FIRE_COLORS, FLUX_COLORS, SURFACE_COLOR } from '@/config/territorios/palette'
+import { FIRE_COLORS, FLUX_COLORS } from '@/config/territorios/palette'
 import { storyTheme } from '@/config/territorios/story'
-import { contrast } from '@/lib/color'
 import type { GeeAssetConfig } from '@/lib/mapa/geeImage'
 import type { RasterLayerConfig } from '@/types/mapa'
 import type { StepId, ThemeId } from '@/types/territorios'
@@ -40,15 +39,17 @@ export interface ThemeRaster {
 }
 
 export interface LegendItem {
-  label:    string
-  color:    string
-  /** A fill below 3:1 on the surface gets the charts' 1 px outline. */
-  outlined: boolean
+  label: string
+  color: string
 }
 
+/**
+ * A ramp carries its ends twice: as printed under it, and as numbers, so a
+ * value can be placed on it (MapLegend's marker).
+ */
 export type Legend =
   | { kind: 'classes'; items: LegendItem[] }
-  | { kind: 'ramp'; title: string; palette: string[]; min: string; max: string }
+  | { kind: 'ramp'; title: string; palette: string[]; min: string; max: string; minValue: number; maxValue: number }
 
 export function storyLayer(themeId: ThemeId): RasterLayerConfig {
   const id = storyTheme(themeId).layerId
@@ -138,9 +139,6 @@ export function tileRequestKey(request: TileRequest): string {
   return JSON.stringify(request)
 }
 
-const outlined = (color: string) => contrast(color, SURFACE_COLOR) < 3
-
-
 const RAMP_TITLE: Partial<Record<ThemeId, (year: string | null) => string>> = {
   estoque: () => 't de carbono por hectare',
   chuva:   (year) => (year ? `mm de chuva em ${year}` : 'mm de chuva por ano'),
@@ -150,7 +148,7 @@ const legendNumber = (n: number) => n.toLocaleString('pt-BR', { maximumFractionD
 
 export function themeLegend(themeId: ThemeId): Legend {
   const layer = storyLayer(themeId)
-  const item = (label: string, color: string): LegendItem => ({ label, color, outlined: outlined(color) })
+  const item = (label: string, color: string): LegendItem => ({ label, color })
 
   switch (themeId) {
     case 'uso': {
@@ -182,8 +180,10 @@ export function themeLegend(themeId: ThemeId): Legend {
         kind:    'ramp',
         title:   RAMP_TITLE[themeId]?.(storyTheme(themeId).mapYear) ?? layer.unit ?? '',
         palette: vis.palette,
-        min:     legendNumber(vis.min),
-        max:     legendNumber(vis.max),
+        min:      legendNumber(vis.min),
+        max:      legendNumber(vis.max),
+        minValue: vis.min,
+        maxValue: vis.max,
       }
     }
   }
