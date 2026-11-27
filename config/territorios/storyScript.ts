@@ -374,17 +374,8 @@ export function storyScript(copy: TerritoriosCopy) {
       rankText:      TERRITORY_SCRIPT.rankText,
       stateRankText: TERRITORY_SCRIPT.stateRankText,
     },
-    /** The sentence under each step's big figure; storyText.ts picks the variant. */
+    /** The sentence under each theme's big figure; storyText.ts picks the variant. */
     answers: {
-      territorio: {
-        located: (name: string, noun: string, feminine: boolean, where: string) => fill(territorio.respostaLocalizado, {
-          nome: name, tipo: `${feminine ? 'uma' : 'um'} ${noun}`, localizado: feminine ? 'localizada' : 'localizado', estado: where,
-        }),
-        plain: (name: string, noun: string, feminine: boolean) =>
-          fill(territorio.respostaSemEstado, { nome: name, tipo: `${feminine ? 'uma' : 'um'} ${noun}` }),
-        state: (biomePct: string) => fill(territorio.respostaEstado, { parteBioma: biomePct }),
-        biome: territorio.respostaBioma,
-      },
       estoque: {
         /** Under the total: "de toneladas de carbono". */
         unit:   (tonnes: string) => fill(estoque.unidade, { toneladas: tonnes }),

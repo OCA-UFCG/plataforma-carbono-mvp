@@ -155,6 +155,16 @@ describe('getTerritory communities', () => {
     expect(biome.settlement).toBeGreaterThan(0)
   })
 
+  it('gives the biome every community of the files, which build-recortes.py clips to it', () => {
+    // Counted by interior point against the biome's simplified outline, one
+    // settlement on its edge (PA Engenho Santana) fell outside.
+    expect(counts(BIOMA_RECORTE_ID, BIOMA_FEATURE_ID)).toEqual({
+      indigenous: listFeicoes('terras_indigenas').length,
+      quilombola: listFeicoes('quilombolas').length,
+      settlement: listFeicoes('assentamentos').length,
+    })
+  })
+
   it('counts none inside an indigenous land, a quilombola territory or a settlement', () => {
     for (const recorteId of ['terras_indigenas', 'quilombolas', 'assentamentos']) {
       const [first] = listFeicoes(recorteId)

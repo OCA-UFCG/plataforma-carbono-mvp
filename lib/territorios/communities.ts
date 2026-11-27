@@ -57,8 +57,8 @@ function communityPoints(): Record<Kind, Point[]> {
   return points
 }
 
-// By the registry's geometry object, which lives as long as the process: the
-// biome takes some 60 ms to count, and its count cannot change before the files do.
+// By the registry's geometry object, which lives as long as the process: Bahia
+// takes some 40 ms to count, and its count cannot change before the files do.
 const countsByGeometry = new WeakMap<PolygonalGeometry, Communities>()
 
 /** The communities of each kind inside the territory's geometry. */
@@ -69,6 +69,20 @@ export function countCommunities(geometry: PolygonalGeometry): Communities {
     countsByGeometry.set(geometry, counts)
   }
   return counts
+}
+
+/**
+ * Every community of the files: scripts/build-recortes.py clips each of them
+ * to the biome, so the biome holds them all. Counted by interior point
+ * against the biome's simplified outline instead, a settlement on its edge
+ * fell outside.
+ */
+export function biomeCommunities(): Communities {
+  return {
+    indigenous: listFeicoes(RECORTES.indigenous).length,
+    quilombola: listFeicoes(RECORTES.quilombola).length,
+    settlement: listFeicoes(RECORTES.settlement).length,
+  }
 }
 
 /** countCommunities over the communities given, for tests. */

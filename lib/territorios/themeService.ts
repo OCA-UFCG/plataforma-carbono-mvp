@@ -13,7 +13,7 @@ import { BIOMA_FEATURE_ID, BIOMA_RECORTE_ID, TERRITORY_TYPES, territoryTypeByRec
 import { getEe, initGee } from '@/lib/mapa/geeAuth'
 import { getFeicao, listFeicoes, type FeicaoResolvida } from '@/lib/mapa/recorteRegistry'
 import { rankByArea } from '@/lib/territorios/areaRank'
-import { countCommunities } from '@/lib/territorios/communities'
+import { biomeCommunities, countCommunities } from '@/lib/territorios/communities'
 import { computeTheme } from '@/lib/territorios/computeTheme'
 import { ellipsoidAreaHa } from '@/lib/territorios/ellipsoidArea'
 import {
@@ -28,6 +28,7 @@ import {
 } from '@/lib/territorios/storyValues'
 import type {
   BiomeReference,
+  Communities,
   PrecomputedFile,
   TerritoryPayload,
   TerritoryTypeId,
@@ -136,9 +137,10 @@ function recorteAreas(recorteId: string): Map<string, number> {
 /** The types that count the communities inside them; a community itself counts none. */
 const COUNTED_TYPES: ReadonlySet<TerritoryTypeId> = new Set<TerritoryTypeId>(['bioma', 'estado', 'municipio'])
 
-function countsCommunities(recorteId: string): boolean {
+function communitiesOf(recorteId: string, feicao: FeicaoResolvida): Communities | null {
+  if (recorteId === BIOMA_RECORTE_ID) return biomeCommunities()
   const type = territoryTypeByRecorte(recorteId)
-  return type !== undefined && COUNTED_TYPES.has(type.id)
+  return type && COUNTED_TYPES.has(type.id) ? countCommunities(feicao.geometry) : null
 }
 
 export function getTerritory(recorteId: string, featureId: string): TerritoryPayload {
@@ -160,7 +162,7 @@ export function getTerritory(recorteId: string, featureId: string): TerritoryPay
     biomaAreaHa: biomeAreaHa,
     caatingaSharePct: recorteId === BIOMA_RECORTE_ID ? null : feicao.caatingaSharePct ?? null,
     areaRank:    recorteId === BIOMA_RECORTE_ID ? null : rankByArea(recorteAreas(recorteId), feicao.id),
-    communities: countsCommunities(recorteId) ? countCommunities(feicao.geometry) : null,
+    communities: communitiesOf(recorteId, feicao),
     bbox:        feicao.bbox,
     boundary:    feicao.boundary,
     geometry:    feicao.geometry,

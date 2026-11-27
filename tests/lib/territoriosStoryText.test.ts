@@ -9,6 +9,7 @@ import type {
   NativeShareYear,
   PrecomputedFile,
   StepAnswer,
+  StepId,
   TerritoryPayload,
   TerritoryTypeId,
   ThemeData,
@@ -185,7 +186,7 @@ const PA_ANSWERS: Record<ThemeId, ThemeResponse> = {
   }),
 }
 
-const STEPS = ['territorio', 'estoque', 'fluxo', 'uso', 'fogo', 'chuva'] as const
+const STEPS = ['estoque', 'fluxo', 'uso', 'fogo', 'chuva'] as const
 type Step = typeof STEPS[number]
 
 const answers: StepAnswer[] = []
@@ -197,7 +198,7 @@ function step(s: Step, territory: TerritoryPayload, type: TerritoryType, respons
 }
 
 function story(territory: TerritoryPayload, type: TerritoryType, responses: Partial<Record<ThemeId, ThemeResponse>>) {
-  return Object.fromEntries(STEPS.map((s) => [s, step(s, territory, type, s === 'territorio' ? undefined : responses[s])]))
+  return Object.fromEntries(STEPS.map((s) => [s, step(s, territory, type, responses[s])]))
 }
 
 const words = (text: string) => text.split(/\s+/).filter(Boolean).length
@@ -205,11 +206,6 @@ const words = (text: string) => text.split(/\s+/).filter(Boolean).length
 describe('stepAnswer', () => {
   it('tells the story of Campina Grande', () => {
     expect(story(CG, municipio, CG_ANSWERS)).toEqual({
-      territorio: {
-        question: 'Onde fica e qual é o tamanho?',
-        headline: { value: '596', unit: 'km²' },
-        sentence: 'Campina Grande é um município localizado na Paraíba.',
-      },
       estoque: {
         question: 'Quanto carbono haveria na vegetação e no solo se a área mantivesse sua cobertura natural?',
         headline: { value: '2,7 milhões', unit: 'de toneladas de carbono' },
@@ -241,14 +237,12 @@ describe('stepAnswer', () => {
   it('tells the story of a settlement', () => {
     const out = story(PA, assentamento, PA_ANSWERS)
     expect(Object.fromEntries(STEPS.map((s) => [s, out[s].sentence]))).toEqual({
-      territorio: 'Serra do Monte é um assentamento localizado na Paraíba.',
       estoque:    '',
       fluxo:      'Tiraram mais carbono do que lançaram. Cobrem 30% da área, acima dos 27% da Caatinga.',
       uso:        'Entre 1985 e 2025, a área com vegetação nativa no território diminuiu 4,5 pontos percentuais (p.p.). Esse valor é inferior à redução que houve na Caatinga, de 11 p.p.',
       fogo:       'Para esse mesmo período, 12% da Caatinga queimou ao menos uma vez.',
       chuva:      'A chuva ficou 22% abaixo da média do território (385 mm), sendo considerado um ano seco. Essa média é inferior à da Caatinga (701 mm).',
     })
-    expect(out.territorio.headline).toEqual({ value: '52', unit: 'km²' })
     expect(out.fogo.headline).toEqual({ value: '1,8%', unit: 'da área queimou ao menos uma vez entre 1985 e 2023' })
   })
 
@@ -262,32 +256,14 @@ describe('stepAnswer', () => {
     const out = story(caatingaItself, bioma, responses)
 
     expect(Object.fromEntries(STEPS.map((s) => [s, out[s].sentence]))).toEqual({
-      territorio: 'A Caatinga inteira, em nove estados.',
       estoque:    '',
       fluxo:      'Tiraram mais carbono do que lançaram. Cobrem 27% da área.',
       uso:        'Entre 1985 e 2025, a área com vegetação nativa no território diminuiu 11 pontos percentuais (p.p.).',
       fogo:       '',
       chuva:      'A chuva ficou 20% abaixo da média do território (767 mm), sendo considerado um ano seco.',
     })
-    expect(out.territorio.headline).toEqual({ value: '866.174', unit: 'km²' })
     expect(out.fluxo.headline).toEqual({ value: '1,6', unit: 'bilhão de t de CO₂e' })
     expect(out.fogo.headline).toEqual({ value: '12%', unit: 'da área queimou ao menos uma vez entre 1985 e 2023' })
-  })
-
-  it('names the territory, its kind and its state', () => {
-    expect(step('territorio', payload({ context: 'BA' }), municipio).sentence).toBe('Campina Grande é um município localizado na Bahia.')
-    expect(step('territorio', payload({ context: 'XX' }), municipio).sentence).toBe('Campina Grande é um município.')
-    expect(step('territorio', payload({ context: 'PE' }), typeOf('terra_indigena')).sentence)
-      .toBe('Campina Grande é uma terra indígena localizada em Pernambuco.')
-  })
-
-  it('places the territory in its states, or in the biome for a state', () => {
-    expect(step('territorio', payload({ context: 'SE/BA' }), assentamento).sentence)
-      .toBe('Campina Grande é um assentamento localizado em Sergipe e na Bahia.')
-    expect(step('territorio', payload({ context: 'XX' }), assentamento).sentence).toBe('Campina Grande é um assentamento.')
-    expect(step('territorio', payload({ recorteId: 'estados', areaHa: 5_210_000 }), typeOf('estado')).sentence)
-      .toBe('Área dentro da Caatinga, 6,0% do bioma.')
-    expect(step('territorio', payload({ areaHa: 0.4 }), municipio).headline).toEqual({ value: 'menos de 1', unit: 'ha' })
   })
 
   it('says "sem dado" for each theme with nothing over the territory, never a zero', () => {
@@ -355,7 +331,7 @@ describe('stepAnswer', () => {
   })
   it('reads its words from the script it is given', () => {
     const shipped = SHIPPED_STORY_SCRIPT
-    const question = (s: Step, names: { of: string }) => (s === 'estoque' ? `Quanto carbono há ${names.of}?` : '')
+    const question = (s: StepId, names: { of: string }) => (s === 'estoque' ? `Quanto carbono há ${names.of}?` : '')
     expect(stepAnswer('estoque', { territory: CG, type: municipio, script: { ...shipped, question } }).question)
       .toBe('Quanto carbono há de Campina Grande?')
 

@@ -101,7 +101,6 @@ export default function StepContent({
   const color = STEP_COLORS[step]
   const theme = step === 'territorio' ? null : load
   const response = theme?.kind === 'ready' ? theme.response : undefined
-  const answer = stepAnswer(step, { territory, type, response, script })
 
   let body: ReactNode
   if (theme?.kind === 'loading') {
@@ -126,6 +125,7 @@ export default function StepContent({
   } else if (step === 'territorio') {
     body = <TerritoryBody territory={territory} type={type} script={script} color={color} />
   } else {
+    const answer = stepAnswer(step, { territory, type, response, script })
     body = (
       <>
         <div className="territorios-resposta">

@@ -21,10 +21,12 @@ describe('spokenValue', () => {
     expect(spokenValue('55', 't/ha')).toBe('55 toneladas por hectare')
     expect(spokenValue('120', 'mil')).toBe('120 mil')
     expect(spokenValue('2,7', 'milhões')).toBe('2,7 milhões')
+    // The area card prints hectares below 10 km² (areaParts).
+    expect(spokenValue('12', 'ha')).toBe('12 hectares')
   })
 
   it('reads any other unit as written, and a number alone without one', () => {
-    expect(spokenValue('12', 'ha')).toBe('12 ha')
+    expect(spokenValue('462', 't de CO₂e')).toBe('462 t de CO₂e')
     expect(spokenValue('446')).toBe('446')
   })
 

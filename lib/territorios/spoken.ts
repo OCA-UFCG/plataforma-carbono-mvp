@@ -5,6 +5,7 @@
 const UNIT_WORDS: Record<string, string> = {
   '%':       'por cento',
   'km²':     'quilômetros quadrados',
+  'ha':      'hectares',
   'mm':      'milímetros',
   't/ha':    'toneladas por hectare',
   'mil':     'mil',

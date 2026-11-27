@@ -79,8 +79,8 @@ describe('STATE_LOCATIVE', () => {
     }
   })
 
-  it('has the nine states the answer of the biome counts', () => {
-    // respostaBioma of the Território copy: "A Caatinga inteira, em nove estados."
+  it('has the nine states the subtitle of the biome counts', () => {
+    // The bioma's band subtitle (TERRITORY_SCRIPT.band.biome): "A Caatinga inteira, em nove estados."
     expect(listFeicoes('estados')).toHaveLength(9)
     expect(Object.keys(STATE_LOCATIVE)).toHaveLength(9)
   })
