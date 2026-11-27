@@ -21,6 +21,7 @@ import {
 import { CHOOSER, REPORT } from '@/config/territorios/chooserScript'
 import { UI } from '@/config/territorios/storyScript'
 import { RECORTE_DATA_VERSION } from '@/lib/mapa/recorteDataVersion'
+import { rainLegendMarker } from '@/lib/territorios/storyText'
 import {
   nextStep,
   previousStep,
@@ -348,6 +349,12 @@ export default function TerritoriosApp({ initialRecorte, initialFeicao, initialE
 
   const isBioma = type?.recorteId === BIOMA_RECORTE_ID
 
+  // The rain tab marks the year's rain on the map's ramp (Figma 19591:12116).
+  const rainLoad = loads.chuva
+  const legendMarker = tab === 'chuva' && payload && type && rainLoad.kind === 'ready'
+    ? rainLegendMarker({ territory: payload, type, response: rainLoad.response, script })
+    : null
+
   const names = payload && type ? territoryNames(payload, type) : null
 
   // At the foot of the content column: back to the previous tab, or out of the
@@ -465,7 +472,7 @@ export default function TerritoriosApp({ initialRecorte, initialFeicao, initialE
           {/* A region, not an aside: a named aside inside the section's region
               is a complementary landmark that is not top level. */}
           <section className="territorios-relatorio-mapa territorios-no-print" aria-label={UI.mapPanel}>
-            <StoryMap territory={payload} step={tab} onUnauthorized={onUnauthorized} />
+            <StoryMap territory={payload} step={tab} legendMarker={legendMarker} onUnauthorized={onUnauthorized} />
           </section>
         </div>
       )}

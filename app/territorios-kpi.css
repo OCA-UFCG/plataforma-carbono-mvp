@@ -96,6 +96,39 @@
   color: var(--bg-texto-primario, #001d27);
 }
 
+/* The hero card, a tab's one figure across the column (Figma 19591:12116):
+   14 above the label, the label in Inter Medium 12/16 beside its tag, the
+   number 66 with its unit 30, the caption Rubik 15/22. */
+.territorios-kpi--hero {
+  padding-top: 14px;
+}
+
+.territorios-kpi--hero .territorios-kpi-topo {
+  align-items: center;
+}
+
+.territorios-kpi--hero .territorios-kpi-rotulo {
+  font-family: var(--font-ui, 'Inter'), sans-serif;
+  line-height: 16px;
+}
+
+.territorios-kpi--hero .territorios-kpi-valor {
+  font-size: 66px;
+  line-height: 69px;
+  letter-spacing: -0.6px;
+}
+
+.territorios-kpi--hero .territorios-kpi-unidade {
+  font-size: 30px;
+  line-height: 36px;
+}
+
+.territorios-kpi--hero .territorios-kpi-legenda {
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--foreground, #292829);
+}
+
 /* The kind's icon, 20 px, painted in the counter's color through its SVG as
    a mask, so a zero greys it with the number. */
 .territorios-kpi-icone {

@@ -8,11 +8,17 @@
 // drop the comparisons with the biome, which would compare the Caatinga with
 // itself. The Território tab has no answer: its cards read the payload
 // (components/territorios/StepContent.tsx), with the tiles of
-// territoryIndicators() below.
+// territoryIndicators() below. The Chuva tab's figures are its cards, from
+// rainCards(); its answer only says what is missing.
 
-import { clippedToBiome, type TerritoryType } from '@/config/territorios/story'
-import { FEMININE_TYPES, TERRITORY_SCRIPT, type Change, type StoryScript } from '@/config/territorios/storyScript'
-import { territoryLocative, territoryNames } from '@/lib/territorios/territoryNames'
+import { RAIN_LAST_YEAR, clippedToBiome, type TerritoryType } from '@/config/territorios/story'
+import { CHART_SCRIPT, FEMININE_TYPES, TERRITORY_SCRIPT, type Change, type StoryScript } from '@/config/territorios/storyScript'
+import {
+  measuredInsideBiome,
+  scopePhrase,
+  territoryLocative,
+  territoryNames,
+} from '@/lib/territorios/territoryNames'
 import {
   biomeAreaSharePct,
   fireBurnedSharePct,
@@ -24,15 +30,16 @@ import {
   landUseChart,
   rainChart,
   rainComparison,
-  rainKind,
   rainLastYearMm,
+  rainPeriod,
+  rainRank,
   readingOf,
   stockChart,
   tonnesParts,
 } from '@/lib/territorios/storyValues'
 import type {
   Indicator,
-  RainChartData,
+  RainYearKind,
   Reading,
   StepAnswer,
   TerritoryPayload,
@@ -197,35 +204,96 @@ function fireAnswer({ response, territory, type, script }: StepInput): Answer {
   }
 }
 
-function rainYearSentence(s: StoryScript['answers']['chuva'], lastMm: number, chart: RainChartData): string {
-  const mean = formatNumber(chart.meanMm)
-  const { direction, pct } = rainComparison(lastMm, chart.meanMm)
-  switch (rainKind(lastMm, chart.terciles)) {
-    // A rainy year below the mean, or a dry one above it, would take a very
-    // skewed series; the sentence then names the class without the distance.
-    case 'chuvoso': return direction === 'above' ? s.chuvoso(formatPercent(pct), mean) : s.kindOnly('chuvoso', mean)
-    case 'seco':    return direction === 'below' ? s.seco(formatPercent(pct), mean) : s.kindOnly('seco', mean)
-    case 'normal':  return s.normal(mean)
-  }
-}
-
-function rainAnswer({ response, territory, type, script }: StepInput): Answer {
+/**
+ * The Chuva tab answers with its cards (rainCards); the sentence only says
+ * what is missing: the whole series, or the last year, whose cards then give
+ * way to it.
+ */
+function rainAnswer({ response, territory, script }: StepInput): Answer {
   const s = script.answers.chuva
   const data = availableData(response, 'chuva')
   const chart = data && rainChart(data.series, territory)
   if (!data || !chart) return { headline: null, sentence: s.noData }
+  return { headline: null, sentence: rainLastYearMm(data.series) === null ? s.missing : '' }
+}
 
-  const lastMm = rainLastYearMm(data.series)
-  const cmp = against(chart.meanMm, chart.mean.reference, type)
-  return {
-    headline: lastMm === null
-      ? { value: formatNumber(chart.meanMm), unit: s.meanUnit }
-      : { value: formatNumber(lastMm), unit: s.unit },
-    sentence: joinSentences(
-      lastMm === null ? s.missing : rainYearSentence(s, lastMm, chart),
-      cmp && s.compare(formatNumber(cmp.reference), cmp.reading),
-    ),
+/** A card of the Chuva tab: an uppercase label, its figure and a caption. */
+export interface RainStat {
+  key:     'mean' | 'biome' | 'rank'
+  label:   string
+  value:   string
+  unit?:   string
+  caption: string
+}
+
+/** The cards of the Chuva tab (Figma 19591:12116, 19591:13013). */
+export interface RainCards {
+  /** The last year's own card, with its class; null when that year has no data. */
+  year:  { label: string; kind: RainYearKind; tag: string; value: string; unit: string; caption: string } | null
+  /**
+   * The three cards under it: the territory's mean, the Caatinga's (not on
+   * the biome itself, nor without the biome's mean) and the year's rank (not
+   * without the year).
+   */
+  stats: RainStat[]
+}
+
+/** Null without a rain series, while the theme loads and after it failed. */
+export function rainCards({ response, territory, type }: StepInput): RainCards | null {
+  const data = availableData(response, 'chuva')
+  const chart = data && rainChart(data.series, territory)
+  if (!chart) return null
+
+  const t = CHART_SCRIPT.chuva
+  const names = territoryNames(territory, type)
+  const { first, last } = rainPeriod(chart)
+  const point = chart.years.find((y) => y.year === chart.highlightYear)
+
+  let year: RainCards['year'] = null
+  if (point && point.valueMm !== null && point.kind) {
+    const { direction, pct } = rainComparison(point.valueMm, chart.meanMm)
+    year = {
+      label:   t.yearLabel(names.name, point.year),
+      kind:    point.kind,
+      tag:     t.yearTag[point.kind],
+      value:   formatNumber(point.valueMm),
+      unit:    'mm',
+      caption: t.yearCaption(point.year, t.fromMean(formatPercent(pct), direction, names.of)),
+    }
   }
+
+  const stats: RainStat[] = [{
+    key:     'mean',
+    label:   t.meanLabel,
+    value:   formatNumber(chart.meanMm),
+    unit:    'mm',
+    caption: t.meanCaption(names.of, measuredInsideBiome(territory, type), first, last),
+  }]
+  const cmp = against(chart.meanMm, chart.mean.reference, type)
+  if (cmp) {
+    stats.push({ key: 'biome', label: t.biomeLabel, value: formatNumber(cmp.reference), unit: 'mm', caption: t.biomeCaption[cmp.reading] })
+  }
+  const rank = year && rainRank(chart, chart.highlightYear)
+  if (rank) {
+    stats.push({
+      key:     'rank',
+      label:   t.rankLabel(chart.highlightYear),
+      value:   TERRITORY_SCRIPT.rankValue(rank.position, false),
+      caption: t.rankCaption(rank.end, rank.total),
+    })
+  }
+  return { year, stats }
+}
+
+/**
+ * The tick on the map's rain ramp at the last year's rain, and where it was
+ * measured ("na parte analisada", "no município"); null without that year.
+ */
+export function rainLegendMarker({ response, territory, type }: StepInput): { value: number; label: string } | null {
+  const data = availableData(response, 'chuva')
+  const mm = data ? rainLastYearMm(data.series) : null
+  if (mm === null) return null
+  return { value: mm, label: CHART_SCRIPT.chuva.mapMarker(formatNumber(mm), RAIN_LAST_YEAR, scopePhrase(territory, type)) }
 }
 
 /** A theme answer the text can read: settled, and of the theme asked. */

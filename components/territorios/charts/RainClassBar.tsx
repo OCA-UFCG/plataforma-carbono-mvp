@@ -1,16 +1,16 @@
-// The year's rainfall against the three classes of the territory's own mean:
-// dry, normal and rainy as three equal bands, each with its limits in mm, and
-// a marker under the band the year falls in. Inside a band the marker follows
-// the value, between the band's limits and the driest and rainiest years of
-// the series at the two open ends.
+// The three classes of the territory's years, and where the year falls among
+// them (Figma 19591:12116, "Como esse ano é classificado?"): dry, normal and
+// rainy as three equal bands, each named over the bar with its limits in mm,
+// and a pointer under the year's place with its rain. Inside a band the
+// pointer follows the value, between the band's limits and the driest and
+// rainiest years of the series at the two open ends.
 
 import { RAIN_COLORS } from '@/config/territorios/palette'
 import type { RainYearKind } from '@/types/territorios'
-import { ChartFigure, cssVars, outlineOf } from './ChartFigure'
+import { ChartFigure, cssVars } from './ChartFigure'
 import '@/app/territorios-graficos.css'
 
 export interface RainClassBarProps {
-  valueMm:  number
   /** The class limits: below `lowMm` dry, above `highMm` rainy. */
   lowMm:    number
   highMm:   number
@@ -18,8 +18,8 @@ export interface RainClassBarProps {
   minMm:    number
   maxMm:    number
   bands:    Record<RainYearKind, { name: string; range: string }>
-  /** Under the marker: "Território", or "Caatinga" on the biome. */
-  markerLabel: string
+  /** The year's place and its words, "Paraíba: 606 mm"; null when the year has no data. */
+  marker:   { valueMm: number; label: string } | null
   description: string
 }
 
@@ -41,32 +41,31 @@ export function rainClassPct(valueMm: number, lowMm: number, highMm: number, min
 }
 
 export default function RainClassBar({
-  valueMm, lowMm, highMm, minMm, maxMm, bands, markerLabel, description,
+  lowMm, highMm, minMm, maxMm, bands, marker, description,
 }: RainClassBarProps) {
-  const at = rainClassPct(valueMm, lowMm, highMm, minMm, maxMm)
-
   return (
     <ChartFigure description={description} className="tg-class">
       <div className="tg-class-bands">
         {KINDS.map((kind) => (
           <p key={kind} className={`tg-class-band tg-class-band--${kind}`}>
-            <span>{bands[kind].name}</span>
-            <span className="tg-muted tg-num">{bands[kind].range}</span>
+            <span className="tg-class-name">{bands[kind].name}</span>
+            <span className="tg-num">{bands[kind].range}</span>
           </p>
         ))}
       </div>
       <div className="tg-class-track">
-        {KINDS.map((kind) => (
-          <span
-            key={kind}
-            className="tg-class-segment"
-            style={{ background: RAIN_COLORS[kind], boxShadow: outlineOf(RAIN_COLORS[kind]) }}
-          />
-        ))}
+        {KINDS.map((kind) => <span key={kind} className="tg-class-segment" style={{ background: RAIN_COLORS[kind] }} />)}
       </div>
-      <div className="tg-class-marker" style={cssVars({ '--at': `${at}%` })}>
-        <span className="tg-class-pointer" />
-        <span className="tg-class-label">{markerLabel}</span>
+      <div className="tg-class-marker">
+        {marker && (
+          <span
+            className="tg-class-at"
+            style={cssVars({ '--at': `${rainClassPct(marker.valueMm, lowMm, highMm, minMm, maxMm)}%` })}
+          >
+            <span className="tg-class-pointer" />
+            <span className="tg-class-label tg-num">{marker.label}</span>
+          </span>
+        )}
       </div>
     </ChartFigure>
   )

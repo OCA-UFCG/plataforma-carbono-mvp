@@ -10,8 +10,12 @@ import '@/app/territorios-kpi.css'
 import { spokenValue } from '@/lib/territorios/spoken'
 
 export interface KpiCardProps {
-  /** Large: number 56 with unit 28; medium: 36 with 20, three in a row. */
-  size:     'large' | 'medium'
+  /**
+   * Large: number 56 with unit 28; medium: 36 with 20, three in a row; hero:
+   * 66 with 30, a tab's one figure across the column (the Chuva and Fluxo
+   * frames, 19591:12116 and 19591:12828).
+   */
+  size:     'hero' | 'large' | 'medium'
   /** Uppercase on screen, by CSS. */
   label:    string
   /** Formatted pt-BR: "93", "52.361", "2,7". */

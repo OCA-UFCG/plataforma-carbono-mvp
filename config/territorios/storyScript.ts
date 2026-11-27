@@ -25,7 +25,6 @@ import {
   FIRE_FIRST_YEAR,
   FIRE_LAST_YEAR,
   LAND_USE_YEARS,
-  RAIN_FIRST_YEAR,
   RAIN_LAST_YEAR,
 } from '@/config/territorios/story'
 import type { RainYearKind, Reading, StepId, TerritoryTypeId } from '@/types/territorios'
@@ -214,7 +213,7 @@ export const STATE_DEMONYM: Record<string, string> = {
   SE: 'sergipano',
 }
 
-/** Years of the rain strip. */
+/** The rain classes, as the bands over the class bar and the chart's tags name them. */
 export const RAIN_KIND_LABELS: Record<RainYearKind, string> = {
   seco:    'Seco',
   normal:  'Normal',
@@ -222,7 +221,6 @@ export const RAIN_KIND_LABELS: Record<RainYearKind, string> = {
 }
 
 /** The territory against the biome, as the answers word it. */
-const MEAN_READING: Record<Reading, string> = { acima: 'superior', abaixo: 'inferior', perto: 'próxima' }
 const VALUE_READING: Record<Reading, string> = { acima: 'superior', abaixo: 'inferior', perto: 'próximo' }
 
 /** Which way a share moved between the first and the last year. */
@@ -246,7 +244,7 @@ export const CHART_SCRIPT = {
     fogoYears:    'Quanto do território queimou ao longo do tempo?',
     fogoLevels:   'Quantas vezes o fogo atingiu o território?',
     chuvaClass:   'Como esse ano é classificado?',
-    chuvaStrip:   'Como foi a classificação ao longo do tempo?',
+    chuvaYears:   'Como foi a chuva ano a ano?',
   },
   compare: (label: string, here: string, biome: string | null) =>
     biome === null ? `${label}: ${here}.` : `${label}: aqui ${here}; na Caatinga, ${biome}.`,
@@ -278,20 +276,79 @@ export const CHART_SCRIPT = {
       fivePlus:  '5 vezes ou mais',
     },
   },
+  /**
+   * The Chuva tab (Figma 19591:12116, 19591:13013): its cards, the bands the
+   * year is classed on and the year-by-year chart. `of` names the territory
+   * after "de" ("da Paraíba"); `inBiome` says all of it was measured inside
+   * the Caatinga (measuredInsideBiome), so a crossing municipality and the
+   * bioma are never placed "dentro da Caatinga".
+   */
   chuva: {
-    /** The bands of the year's class, by the territory's own mean. */
+    /** The year's card, its label uppercase on screen: "Paraíba em 2025". */
+    yearLabel:   (name: string, year: number) => `${name} em ${year}`,
+    yearTag:     { seco: 'Ano seco', normal: 'Ano normal', chuvoso: 'Ano chuvoso' } satisfies Record<RainYearKind, string>,
+    /** "de chuva em 2025, 23% abaixo da média histórica da Paraíba". */
+    yearCaption: (year: number, fromMean: string) => `de chuva em ${year}, ${fromMean}`,
+    /** A year against the territory's mean; "igual à" only on the mean itself. */
+    fromMean:    (pct: string, direction: 'above' | 'below' | 'near', of: string) =>
+      direction === 'near'
+        ? `igual à média histórica ${of}`
+        : `${pct} ${direction === 'above' ? 'acima' : 'abaixo'} da média histórica ${of}`,
+    meanLabel:   'Média histórica',
+    meanCaption: (of: string, inBiome: boolean, first: number, last: number) =>
+      `chuva média por ano ${of}${inBiome ? ' dentro da Caatinga' : ''}, de ${first} a ${last}`,
+    biomeLabel:  'Média histórica da Caatinga',
+    biomeCaption: {
+      perto:  'a média daqui é próxima à do bioma',
+      acima:  'a média daqui é maior que a do bioma',
+      abaixo: 'a média daqui é menor que a do bioma',
+    } satisfies Record<Reading, string>,
+    rankLabel:   (year: number) => `Posição de ${year}`,
+    rankCaption: (end: 'seco' | 'chuvoso', total: number) => `mais ${end} entre os ${numero(total, 0)} anos medidos`,
+
+    /** Under "Como esse ano é classificado?": how many years each class takes. */
+    classText: (of: string, seco: number, normal: number, chuvoso: number) => {
+      const dry = seco === 1 ? 'o mais seco é classificado como seco' : `os ${seco} mais secos são classificados como secos`
+      const middle = normal === 1 ? 'o do meio como normal' : `os ${normal} do meio como normais`
+      const wet = chuvoso === 1 ? 'o mais chuvoso como chuvoso' : `os ${chuvoso} mais chuvosos como chuvosos`
+      return `Cada ano é comparado com os outros anos ${of}: ${dry}, ${middle} e ${wet}.`
+    },
+    /** The bands of the year's class, by the terciles of the territory's own years. */
     bands: {
       seco:    (low: string) => `abaixo de ${low} mm`,
       normal:  (low: string, high: string) => `${low} a ${high} mm`,
       chuvoso: (high: string) => `acima de ${high} mm`,
     },
-    classDescription: (year: number, kind: string, mm: string, low: string, high: string) =>
-      `${year}: ${kind}, ${mm} mm. Pelos terços dos anos daqui, seco abaixo de ${low} mm, normal de ${low} a ${high} mm, chuvoso acima de ${high} mm.`,
-    strip: (seco: number, normal: number, chuvoso: number) =>
-      `Chuva de ${RAIN_FIRST_YEAR} a ${RAIN_LAST_YEAR}, em terços dos anos daqui. Anos secos: ${seco}; normais: ${normal}; chuvosos: ${chuvoso}.`,
-    year:    (year: number, kind: string, mm: string) => `${year}: ${kind}, ${mm} mm.`,
-    noYear:  (year: number) => `${year}: sem dado.`,
-    mean:    'Chuva média por ano, em mm',
+    /** Under the bands, at the year's place: "Paraíba: 606 mm". */
+    marker: (name: string, mm: string) => `${name}: ${mm} mm`,
+    /** The bands as a screen reader reads them, with the year when it has data. */
+    classDescription: (year: { year: number; kind: string; mm: string } | null, low: string, high: string) => joinNonEmpty(
+      year && `${year.year}: ${year.kind}, ${year.mm} mm.`,
+      `Pelos terços dos anos daqui, seco abaixo de ${low} mm, normal de ${low} a ${high} mm, chuvoso acima de ${high} mm.`,
+    ),
+
+    /** Under "Como foi a chuva ano a ano?". */
+    yearsText: (first: number, last: number) => `Cada barra é um ano, de ${first} a ${last}.`,
+    /** A bar as a screen reader reads it: "1985: 1.618 mm, chuvoso". */
+    bar:       (year: number, mm: string, kind: string) => `${year}: ${mm} mm, ${kind}`,
+    noBar:     (year: number) => `${year}: sem dado`,
+    /** The summary of a year without data. */
+    noValue:   'sem dado',
+    /** Beside the default year's summary, uppercase on screen. */
+    peak:      'Ano mais chuvoso',
+    /** Read after the chart's name, on the group of its bars. */
+    instruction:
+      'Use as setas para a esquerda e para a direita para passar de um ano a outro; Home e End vão ao primeiro e ao último ano.',
+    /** The legend under the chart: the mean's line, then each class, the label in bold. */
+    meanLegend: (of: string, inBiome: boolean) => `Média histórica ${of}${inBiome ? ' na Caatinga' : ''}:`,
+    kindCount:  (n: number) => (n === 1 ? '1 ano' : `${numero(n, 0)} anos`),
+    kindVerb:   (kind: RainYearKind, n: number) => {
+      const name = { seco: 'seco', normal: 'normal', chuvoso: 'chuvoso' }[kind]
+      return n === 1 ? `foi ${name}` : `foram ${kind === 'normal' ? 'normais' : `${name}s`}`
+    },
+
+    /** The tick on the map's rain ramp (Figma 19591:12116): "Traço: 606 mm, média de 2025 na parte analisada". */
+    mapMarker: (mm: string, year: number, scope: string) => `Traço: ${mm} mm, média de ${year} ${scope}`,
   },
 }
 
@@ -413,17 +470,10 @@ export function storyScript(copy: TerritoriosCopy) {
         none:    fill(fogo.respostaNenhum, { anoInicial: FIRE_FIRST_YEAR, anoFinal: FIRE_LAST_YEAR }),
         noData:  fogo.respostaSemDado,
       },
+      // The tab's figures are its cards (CHART_SCRIPT.chuva); the answer
+      // only says what is missing.
       chuva: {
-        unit:     chuva.unidade,
-        meanUnit: chuva.unidadeMedia,
-        // The class is the year's tercile among the territory's own years.
-        chuvoso:  (pct: string, mean: string) => fill(chuva.respostaChuvoso, { percentual: pct, media: mean }),
-        seco:     (pct: string, mean: string) => fill(chuva.respostaSeco, { percentual: pct, media: mean }),
-        normal:   (mean: string) => fill(chuva.respostaNormal, { media: mean }),
-        kindOnly: (kind: RainYearKind, mean: string) => fill(chuva.respostaClasse, { classe: kind, media: mean }),
         missing:  fill(chuva.respostaSemAno, { anoFinal: RAIN_LAST_YEAR }),
-        compare:  (biome: string, reading: Reading) =>
-          fill(chuva.respostaComparacao, { comparacao: MEAN_READING[reading], mediaCaatinga: biome }),
         noData:   chuva.respostaSemDado,
       },
     },

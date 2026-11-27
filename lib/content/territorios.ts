@@ -12,8 +12,10 @@ import { copyDefaults, defineCopy, line, paragraph, type Copy, type CopyType } f
 // "Sobre os dados" fields (each tab's `sobre*` and the whole
 // `territoriosSobreDados` type) are unread since the summary, which closed with
 // them, was taken out; the Território tab's four "Resposta · …" fields are
-// unread since the tab shows its cards instead (Figma 19591:12020). They stay
-// declared because
+// unread since the tab shows its cards instead (Figma 19591:12020), and so are
+// the Chuva tab's two "Número · …" fields and five of its "Resposta · …"
+// ones (all but "Sem dado do ano" and "Sem dado"), whose figures its cards
+// now give (Figma 19591:12116). They stay declared because
 // `npm run contentful:provision -- --apply` puts the whole content type, and
 // Contentful refuses to drop a field that was not omitted first (see
 // GLOSSARIO_PAGINA in lib/content/paginas.ts).
@@ -268,9 +270,14 @@ export const TERRITORIOS_FOGO = defineCopy({
 export const TERRITORIOS_CHUVA = defineCopy({
   id: 'territoriosChuva',
   name: 'Territórios · Chuva',
-  description: tabDescription('Chuva'),
+  description: tabDescription(
+    'Chuva',
+    '"Número · …", "Resposta · …" (exceto "Sem dado do ano" e "Sem dado"), "Resumo · Título do cartão" e "Sobre os dados · …"',
+  ),
   fields: {
     pergunta: line('Pergunta', '{anoFinal} foi um ano seco ou chuvoso aqui?', ANO_FINAL),
+    // LEGACY, see the note at the top: the two "Número · …" fields and every
+    // "Resposta · …" one but "Sem dado do ano" and "Sem dado", still read.
     unidade: line('Número · Unidade', 'mm de chuva'),
     unidadeMedia: line('Número · Unidade, sem dado do ano', 'mm por ano, em média'),
     respostaChuvoso: line(

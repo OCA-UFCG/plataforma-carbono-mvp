@@ -84,6 +84,18 @@ export function isPartial(territory: TerritoryPayload, type: TerritoryType): boo
   return !wholeInside(share)
 }
 
+/**
+ * Whether every figure of the territory was measured inside the biome, so a
+ * text may say "dentro da Caatinga": a type clipped to it, or a municipality
+ * wholly inside. A municipality crossing the edge is measured whole, and the
+ * bioma is the biome itself.
+ */
+export function measuredInsideBiome(territory: TerritoryPayload, type: TerritoryType): boolean {
+  if (isBioma(type)) return false
+  if (clippedToBiome(type)) return true
+  return territory.caatingaSharePct !== null && wholeInside(territory.caatingaSharePct)
+}
+
 /** "na parte analisada" when partial, else "no município", "no estado", "na terra indígena", "no território quilombola", "no assentamento", "no bioma". */
 export function scopePhrase(territory: TerritoryPayload, type: TerritoryType): string {
   if (isPartial(territory, type)) return TERRITORY_SCRIPT.scope.partial

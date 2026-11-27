@@ -2,24 +2,30 @@
 // storyValues.ts with the labels of CHART_SCRIPT. On the biome itself there is
 // nothing to compare with, so the single row is the Caatinga.
 
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import ComparisonBar from './charts/ComparisonBar'
 import LevelsBar, { type Level } from './charts/LevelsBar'
 import PairBars from './charts/PairBars'
 import RainClassBar from './charts/RainClassBar'
+import YearBarChart, { type YearBar } from './charts/YearBarChart'
 import YearBars from './charts/YearBars'
 import YearLines, { type YearLine } from './charts/YearLines'
-import YearStrip from './charts/YearStrip'
+import YearSummary from './charts/YearSummary'
+import { outlineOf } from './charts/ChartFigure'
+import ClassTag from './kpi/ClassTag'
 import {
+  CLASS_TAG_COLORS,
   FIRE_COLORS,
   FLUX_COLORS,
   LAND_USE_COLORS,
   PAIR_REFERENCE_COLOR,
+  RAIN_COLORS,
   REFERENCE_COLOR,
   STEP_COLORS,
 } from '@/config/territorios/palette'
 import type { TerritoryType } from '@/config/territorios/story'
 import { CHART_SCRIPT, RAIN_KIND_LABELS } from '@/config/territorios/storyScript'
+import { niceTicks } from '@/lib/territorios/chartScale'
 import {
   chartMax,
   fireChart,
@@ -29,12 +35,17 @@ import {
   formatPercent,
   landUseChart,
   rainChart,
+  rainComparison,
+  rainPeriod,
+  rainiestYear,
   stockChart,
 } from '@/lib/territorios/storyValues'
+import { measuredInsideBiome, territoryNames, type TerritoryNames } from '@/lib/territorios/territoryNames'
 import type {
   Comparison,
   FireRecurrenceShares,
   RainChartData,
+  RainYearKind,
   TerritoryPayload,
   ThemeData,
   ThemeId,
@@ -101,42 +112,148 @@ function recurrenceText(shares: FireRecurrenceShares): string {
     .join(', ')
 }
 
-/** The year's place among the territory's own classes; null without the year. */
-function rainClass(data: RainChartData, alone: boolean): ReactNode {
-  const year = data.years.find((y) => y.year === data.highlightYear)
-  const values = data.years.flatMap((y) => (y.valueMm === null ? [] : [y.valueMm]))
-  if (!year || year.valueMm === null || !year.kind || values.length === 0) return null
-
-  const { lowMm: low, highMm: high } = data.terciles
-  const [lowText, highText] = [formatNumber(low), formatNumber(high)]
-  const bands = CHART_SCRIPT.chuva.bands
+/**
+ * A chart of the redesigned tabs under its question and the line that says
+ * how to read it (Figma 19591:12116, "Como esse ano é classificado?").
+ */
+function Section({ title, text, level, className, children }: {
+  title:      string
+  text:       string
+  level:      4 | 5
+  className?: string
+  children:   ReactNode
+}) {
+  const Heading = level === 4 ? 'h4' : 'h5'
   return (
-    <RainClassBar
-      valueMm={year.valueMm}
-      lowMm={low}
-      highMm={high}
-      minMm={Math.min(...values)}
-      maxMm={Math.max(...values)}
-      bands={{
-        seco:    { name: RAIN_KIND_LABELS.seco, range: bands.seco(lowText) },
-        normal:  { name: RAIN_KIND_LABELS.normal, range: bands.normal(lowText, highText) },
-        chuvoso: { name: RAIN_KIND_LABELS.chuvoso, range: bands.chuvoso(highText) },
-      }}
-      markerLabel={alone ? CHART_SCRIPT.biome : CHART_SCRIPT.here}
-      description={CHART_SCRIPT.chuva.classDescription(
-        year.year, RAIN_KIND_LABELS[year.kind].toLowerCase(), formatNumber(year.valueMm), lowText, highText,
-      )}
-    />
+    <div className={className ? `tg-section ${className}` : 'tg-section'}>
+      <div className="tg-section-head">
+        <Heading className="tg-section-title">{title}</Heading>
+        <p className="tg-section-text">{text}</p>
+      </div>
+      {children}
+    </div>
   )
 }
 
-function rainStripText(data: RainChartData): string {
-  const count = (kind: string) => data.years.filter((y) => y.kind === kind).length
+const RAIN_KINDS: RainYearKind[] = ['seco', 'normal', 'chuvoso']
+
+/** How many years each class holds. */
+function rainCounts(data: RainChartData): Record<RainYearKind, number> {
+  const counts = { seco: 0, normal: 0, chuvoso: 0 }
+  for (const y of data.years) if (y.valueMm !== null && y.kind) counts[y.kind] += 1
+  return counts
+}
+
+/** The bands the years are classed on, and the last year's place among them. */
+function RainClasses({ data, names, level }: { data: RainChartData; names: TerritoryNames; level: 4 | 5 }) {
+  const t = CHART_SCRIPT.chuva
+  const values = data.years.flatMap((y) => (y.valueMm === null ? [] : [y.valueMm]))
   const year = data.years.find((y) => y.year === data.highlightYear)
-  const highlight = year && year.valueMm !== null && year.kind
-    ? CHART_SCRIPT.chuva.year(year.year, RAIN_KIND_LABELS[year.kind].toLowerCase(), formatNumber(year.valueMm))
-    : CHART_SCRIPT.chuva.noYear(data.highlightYear)
-  return `${CHART_SCRIPT.chuva.strip(count('seco'), count('normal'), count('chuvoso'))} ${highlight}`
+  const known = year && year.valueMm !== null && year.kind ? { ...year, valueMm: year.valueMm, kind: year.kind } : null
+  const counts = rainCounts(data)
+  const { lowMm: low, highMm: high } = data.terciles
+  const [lowText, highText] = [formatNumber(low), formatNumber(high)]
+
+  return (
+    <Section
+      level={level}
+      title={CHART_SCRIPT.titles.chuvaClass}
+      text={t.classText(names.of, counts.seco, counts.normal, counts.chuvoso)}
+      className="tg-section--class"
+    >
+      <RainClassBar
+        lowMm={low}
+        highMm={high}
+        minMm={Math.min(...values)}
+        maxMm={Math.max(...values)}
+        bands={{
+          seco:    { name: RAIN_KIND_LABELS.seco, range: t.bands.seco(lowText) },
+          normal:  { name: RAIN_KIND_LABELS.normal, range: t.bands.normal(lowText, highText) },
+          chuvoso: { name: RAIN_KIND_LABELS.chuvoso, range: t.bands.chuvoso(highText) },
+        }}
+        marker={known && { valueMm: known.valueMm, label: t.marker(names.name, formatNumber(known.valueMm)) }}
+        description={t.classDescription(
+          known && { year: known.year, kind: RAIN_KIND_LABELS[known.kind].toLowerCase(), mm: formatNumber(known.valueMm) },
+          lowText,
+          highText,
+        )}
+      />
+    </Section>
+  )
+}
+
+/**
+ * The year-by-year chart, the selected year's summary over it and the legend
+ * under it. The selection is this step's own state, kept with the territory
+ * it was made on: a year picked on one territory never shows on the next,
+ * which opens on its rainiest year.
+ */
+function RainYears({ data, territoryKey, names, inBiome, level }: {
+  data:         RainChartData
+  territoryKey: string
+  names:        TerritoryNames
+  inBiome:      boolean
+  level:        4 | 5
+}) {
+  const t = CHART_SCRIPT.chuva
+  const [picked, setPicked] = useState<{ key: string; year: number } | null>(null)
+  const { first, last } = rainPeriod(data)
+  const years = data.years.filter((y) => y.year >= first && y.year <= last)
+  const fallback = rainiestYear(data)
+  const selected = picked && picked.key === territoryKey && years.some((y) => y.year === picked.year) ? picked.year : fallback
+  const point = years.find((y) => y.year === selected)
+  const counts = rainCounts(data)
+
+  const bars: YearBar[] = years.map((y) => ({
+    year:      y.year,
+    value:     y.valueMm,
+    color:     RAIN_COLORS[y.kind ?? 'normal'],
+    ariaLabel: y.valueMm === null || !y.kind
+      ? t.noBar(y.year)
+      : t.bar(y.year, formatNumber(y.valueMm), RAIN_KIND_LABELS[y.kind].toLowerCase()),
+  }))
+  const maxMm = Math.max(0, ...years.map((y) => y.valueMm ?? 0))
+
+  let summary = { value: t.noValue, text: '', kind: null as RainYearKind | null }
+  if (point && point.valueMm !== null && point.kind) {
+    const { direction, pct } = rainComparison(point.valueMm, data.meanMm)
+    summary = { value: `${formatNumber(point.valueMm)} mm`, text: t.fromMean(formatPercent(pct), direction, names.of), kind: point.kind }
+  }
+
+  return (
+    <Section level={level} title={CHART_SCRIPT.titles.chuvaYears} text={t.yearsText(first, last)}>
+      <YearSummary
+        year={selected}
+        tag={summary.kind && <ClassTag kind={summary.kind} label={RAIN_KIND_LABELS[summary.kind]} />}
+        value={summary.value}
+        text={summary.text}
+        note={selected === fallback ? t.peak : undefined}
+        color={summary.kind ? CLASS_TAG_COLORS[summary.kind].text : undefined}
+      />
+      <YearBarChart
+        bars={bars}
+        selected={selected}
+        onSelect={(year) => setPicked({ key: territoryKey, year })}
+        onLeave={() => setPicked(null)}
+        ticks={niceTicks(maxMm)}
+        formatTick={formatNumber}
+        mean={data.meanMm}
+        instruction={t.instruction}
+      />
+      <ul className="tg-legend tg-ybars-legend">
+        <li>
+          <span className="tg-ybars-legend-mean" />
+          <span><b>{t.meanLegend(names.of, inBiome)}</b>{` ${formatNumber(data.meanMm)} mm`}</span>
+        </li>
+        {RAIN_KINDS.map((kind) => (
+          <li key={kind}>
+            <span className="tg-swatch" style={{ background: RAIN_COLORS[kind], boxShadow: outlineOf(RAIN_COLORS[kind]) }} />
+            <span><b>{t.kindCount(counts[kind])}</b>{` ${t.kindVerb(kind, counts[kind])}`}</span>
+          </li>
+        ))}
+      </ul>
+    </Section>
+  )
 }
 
 export default function StepChart({ theme, response, territory, type, titleLevel = 4 }: StepChartProps) {
@@ -245,18 +362,24 @@ export default function StepChart({ theme, response, territory, type, titleLevel
       )
     }
 
+    // Figma 19591:12116 and 19591:13013: the classes, then the years; both
+    // sit in the tab's column of cards (StepContent), 12 apart.
     case 'chuva': {
       const data = dataOf(response, 'chuva')
       const chart = data && rainChart(data.series, territory)
       if (!chart) return null
-      const classOfYear = rainClass(chart, alone)
+      const names = territoryNames(territory, type)
       return (
-        <div className="territorios-graficos">
-          {classOfYear && <Titled level={titleLevel} title={CHART_SCRIPT.titles.chuvaClass}>{classOfYear}</Titled>}
-          <Titled level={titleLevel} title={CHART_SCRIPT.titles.chuvaStrip}>
-            <YearStrip data={chart} description={rainStripText(chart)} callout={false} />
-          </Titled>
-        </div>
+        <>
+          <RainClasses data={chart} names={names} level={titleLevel} />
+          <RainYears
+            data={chart}
+            territoryKey={`${territory.recorteId}|${territory.featureId}`}
+            names={names}
+            inBiome={measuredInsideBiome(territory, type)}
+            level={titleLevel}
+          />
+        </>
       )
     }
   }

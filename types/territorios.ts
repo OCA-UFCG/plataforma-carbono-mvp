@@ -58,7 +58,7 @@ export interface BiomeReference {
   fireRecurrenceSharesPct: FireRecurrenceShares | null
   /** Mean over the fire period of the region's yearly burned share, percent (0..100). */
   fireAnnualMeanSharePct: number | null
-  /** Mean annual rainfall 1985-2024, in mm. */
+  /** Mean annual rainfall over RAIN_FIRST_YEAR..RAIN_LAST_YEAR (1985-2025), in mm. */
   rainMeanMm: number | null
 }
 
@@ -129,7 +129,7 @@ export interface RainTerciles {
 
 export interface RainChartData {
   years: { year: number; valueMm: number | null; kind: RainYearKind | null }[]
-  /** The territory's own 1985-2024 mean, which the answer compares the year with. */
+  /** The territory's own mean over the years measured from 1985 to 2025, which the cards compare the year with. */
   meanMm:         number
   /** The terciles of the same years, which classify them. */
   terciles:       RainTerciles
