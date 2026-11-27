@@ -62,6 +62,7 @@ function payload(over: Partial<TerritoryPayload>): TerritoryPayload {
     geometry: { type: 'Polygon', coordinates: [] },
     biome: BIOME,
     areaRank: null,
+    communities: null,
     ...over,
   }
 }
@@ -389,11 +390,31 @@ describe('territoryIndicators', () => {
     areaRank: { position: 40, total: 1210 },
   })
 
-  it('gives a territory its share of the biome and its rank by area (Figma 19254:37459)', () => {
+  it('gives a territory its share of the biome and its rank by area', () => {
     expect(territoryIndicators({ territory: JUAZEIRO, type: assentamento, script: SHIPPED_STORY_SCRIPT })).toEqual([
-      { value: '0,8%', text: 'da área da Caatinga' },
+      { value: '0,8%', text: 'do bioma Caatinga fica neste assentamento' },
       { value: '40º', text: 'maior entre os 1.210 assentamentos' },
     ])
+  })
+
+  it('places a state\'s share of the biome in the state, and ranks it among the states with area in the biome (Figma 19591:12020)', () => {
+    const paraiba = payload({
+      recorteId: 'estados', featureId: 'paraiba', featureName: 'Paraíba', context: undefined,
+      areaHa: 5_236_077, biomaAreaHa: 86_262_610, caatingaSharePct: 92.7, areaRank: { position: 5, total: 9 },
+    })
+    expect(territoryIndicators({ territory: paraiba, type: typeOf('estado'), script: SHIPPED_STORY_SCRIPT })).toEqual([
+      { value: '6,1%', text: 'do bioma Caatinga fica na Paraíba' },
+      { value: '5º', text: 'maior entre os 9 estados com área na Caatinga' },
+    ])
+    const pernambuco = payload({ ...paraiba, featureId: 'pernambuco', featureName: 'Pernambuco', areaHa: 7_000_000 })
+    expect(territoryIndicators({ territory: pernambuco, type: typeOf('estado'), script: SHIPPED_STORY_SCRIPT })[0].text)
+      .toBe('do bioma Caatinga fica em Pernambuco')
+  })
+
+  it('places the share of a feminine unit in it', () => {
+    const ti = payload({ recorteId: 'terras_indigenas', areaHa: 100_000 })
+    expect(territoryIndicators({ territory: ti, type: typeOf('terra_indigena'), script: SHIPPED_STORY_SCRIPT })[0].text)
+      .toBe('do bioma Caatinga fica nesta terra indígena')
   })
 
   it('gives a municipality its rank alone, since it enters whole past the biome edge', () => {
@@ -421,6 +442,6 @@ describe('territoryIndicators', () => {
 
   it('shows a share from 0,1% up', () => {
     const tenth = payload({ areaHa: 86_000, biomaAreaHa: 86_000_000 })
-    expect(territoryIndicators({ territory: tenth, type: assentamento, script: SHIPPED_STORY_SCRIPT })).toEqual([{ value: '0,1%', text: 'da área da Caatinga' }])
+    expect(territoryIndicators({ territory: tenth, type: assentamento, script: SHIPPED_STORY_SCRIPT })).toEqual([{ value: '0,1%', text: 'do bioma Caatinga fica neste assentamento' }])
   })
 })

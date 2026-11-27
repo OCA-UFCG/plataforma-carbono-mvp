@@ -11,7 +11,7 @@
 import { clippedToBiome, type TerritoryType } from '@/config/territorios/story'
 import { FEMININE_TYPES, STATE_LOCATIVE, TERRITORY_SCRIPT, type Change, type StoryScript } from '@/config/territorios/storyScript'
 import { displayName } from '@/lib/territorios/featureIds'
-import { territoryNames } from '@/lib/territorios/territoryNames'
+import { territoryLocative, territoryNames } from '@/lib/territorios/territoryNames'
 import {
   areaParts,
   biomeAreaSharePct,
@@ -106,11 +106,11 @@ function territoryAnswer({ territory, type, script }: StepInput): Answer {
 const SHARE_CARD_MIN_PCT = 0.1
 
 /**
- * The cards under the territory's area (Figma 19254:37459): its share of the
- * biome, from 0,1% up, and its rank by area among the territories of its type.
- * None for the biome, which is the whole. A municipality enters whole, past
- * the biome edge, so its area is no share of the biome; it and every type that
- * falls under 0,1% keep the rank alone.
+ * The tiles under the Território tab's cards (Figma 19591:12020): its share
+ * of the biome, from 0,1% up, and its rank by area among the territories of
+ * its type. None for the biome, which is the whole. A municipality enters
+ * whole, past the biome edge, so its area is no share of the biome; it and
+ * every type that falls under 0,1% keep the rank alone.
  */
 export function territoryIndicators(
   { territory, type, script }: { territory: TerritoryPayload; type: TerritoryType; script: StoryScript },
@@ -118,11 +118,16 @@ export function territoryIndicators(
   if (isBioma(type)) return []
   const s = script.territory
   const share = clippedToBiome(type) ? biomeAreaSharePct(territory) : 0
-  const items: Indicator[] = share >= SHARE_CARD_MIN_PCT ? [{ value: formatPercent(share), text: s.biomeShare }] : []
+  const items: Indicator[] = share >= SHARE_CARD_MIN_PCT
+    ? [{ value: formatPercent(share), text: s.biomeShare(territoryLocative(territory, type)) }]
+    : []
   const rank = territory.areaRank
   if (rank && type.plural) {
     const feminine = FEMININE_TYPES.has(type.id)
-    items.push({ value: TERRITORY_SCRIPT.rankValue(rank.position, feminine), text: s.rankText(rank.total, type.plural, feminine) })
+    items.push({
+      value: TERRITORY_SCRIPT.rankValue(rank.position, feminine),
+      text:  type.id === 'estado' ? s.stateRankText(rank.total) : s.rankText(rank.total, type.plural, feminine),
+    })
   }
   return items
 }

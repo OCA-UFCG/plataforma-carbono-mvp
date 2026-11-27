@@ -237,6 +237,7 @@ const JUAZEIRO: TerritoryPayload = {
   geometry: { type: 'Polygon', coordinates: [] },
   biome: NO_BIOME,
   areaRank: { position: 40, total: 1210 },
+  communities: { indigenous: 0, quilombola: 1, settlement: 4 },
 }
 
 const STEP = {
@@ -252,8 +253,32 @@ const PARAIBA: TerritoryPayload = {
   areaHa: 5_236_077, caatingaSharePct: 92.7, areaRank: { position: 5, total: 9 },
 }
 
+/** Campina Grande as the frames show it: 591 km², wholly inside the biome, 446th of 1.095. */
 const CAMPINA_GRANDE: TerritoryPayload = {
   ...JUAZEIRO, featureId: 'campina-grande', featureName: 'Campina Grande', context: 'PB', areaHa: 59_145,
+  areaRank: { position: 446, total: 1095 },
+}
+
+/** The biome: no share inside itself, no rank. */
+const BIOMA: TerritoryPayload = {
+  ...JUAZEIRO,
+  recorteId: 'bioma', recorteName: 'Bioma', featureId: 'bioma-caatinga', featureName: 'Bioma Caatinga', context: undefined,
+  areaHa: 86_262_610, biomaAreaHa: 86_262_610, caatingaSharePct: null, areaRank: null,
+  communities: { indigenous: 40, quilombola: 80, settlement: 1900 },
+}
+
+/**
+ * Asserts the texts appear in this order in what a sighted visitor reads, the
+ * tags dropped; each is looked for after the one before it.
+ */
+function expectInOrder(markup: string, texts: string[]) {
+  const shown = markup.replace(/<[^>]+>/g, '|')
+  let at = 0
+  for (const t of texts) {
+    const found = shown.indexOf(t, at)
+    expect(found, `"${t}" after ${JSON.stringify(shown.slice(Math.max(0, at - 40), at))}`).toBeGreaterThanOrEqual(0)
+    at = found + t.length
+  }
 }
 
 /** A rain series from 1985 to 2025, its last year the rainiest. */
@@ -263,23 +288,90 @@ const RAIN: ThemeResponse = {
 }
 
 describe('ThemeStep', () => {
-  it('titles the territory tab with its name, over its question, the area card and the rank', () => {
+  it('titles the territory tab with its name over its question, then its cards, then the Caatinga Interativa box', () => {
     const markup = html(ThemeStep, { ...STEP, step: 'territorio' })
     expect(markup).toContain('<h3 id="etapa-territorio-titulo" class="territorios-etapa-titulo" style="color:#587c22" tabindex="-1">')
     expect(markup).toContain('/images/territorios/icones/territorio.svg')
     expect(markup).toMatch(/Território<\/h3><p class="territorios-etapa-pergunta">Onde fica e qual é o tamanho\?<\/p>/)
-    expect(markup).toContain('Quais as principais características do território?')
-    expect(markup).toContain('Área do território')
-    expect(markup).toContain('>6.720<')
-    expect(markup).toContain('Juazeiro é um município localizado na Bahia.')
-    expect(markup).toContain('<ul class="territorios-indicadores">')
-    expect(markup).toContain('maior entre os 1.210 municípios')
-    expect(markup).toContain('Área na Caatinga')
-    expect(markup).toMatch(/>100%<\/span><span class="tg-step-figure-unit">do município está na Caatinga</)
-    // The Caatinga Interativa box closes this tab too; the ways to the other
-    // tabs run under the report (TerritoriosApp), and its glossary button is a link.
-    expect(markup).toContain('Por que o recorte importa?')
+    expectInOrder(markup, ['Dentro da Caatinga', '100', 'de Juazeiro está na Caatinga', 'Área analisada', '6.720', 'km²', 'Por que o recorte importa?'])
+    // The old card, chart title and sentence are not drawn in the frames.
+    expect(markup).not.toContain('Quais as principais características do território?')
+    expect(markup).not.toContain('Juazeiro é um município localizado na Bahia.')
+    expect(markup).not.toContain('Área do território')
+    // The ways to the other tabs run under the report (TerritoriosApp), and
+    // the glossary button is a link.
     expect(buttons(markup)).toEqual([])
+  })
+
+  it('lays out a partial state as Figma 19591:12020 draws Paraíba', () => {
+    const markup = html(ThemeStep, { ...STEP, territory: PARAIBA, type: typeOf('estado'), step: 'territorio' })
+    expectInOrder(markup, [
+      'Dentro da Caatinga', '93', '%', 'da Paraíba está na Caatinga',
+      'Área analisada', '52.361', 'km²', 'É a parte da Paraíba que está dentro da Caatinga. Só ela entra na análise das próximas abas.',
+      '93%', 'Dentro da Caatinga · analisada', '7%', 'Fora da Caatinga · não analisada',
+      '6,1%', 'do bioma Caatinga fica na Paraíba',
+      '5º', 'maior entre os 9 estados com área na Caatinga',
+      'Indígenas', '0', 'terras indígenas na área analisada',
+      'Quilombolas', '1', 'território quilombola na área analisada',
+      'Assentamentos', '4', 'assentamentos na área analisada',
+    ])
+    expect(markup).toContain('aria-label="93 por cento"')
+    expect(markup).toContain('aria-label="52.361 quilômetros quadrados"')
+  })
+
+  it('lays out a municipality wholly inside the biome as Figma 19591:12927 draws Campina Grande', () => {
+    const markup = html(ThemeStep, { ...STEP, territory: CAMPINA_GRANDE, step: 'territorio' })
+    expectInOrder(markup, [
+      'Dentro da Caatinga', '100', '%', 'de Campina Grande está na Caatinga',
+      'Área analisada', '591', 'km²', 'É o município inteiro. Tudo entra na análise das próximas abas.',
+      '100%', 'Dentro da Caatinga · analisada',
+      '446º', 'maior entre os 1.095 municípios',
+      '0', 'terras indígenas no município', '1', 'território quilombola no município', '4', 'assentamentos no município',
+    ])
+    expect(markup).not.toContain('Fora da Caatinga')
+    // A municipality enters whole, past the biome edge: its area is no share of the biome.
+    expect(markup).not.toContain('do bioma Caatinga fica')
+    expect(markup).not.toContain('na área analisada')
+  })
+
+  it('shows the part of a municipality outside the biome without calling it "não analisada"', () => {
+    const crossing = { ...CAMPINA_GRANDE, caatingaSharePct: 60 }
+    const markup = html(ThemeStep, { ...STEP, territory: crossing, step: 'territorio' })
+    expectInOrder(markup, ['60', 'de Campina Grande está na Caatinga', 'É o município inteiro.', '60%', 'Dentro da Caatinga', '40%', 'Fora da Caatinga'])
+    expect(markup).not.toContain('não analisada')
+    expect(markup).not.toContain('Dentro da Caatinga · analisada')
+    expect(markup).toContain('terras indígenas no município')
+  })
+
+  it('gives the biome its area and its communities, never a share of itself or a rank', () => {
+    const markup = html(ThemeStep, { ...STEP, territory: BIOMA, type: typeOf('bioma'), step: 'territorio' })
+    expectInOrder(markup, [
+      'Área analisada', '862.626', 'km²', 'É o bioma inteiro. Tudo entra na análise das próximas abas.',
+      '40', 'terras indígenas no bioma', '80', 'territórios quilombolas no bioma', '1.900', 'assentamentos no bioma',
+    ])
+    expect(markup).not.toContain('Dentro da Caatinga')
+    expect(markup).not.toContain('Fora da Caatinga')
+    expect(markup).not.toContain('territorios-kpi-barra')
+    expect(markup).not.toContain('territorios-kpi-tile')
+    expect(markup).not.toContain('maior entre')
+  })
+
+  it('counts no communities inside an indigenous land, which shows none', () => {
+    const land = { ...JUAZEIRO, recorteId: 'terras_indigenas', featureName: 'Pankararu', communities: null }
+    const markup = html(ThemeStep, { ...STEP, territory: land, type: typeOf('terra_indigena'), step: 'territorio' })
+    expect(markup).toContain('É a terra indígena inteira. Tudo entra na análise das próximas abas.')
+    expect(markup).not.toContain('territorios-kpi--count')
+  })
+
+  it('keeps the area alone, claiming neither whole nor part, where the file carries no share', () => {
+    // The indigenous lands' file has no pct_caatinga.
+    const land = { ...JUAZEIRO, recorteId: 'terras_indigenas', featureName: 'Pankararu', caatingaSharePct: null, communities: null }
+    const markup = html(ThemeStep, { ...STEP, territory: land, type: typeOf('terra_indigena'), step: 'territorio' })
+    expectInOrder(markup, ['Área analisada', '6.720', 'km²', 'Por que o recorte importa?'])
+    expect(markup).not.toContain('Dentro da Caatinga')
+    expect(markup).not.toContain('inteira')
+    expect(markup).not.toContain('territorios-kpi-legenda')
+    expect(markup).not.toContain('territorios-kpi-barra')
   })
 
   it('waits for its data under the question, with the Caatinga Interativa box and the source already there', () => {

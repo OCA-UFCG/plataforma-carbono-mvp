@@ -16,6 +16,7 @@ vi.mock('@/lib/territorios/computeTheme', () => ({
 
 import precomputedJson from '@/config/territorios/precomputed.json'
 import { BIOMA_FEATURE_ID, BIOMA_RECORTE_ID } from '@/config/territorios/story'
+import { listFeicoes } from '@/lib/mapa/recorteRegistry'
 import {
   fireChart,
   fluxChart,
@@ -126,5 +127,38 @@ describe('biome reference', () => {
 
     const rain = rainChart(biomeData('chuva').series, caatinga)!
     expect(rain.mean.here).toBe(rain.mean.reference)
+  })
+})
+
+describe('getTerritory communities', () => {
+  const counts = (recorteId: string, featureId: string) => getTerritory(recorteId, featureId).communities
+
+  it('counts the indigenous lands, quilombola territories and settlements inside a state, a municipality and the biome', () => {
+    const cases: [string, string][] = [['estados', 'paraiba'], ['municipios', 'campina-grande'], [BIOMA_RECORTE_ID, BIOMA_FEATURE_ID]]
+    for (const [recorteId, featureId] of cases) {
+      const found = counts(recorteId, featureId)
+      expect(found, `${recorteId}|${featureId}`).not.toBeNull()
+      expect(Object.keys(found!).sort()).toEqual(['indigenous', 'quilombola', 'settlement'])
+      for (const n of Object.values(found!)) {
+        expect(Number.isInteger(n)).toBe(true)
+        expect(n).toBeGreaterThanOrEqual(0)
+      }
+    }
+  })
+
+  it('finds at least as many in the biome as in one of its states', () => {
+    const biome = counts(BIOMA_RECORTE_ID, BIOMA_FEATURE_ID)!
+    const state = counts('estados', 'paraiba')!
+    expect(biome.indigenous).toBeGreaterThanOrEqual(state.indigenous)
+    expect(biome.quilombola).toBeGreaterThanOrEqual(state.quilombola)
+    expect(biome.settlement).toBeGreaterThanOrEqual(state.settlement)
+    expect(biome.settlement).toBeGreaterThan(0)
+  })
+
+  it('counts none inside an indigenous land, a quilombola territory or a settlement', () => {
+    for (const recorteId of ['terras_indigenas', 'quilombolas', 'assentamentos']) {
+      const [first] = listFeicoes(recorteId)
+      expect(getTerritory(recorteId, first.id).communities, recorteId).toBeNull()
+    }
   })
 })
