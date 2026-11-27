@@ -304,6 +304,10 @@ describe('ThemeStep', () => {
     )
     expect(markup.match(/<a /g)).toHaveLength(1)
     expect(markup).not.toContain('territorios-porque')
+    // Inside the tab's named <section>, an <aside> would be a complementary
+    // landmark below the top level (axe's landmark-complementary-is-top-level).
+    expect(markup).toContain('<div class="territorios-interativa">')
+    expect(markup).not.toContain('<aside')
     expect(markup).toContain('<p class="territorios-fonte">Fonte dos dados: CHIRPS v3 (Funk et al., 2026)</p>')
   })
 

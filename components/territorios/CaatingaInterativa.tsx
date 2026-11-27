@@ -26,7 +26,7 @@ export default function CaatingaInterativa({ step, names }: CaatingaInterativaPr
 
   return (
     <div className="territorios-interativa-bloco">
-      <aside className="territorios-interativa">
+      <div className="territorios-interativa">
         <p className="territorios-interativa-rotulo">
           <img src={UI_ICONS.leaf} alt="" width={18} height={18} />
           {UI.interactive}
@@ -50,7 +50,7 @@ export default function CaatingaInterativa({ step, names }: CaatingaInterativaPr
           <span className="territorios-sr">{UI.interactiveNewTab}</span>
           <img src={UI_ICONS.externalLink} alt="" width={16} height={16} />
         </a>
-      </aside>
+      </div>
       <p className="territorios-fonte">{`${UI.sourceLabel} ${drawer.source}`}</p>
     </div>
   )
