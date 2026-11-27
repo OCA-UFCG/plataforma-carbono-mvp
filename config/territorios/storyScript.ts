@@ -10,10 +10,11 @@
 // Templates receive values already formatted by lib/territorios/storyValues.ts;
 // lib/territorios/storyText.ts picks the variant.
 //
-// A step is titled by its tab's name over a question of at most ten words,
-// shows a big figure and an answer of at most forty, and compares the
-// territory with the whole Caatinga. Its box "Por que importa?" names the
-// source.
+// A step is titled by its tab's name over a question of at most fifteen
+// words, shows a big figure and an answer of at most forty, and compares the
+// territory with the whole Caatinga. It closes with the "Caatinga Interativa"
+// box, whose button opens the tab's term in the Glossário, and the source of
+// its data.
 
 import { fillPlaceholders as fill } from '@/lib/content/site/model'
 import { territoriosCopyDefaults, type TerritoriosCopy } from '@/lib/content/territorios'
@@ -27,7 +28,7 @@ import {
   RAIN_FIRST_YEAR,
   RAIN_LAST_YEAR,
 } from '@/config/territorios/story'
-import type { RainYearKind, Reading, StepId, TerritoryTypeId, ThemeId } from '@/types/territorios'
+import type { RainYearKind, Reading, StepId, TerritoryTypeId } from '@/types/territorios'
 
 export const UI = {
   loading:       'Carregando os dados',
@@ -51,7 +52,10 @@ export const UI = {
   areaLabel:        'Área do território',
   biomeShareLabel:  'Área na Caatinga',
   sourceLabel:      'Fonte dos dados:',
-  newTab:           'abre em nova aba',
+  /** Over the box that closes each tab (Figma 19591:12088), uppercase on screen. */
+  interactive:      'Caatinga Interativa',
+  /** Read after the box's button, which opens the Glossário in a new tab. */
+  interactiveNewTab: '(abre a Caatinga Interativa em nova aba)',
 
   share:            'Compartilhar',
   linkCopied:       'Link copiado',
@@ -254,12 +258,26 @@ export const CHART_SCRIPT = {
   },
 }
 
-/** A text around its one linked word: `{termo}` marks where the word goes. */
+/** A text around its one term: `{termo}` marks where the word goes. */
 export interface LinkedText {
   before: string
-  /** Null when the text names no `{termo}`: it then reads without a link. */
+  /** Null when the text names no `{termo}`: it then reads without it. */
   term:   string | null
   after:  string
+}
+
+/**
+ * The "Caatinga Interativa" box that closes a tab: why the theme matters, the
+ * glossary term its button opens, and the source of the tab's data, shown
+ * under the box. `text` may still name `{doTerritorio}`; drawerText() fills it.
+ */
+export interface GlossaryDrawer {
+  title:     string
+  text:      LinkedText
+  termTitle: string
+  termText:  string
+  button:    string
+  source:    string
 }
 
 function linkedText(template: string, term: string): LinkedText {
@@ -276,11 +294,22 @@ function linkedText(template: string, term: string): LinkedText {
  */
 export function storyScript(copy: TerritoriosCopy) {
   const { apresentacao, territorio, estoque, fluxo, uso, fogo, chuva } = copy
-  const why = (tab: typeof chuva | typeof uso | typeof fogo | typeof estoque | typeof fluxo) => ({
-    title:  tab.porqueTitulo,
-    text:   linkedText(tab.porqueTexto, tab.porqueTermo),
-    source: tab.fonte,
+  const drawerOf = (tab: TerritoriosCopy[StepId]): GlossaryDrawer => ({
+    title:     tab.porqueTitulo,
+    text:      linkedText(tab.porqueTexto, tab.porqueTermo),
+    termTitle: tab.termoTitulo,
+    termText:  tab.termoTexto,
+    button:    tab.termoBotao,
+    source:    tab.fonte,
   })
+  const drawer: Record<StepId, GlossaryDrawer> = {
+    territorio: drawerOf(territorio),
+    chuva:      drawerOf(chuva),
+    uso:        drawerOf(uso),
+    fogo:       drawerOf(fogo),
+    estoque:    drawerOf(estoque),
+    fluxo:      drawerOf(fluxo),
+  }
   return {
     intro: {
       title:     apresentacao.titulo,
@@ -369,14 +398,17 @@ export function storyScript(copy: TerritoriosCopy) {
         noData:   chuva.respostaSemDado,
       },
     },
-    /** The box under each theme's answer: why it matters, and its source. */
-    why: {
-      chuva:   why(chuva),
-      uso:     why(uso),
-      fogo:    why(fogo),
-      estoque: why(estoque),
-      fluxo:   why(fluxo),
-    } satisfies Record<ThemeId, unknown>,
+    /** The "Caatinga Interativa" box that closes each tab, the território one included. */
+    drawer,
+    /**
+     * The box's text as it reads: its term plain, since the button carries the
+     * link, and the territory named where it says `{doTerritorio}` ("da Paraíba").
+     */
+    drawerText: (step: StepId, names: TerritoryNames): string => {
+      const { before, term, after } = drawer[step].text
+      const named = (part: string) => fill(part, { doTerritorio: names.of })
+      return `${named(before)}${term ?? ''}${named(after)}`
+    },
   }
 }
 

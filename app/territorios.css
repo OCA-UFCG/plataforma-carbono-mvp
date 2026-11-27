@@ -393,9 +393,8 @@ input:focus-visible,
   color: var(--am-400);
 }
 
-/* "Explore no mapa" and "Por que importa?": an icon beside a short block. */
-.territorios-explorar,
-.territorios-porque {
+/* "Explore no mapa": an icon beside a short block. */
+.territorios-explorar {
   display: grid;
   grid-template-columns: 24px minmax(0, 1fr);
   align-items: start;
@@ -408,20 +407,14 @@ input:focus-visible,
   background: var(--am-050);
 }
 
-.territorios-porque {
-  background: var(--role-categorica1-container);
-}
-
-.territorios-explorar-titulo,
-.territorios-porque-titulo {
+.territorios-explorar-titulo {
   font-size: 16px;
   font-weight: 600;
   line-height: 24px;
   color: var(--bg-texto-primario);
 }
 
-.territorios-explorar-texto,
-.territorios-porque-texto {
+.territorios-explorar-texto {
   margin-top: 4px;
   font-size: 14px;
   line-height: 20px;
@@ -430,29 +423,6 @@ input:focus-visible,
 
 .territorios-explorar .territorios-passo-anos {
   margin-top: 12px;
-}
-
-.territorios-porque-texto a {
-  color: var(--role-categorica1-padrao);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-.territorios-porque-texto a img {
-  display: inline;
-  margin-left: 2px;
-  vertical-align: -1px;
-}
-
-.territorios-porque-fonte {
-  margin-top: 12px;
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--am-400);
-}
-
-.territorios-porque-fonte b {
-  font-weight: 600;
 }
 
 .territorios-estado {

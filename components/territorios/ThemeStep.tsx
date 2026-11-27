@@ -36,8 +36,8 @@ export interface ThemeStepProps {
 /**
  * One tab of the report, beside the map: its name as its title with the
  * question under it (Figma 19591:12020), the answer, its charts each under
- * their own question, and why the theme matters. The buttons to the previous
- * and next tabs run under the panel and the map (TerritoriosApp).
+ * their own question, and the Caatinga Interativa box. The buttons to the
+ * previous and next tabs run under the panel and the map (TerritoriosApp).
  */
 export default function ThemeStep({
   step, territory, type, load, expired, onRetry, landUseYear,

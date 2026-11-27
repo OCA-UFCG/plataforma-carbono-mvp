@@ -194,12 +194,30 @@ const STEP = {
   expired: false, onRetry: noop,
 }
 
+/** Paraíba as the frames show it: 93% inside the biome, 5th of the 9 states. */
+const PARAIBA: TerritoryPayload = {
+  ...JUAZEIRO,
+  recorteId: 'estados', recorteName: 'Estados',
+  featureId: 'paraiba', featureName: 'Paraíba', context: undefined,
+  areaHa: 5_236_077, caatingaSharePct: 92.7, areaRank: { position: 5, total: 9 },
+}
+
+const CAMPINA_GRANDE: TerritoryPayload = {
+  ...JUAZEIRO, featureId: 'campina-grande', featureName: 'Campina Grande', context: 'PB', areaHa: 59_145,
+}
+
+/** A rain series from 1985 to 2025, its last year the rainiest. */
+const RAIN: ThemeResponse = {
+  recorteId: 'municipios', featureId: 'juazeiro', theme: 'chuva', status: 'available', origin: 'zonal', coarseScaleM: null,
+  data: { theme: 'chuva', series: Array.from({ length: 41 }, (_, i) => ({ date: `${1985 + i}-01-01`, value: 500 + 10 * i })) },
+}
+
 describe('ThemeStep', () => {
   it('titles the territory tab with its name, over its question, the area card and the rank', () => {
     const markup = html(ThemeStep, { ...STEP, step: 'territorio' })
     expect(markup).toContain('<h3 id="etapa-territorio-titulo" class="territorios-etapa-titulo" style="color:#587c22" tabindex="-1">')
     expect(markup).toContain('/images/territorios/icones/territorio.svg')
-    expect(markup).toMatch(/Território<\/h3><p class="territorios-etapa-pergunta">Que território estamos conhecendo\?<\/p>/)
+    expect(markup).toMatch(/Território<\/h3><p class="territorios-etapa-pergunta">Onde fica e qual é o tamanho\?<\/p>/)
     expect(markup).toContain('Quais as principais características do território?')
     expect(markup).toContain('Área do território')
     expect(markup).toContain('>6.720<')
@@ -208,25 +226,57 @@ describe('ThemeStep', () => {
     expect(markup).toContain('maior entre os 1.210 municípios')
     expect(markup).toContain('Área na Caatinga')
     expect(markup).toMatch(/>100%<\/span><span class="tg-step-figure-unit">do município está na Caatinga</)
-    // No "Por que importa?" here, and the ways to the other tabs run under
-    // the report (TerritoriosApp).
-    expect(markup).not.toContain('territorios-porque')
+    // The Caatinga Interativa box closes this tab too; the ways to the other
+    // tabs run under the report (TerritoriosApp), and its glossary button is a link.
+    expect(markup).toContain('Por que o recorte importa?')
     expect(buttons(markup)).toEqual([])
   })
 
-  it('waits for its data under the question, and says why the theme matters, with its Glossário word and source', () => {
+  it('waits for its data under the question, with the Caatinga Interativa box and the source already there', () => {
     const markup = html(ThemeStep, { ...STEP, step: 'chuva' })
-    expect(markup).toMatch(/Chuva<\/h3><p class="territorios-etapa-pergunta">Como foi a chuva em 2025\?<\/p>/)
+    expect(markup).toMatch(/Chuva<\/h3><p class="territorios-etapa-pergunta">2025 foi um ano seco ou chuvoso aqui\?<\/p>/)
     expect(markup).toContain('style="color:#2f6f82"')
     expect(markup).toContain('Carregando os dados')
     expect(markup).toContain('Por que a chuva é relevante na absorção de carbono?')
-    expect(markup).toMatch(/<a href="\/glossario\?termo=fotossintese" target="_blank" rel="noopener">fotossíntese<img[^>]*alt="\(abre em nova aba\)"/)
-    expect(markup).toContain('CHIRPS v3 (Funk et al., 2026)')
+    expect(markup).toContain('Fonte dos dados: CHIRPS v3 (Funk et al., 2026)')
+  })
+
+  it('closes a tab with the Caatinga Interativa box, its glossary term and button, then the source of the data', () => {
+    const markup = html(ThemeStep, { ...STEP, step: 'chuva', load: { kind: 'ready', response: RAIN } })
+    expect(markup).toContain('Caatinga Interativa')
+    expect(markup).toContain('Por que a chuva é relevante na absorção de carbono?')
+    // The word that filled {termo} reads as plain text: the button carries the link.
+    expect(markup).toContain('Na Caatinga, a chuva é um dos principais fatores que regulam a fotossíntese.')
+    expect(markup).toContain('>Fotossíntese<')
+    expect(markup).toContain('Entenda como a chuva ajuda a planta a tirar carbono do ar.')
+    expect(markup).toMatch(
+      /<a [^>]*href="\/glossario\?termo=fotossintese" target="_blank" rel="noopener"[^>]*>Entender a fotossíntese <span class="territorios-sr">\(abre a Caatinga Interativa em nova aba\)<\/span>/,
+    )
+    expect(markup.match(/<a /g)).toHaveLength(1)
+    expect(markup).not.toContain('territorios-porque')
+    expect(markup).toContain('<p class="territorios-fonte">Fonte dos dados: CHIRPS v3 (Funk et al., 2026)</p>')
+  })
+
+  it('names the state in the território box and opens the Glossário without a term, which "Bioma Caatinga" lacks', () => {
+    const markup = html(ThemeStep, { ...STEP, territory: PARAIBA, type: typeOf('estado'), step: 'territorio' })
+    expect(markup).toContain('Por que o recorte importa?')
+    expect(markup).toContain(
+      'Os dados de carbono desta plataforma são calculados para o bioma Caatinga. Saber quanto da Paraíba está dentro dele mostra a que parte do mapa as próximas abas se referem.',
+    )
+    expect(markup).toContain('>Bioma Caatinga<')
+    expect(markup).toMatch(/<a [^>]*href="\/glossario" target="_blank" rel="noopener"[^>]*>Entender o bioma Caatinga </)
+    expect(markup).toContain('Fonte dos dados: IBGE (limites territoriais e limite do bioma)')
+  })
+
+  it('names the municipality in the flux box', () => {
+    const markup = html(ThemeStep, { ...STEP, territory: CAMPINA_GRANDE, step: 'fluxo' })
+    expect(markup).toContain('Essas trocas são os fluxos de carbono de Campina Grande.')
+    expect(markup).toMatch(/<a [^>]*href="\/glossario\?termo=fluxos-de-carbono"[^>]*>Entender os fluxos de carbono </)
   })
 
   it('opens the Glossário on the term of the tab, or without one where it has none yet', () => {
-    expect(html(ThemeStep, { ...STEP, step: 'uso' })).toContain('<a href="/glossario?termo=degradacao" target="_blank" rel="noopener">')
-    expect(html(ThemeStep, { ...STEP, step: 'fogo' })).toContain('<a href="/glossario" target="_blank" rel="noopener">')
+    expect(html(ThemeStep, { ...STEP, step: 'uso' })).toMatch(/<a [^>]*href="\/glossario\?termo=degradacao" target="_blank" rel="noopener"[^>]*>Entender a degradação </)
+    expect(html(ThemeStep, { ...STEP, step: 'fogo' })).toMatch(/<a [^>]*href="\/glossario" target="_blank" rel="noopener"[^>]*>Entender as queimadas </)
   })
 
   it('asks the question an editor wrote, with its year filled', () => {

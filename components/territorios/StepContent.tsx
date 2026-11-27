@@ -2,17 +2,18 @@
 
 /* eslint-disable @next/next/no-img-element -- fixed-size icons */
 import type { ReactNode } from 'react'
+import CaatingaInterativa from './CaatingaInterativa'
 import StepChart from './StepChart'
 import { useStoryScript } from './StoryScriptContext'
 import type { ThemeLoad } from './ThemeStep'
-import WhyBox from './WhyBox'
 import StepFigure from './charts/StepFigure'
 import { UI_ICONS } from '@/config/territorios/icons'
 import { STEP_COLORS } from '@/config/territorios/palette'
-import { GLOSSARY_SLUGS, STEP_LABELS, type TerritoryType } from '@/config/territorios/story'
+import { STEP_LABELS, type TerritoryType } from '@/config/territorios/story'
 import { CHART_SCRIPT, FEMININE_TYPES, TERRITORY_SCRIPT, UI } from '@/config/territorios/storyScript'
 import { stepAnswer, territoryIndicators } from '@/lib/territorios/storyText'
 import { formatPercent } from '@/lib/territorios/storyValues'
+import { territoryNames } from '@/lib/territorios/territoryNames'
 import type { StepId, TerritoryPayload } from '@/types/territorios'
 
 export interface StepContentProps {
@@ -23,14 +24,14 @@ export interface StepContentProps {
   load:      ThemeLoad
   expired:   boolean
   onRetry:   () => void
-  /** Between the answer and "Por que importa?": the land use step's year switch. */
+  /** Between the answer and the Caatinga Interativa box: the land use step's year switch. */
   children?: ReactNode
 }
 
 /**
  * What a step shows under its question: the answer and its charts, or the
- * territory's cards, then why the theme matters. Its headings sit under the
- * tab's title, at level 4.
+ * territory's cards, then the Caatinga Interativa box and the source of the
+ * data. Its headings sit under the tab's title, at level 4.
  */
 export default function StepContent({
   step, territory, type, load, expired, onRetry, children,
@@ -112,15 +113,11 @@ export default function StepContent({
     )
   }
 
-  const why = step === 'territorio' ? null : script.why[step]
-
   return (
     <>
       <div className="territorios-passo-texto">{body}</div>
       {children}
-      {why && (
-        <WhyBox title={why.title} text={why.text} source={why.source} glossarySlug={GLOSSARY_SLUGS[step]} />
-      )}
+      <CaatingaInterativa step={step} names={territoryNames(territory, type)} />
     </>
   )
 }

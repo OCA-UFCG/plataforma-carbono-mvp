@@ -375,3 +375,104 @@ button.territorios-selo:focus-visible {
   line-height: 24px;
   color: var(--bg-texto-secundario);
 }
+
+/* The "Caatinga Interativa" box that closes every tab (19591:12088; spec,
+   "Content column") and the source of the tab's data 12 under it. */
+.territorios-interativa-bloco {
+  display: grid;
+  gap: 12px;
+}
+
+/* On --am-100, radius 12, padding 20, its parts 12 apart. */
+.territorios-interativa {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 20px;
+  border-radius: 12px;
+  background: var(--am-100);
+}
+
+/* The leaf 18 px, 8 from Inter Bold 12, tracking 0.04em, uppercase. The
+   handoff draws it in the anchor color, 4.0:1 on --am-100; its hover tone
+   holds 5.5:1. */
+.territorios-interativa-rotulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-ui), sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 20px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--role-marca-ancora-hover);
+}
+
+.territorios-interativa-rotulo img {
+  flex: none;
+}
+
+/* The question and the term's name: Rubik Medium 16/24. */
+.territorios-interativa-pergunta,
+.territorios-interativa-termo-titulo {
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 24px;
+  color: var(--bg-texto-primario);
+}
+
+/* Rubik 14/24; the text at most 75 characters wide. */
+.territorios-interativa-texto,
+.territorios-interativa-termo-texto {
+  font-size: 14px;
+  line-height: 24px;
+  color: var(--bg-texto-secundario);
+}
+
+.territorios-interativa-texto {
+  max-width: 75ch;
+}
+
+.territorios-interativa-termo {
+  display: grid;
+  gap: 4px;
+}
+
+/* "Entender …": outlined in the anchor color on the page's white, Inter
+   Medium 14/24, padding 8/16 inside the 1 px border, the external icon 16 px,
+   8 from the words; the focus ring is the site's (globals.css). */
+.territorios-interativa-botao {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border: 1px solid var(--role-marca-ancora-padrao);
+  border-radius: var(--radius-interno);
+  background: var(--bg-fundo);
+  font-family: var(--font-ui), sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 24px;
+  color: var(--role-marca-ancora-padrao);
+  text-decoration: none;
+  transition: color 0.18s ease, border-color 0.18s ease;
+}
+
+/* The handoff's hover, #47651b. */
+.territorios-interativa-botao:hover {
+  border-color: var(--role-marca-ancora-hover);
+  color: var(--role-marca-ancora-hover);
+}
+
+.territorios-interativa-botao img {
+  flex: none;
+}
+
+/* "Fonte dos dados: …": Rubik 13/20 in the design's --foreground. */
+.territorios-fonte {
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--foreground);
+}

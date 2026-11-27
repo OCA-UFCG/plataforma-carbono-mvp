@@ -205,12 +205,12 @@ describe('stepAnswer', () => {
   it('tells the story of Campina Grande', () => {
     expect(story(CG, municipio, CG_ANSWERS)).toEqual({
       territorio: {
-        question: 'Que território estamos conhecendo?',
+        question: 'Onde fica e qual é o tamanho?',
         headline: { value: '596', unit: 'km²' },
         sentence: 'Campina Grande é um município localizado na Paraíba.',
       },
       estoque: {
-        question: 'Quanto carbono a vegetação original e o solo guardariam aqui?',
+        question: 'Quanto carbono haveria na vegetação e no solo se a área mantivesse sua cobertura natural?',
         headline: { value: '2,7 milhões', unit: 'de toneladas de carbono' },
         sentence: '',
       },
@@ -225,12 +225,12 @@ describe('stepAnswer', () => {
         sentence: 'Entre 1985 e 2025, a área com vegetação nativa no território diminuiu 1,8 pontos percentuais (p.p.). Esse valor é inferior à redução que houve na Caatinga, de 11 p.p.',
       },
       fogo: {
-        question: 'Como o fogo afetou o território ao longo do tempo?',
+        question: 'Como o fogo afetou Campina Grande ao longo do tempo?',
         headline: { value: '3,1%', unit: 'da área queimou ao menos uma vez entre 1985 e 2023' },
         sentence: 'Para esse mesmo período, 12% da Caatinga queimou ao menos uma vez.',
       },
       chuva: {
-        question: 'Como foi a chuva em 2025?',
+        question: '2025 foi um ano seco ou chuvoso aqui?',
         headline: { value: '512', unit: 'mm de chuva' },
         sentence: 'A chuva ficou próxima da média do território (573 mm), sendo considerado um ano normal. Essa média é inferior à da Caatinga (701 mm).',
       },
@@ -306,7 +306,7 @@ describe('stepAnswer', () => {
 
   it('leaves the answer empty while a theme loads or after it fails', () => {
     expect(step('estoque', CG, municipio)).toEqual({
-      question: 'Quanto carbono a vegetação original e o solo guardariam aqui?', headline: null, sentence: '',
+      question: 'Quanto carbono haveria na vegetação e no solo se a área mantivesse sua cobertura natural?', headline: null, sentence: '',
     })
     expect(step('chuva', CG, municipio, answer(null, { theme: 'chuva', status: 'unavailable', origin: null })).sentence).toBe('')
   })
@@ -367,10 +367,12 @@ describe('stepAnswer', () => {
 })
 
 describe('every answer', () => {
-  it('keeps questions within 10 words, answers with their figure within 40, and nothing unfilled', () => {
+  // The longest question is the stock one of the report's frames (Figma
+  // 19591:12689), at 15 words.
+  it('keeps questions within 15 words, answers with their figure within 40, and nothing unfilled', () => {
     expect(answers.length).toBeGreaterThan(20)
     for (const a of answers) {
-      expect(words(a.question), a.question).toBeLessThanOrEqual(10)
+      expect(words(a.question), a.question).toBeLessThanOrEqual(15)
       // The big figure is part of the answer the visitor reads.
       const said = [a.headline?.value, a.headline?.unit, a.sentence].filter(Boolean).join(' ')
       expect(words(said), said).toBeLessThanOrEqual(40)
