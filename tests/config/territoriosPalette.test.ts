@@ -6,6 +6,8 @@ import {
   FIRE_COLORS,
   FLUX_COLORS,
   LAND_USE_COLORS,
+  LAND_USE_FIGURE_COLORS,
+  LAND_USE_LINE_COLORS,
   MARK_OUTLINE_COLOR,
   RAIN_COLORS,
   RAIN_FIGURE_COLORS,
@@ -183,6 +185,20 @@ describe('Territórios palette', () => {
     // The year's figure takes its class tag's text color, and the summary's 20 px value too.
     for (const kind of ['seco', 'normal', 'chuvoso'] as const) {
       expect(contrast(CLASS_TAG_COLORS[kind].text, SURFACE_COLOR), kind).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+
+  it('takes the land use figures and lines of the frames', () => {
+    // Figma 19591:12316: the territory's number and line in the stock green,
+    // the Caatinga's number in the anchor green and its dashed line in the border grey.
+    expect(LAND_USE_FIGURE_COLORS).toEqual({ here: '#27725b', biome: '#587c22' })
+    expect(LAND_USE_LINE_COLORS).toEqual({ here: '#27725b', biome: '#526f78' })
+  })
+
+  it('reads the land use figures and lines at 3:1 on the page', () => {
+    // 56 px bold numbers, and lines of 3 and 2 px: large text and graphics.
+    for (const [name, color] of Object.entries({ ...LAND_USE_FIGURE_COLORS, ...LAND_USE_LINE_COLORS })) {
+      expect(contrast(color, SURFACE_COLOR), `${name} on the page`).toBeGreaterThanOrEqual(3)
     }
   })
 

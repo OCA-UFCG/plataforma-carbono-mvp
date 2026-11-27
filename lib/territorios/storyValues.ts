@@ -76,6 +76,14 @@ export function formatPercent(pct: number): string {
   return `${formatNumber(pct)}%`
 }
 
+/**
+ * A share as a card's figure, its "%" printed apart: "57", "6,1", "< 0,1"
+ * for a positive share below 0,1.
+ */
+export function shareFigure(pct: number): string {
+  return pct > 0 && pct < 0.1 ? '< 0,1' : formatNumber(pct)
+}
+
 /** Hectares below 10 km², square kilometres from there on. */
 export function areaParts(ha: number): Parts {
   if (!(ha > 0)) return { value: '0', unit: 'ha' }

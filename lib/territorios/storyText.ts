@@ -8,11 +8,12 @@
 // drop the comparisons with the biome, which would compare the Caatinga with
 // itself. The Território tab has no answer: its cards read the payload
 // (components/territorios/StepContent.tsx), with the tiles of
-// territoryIndicators() below. The Chuva tab's figures are its cards, from
-// rainCards(); its answer only says what is missing.
+// territoryIndicators() below. The Chuva and Uso da terra tabs' figures are
+// their cards, from rainCards() and landUseCards(); their answers only say
+// what is missing.
 
-import { RAIN_LAST_YEAR, clippedToBiome, type TerritoryType } from '@/config/territorios/story'
-import { CHART_SCRIPT, FEMININE_TYPES, TERRITORY_SCRIPT, type Change, type StoryScript } from '@/config/territorios/storyScript'
+import { LAND_USE_YEARS, RAIN_LAST_YEAR, clippedToBiome, type TerritoryType } from '@/config/territorios/story'
+import { CHART_SCRIPT, FEMININE_TYPES, TERRITORY_SCRIPT, type StoryScript } from '@/config/territorios/storyScript'
 import {
   measuredInsideBiome,
   scopePhrase,
@@ -34,6 +35,7 @@ import {
   rainPeriod,
   rainRank,
   readingOf,
+  shareFigure,
   stockChart,
   tonnesParts,
 } from '@/lib/territorios/storyValues'
@@ -160,32 +162,48 @@ function fluxAnswer({ response, territory, type, script }: StepInput): Answer {
 }
 
 /**
- * The change of a share in percentage points, as the answer prints it. A change
- * that rounds to zero is no change.
+ * The Uso da terra tab answers with its cards (landUseCards); the sentence
+ * only says when MapBiomas has nothing for either year.
  */
-function pointsChange({ from, to }: { from: number; to: number }): { change: Change; points: string; magnitude: number } {
-  const magnitude = Math.abs(to - from)
-  const points = formatNumber(magnitude)
-  const change: Change = /^0(,0+)?$/.test(points) ? 'none' : to < from ? 'down' : 'up'
-  return { change, points, magnitude }
-}
-
-function landUseAnswer({ response, territory, type, script }: StepInput): Answer {
-  const s = script.answers.uso
+function landUseAnswer({ response, territory, script }: StepInput): Answer {
   const data = availableData(response, 'uso')
   const chart = data && landUseChart(data, territory)
-  if (!chart) return { headline: null, sentence: s.noData }
+  return { headline: null, sentence: chart ? '' : script.answers.uso.noData }
+}
 
-  const here = pointsChange(chart.here)
-  const biome = chart.reference && !isBioma(type) ? pointsChange(chart.reference) : null
-  const reading = biome && readingOf(here.magnitude, biome.magnitude)
-  return {
-    headline: { value: formatPercent(chart.here.to), unit: s.unit },
-    sentence: joinSentences(
-      s.change(here.change, here.points),
-      biome && reading && s.compare(here.change, biome.change, reading, biome.points),
-    ),
+/** A card of the Uso da terra tab: an uppercase label, its share and a caption. */
+export interface LandUseCard {
+  key:     'here' | 'biome'
+  label:   string
+  value:   string
+  unit:    '%'
+  caption: string
+}
+
+/**
+ * The cards of the Uso da terra tab (Figma 19591:12316, 19591:13217): the
+ * territory's native vegetation in the last year, and the Caatinga's beside
+ * it, not on the biome itself nor without the biome's share. They stand
+ * without the yearly series, which only the chart needs. Null without both
+ * years, while the theme loads and after it failed.
+ */
+export function landUseCards({ response, territory, type }: StepInput): LandUseCard[] | null {
+  const data = availableData(response, 'uso')
+  const chart = data && landUseChart(data, territory)
+  if (!chart) return null
+
+  const t = CHART_SCRIPT.uso
+  const year = Number(LAND_USE_YEARS[1])
+  const names = territoryNames(territory, type)
+  const cards: LandUseCard[] = [{
+    key: 'here', label: t.cardLabel(names.name, year), value: shareFigure(chart.here.to), unit: '%', caption: t.cardCaption(names.of),
+  }]
+  if (chart.reference && !isBioma(type)) {
+    cards.push({
+      key: 'biome', label: t.cardLabel(CHART_SCRIPT.biome, year), value: shareFigure(chart.reference.to), unit: '%', caption: t.biomeCaption,
+    })
   }
+  return cards
 }
 
 function fireAnswer({ response, territory, type, script }: StepInput): Answer {

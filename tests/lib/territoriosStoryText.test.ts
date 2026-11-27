@@ -3,7 +3,7 @@ import precomputedJson from '@/config/territorios/precomputed.json'
 import { TERRITORY_TYPES, type TerritoryType } from '@/config/territorios/story'
 import { SHIPPED_STORY_SCRIPT, storyScript } from '@/config/territorios/storyScript'
 import { territoriosCopyDefaults } from '@/lib/content/territorios'
-import { rainCards, rainLegendMarker, stepAnswer, territoryIndicators } from '@/lib/territorios/storyText'
+import { landUseCards, rainCards, rainLegendMarker, stepAnswer, territoryIndicators } from '@/lib/territorios/storyText'
 import type {
   BiomeReference,
   NativeShareYear,
@@ -216,11 +216,8 @@ describe('stepAnswer', () => {
         headline: { value: '462', unit: 'mil t de CO₂e' },
         sentence: 'Tiraram mais carbono do que lançaram. Cobrem 13% da área, abaixo dos 27% da Caatinga.',
       },
-      uso: {
-        question: 'Como estava a cobertura vegetal nativa?',
-        headline: { value: '32%', unit: 'do território com vegetação nativa' },
-        sentence: 'Entre 1985 e 2025, a área com vegetação nativa no território diminuiu 1,8 pontos percentuais (p.p.). Esse valor é inferior à redução que houve na Caatinga, de 11 p.p.',
-      },
+      // The figures are the tab's cards (landUseCards below).
+      uso: { question: 'Como estava a cobertura vegetal nativa?', headline: null, sentence: '' },
       fogo: {
         question: 'Como o fogo afetou Campina Grande ao longo do tempo?',
         headline: { value: '3,1%', unit: 'da área queimou ao menos uma vez entre 1985 e 2023' },
@@ -236,7 +233,7 @@ describe('stepAnswer', () => {
     expect(Object.fromEntries(STEPS.map((s) => [s, out[s].sentence]))).toEqual({
       estoque:    '',
       fluxo:      'Tiraram mais carbono do que lançaram. Cobrem 30% da área, acima dos 27% da Caatinga.',
-      uso:        'Entre 1985 e 2025, a área com vegetação nativa no território diminuiu 4,5 pontos percentuais (p.p.). Esse valor é inferior à redução que houve na Caatinga, de 11 p.p.',
+      uso:        '',
       fogo:       'Para esse mesmo período, 12% da Caatinga queimou ao menos uma vez.',
       chuva:      '',
     })
@@ -255,7 +252,7 @@ describe('stepAnswer', () => {
     expect(Object.fromEntries(STEPS.map((s) => [s, out[s].sentence]))).toEqual({
       estoque:    '',
       fluxo:      'Tiraram mais carbono do que lançaram. Cobrem 27% da área.',
-      uso:        'Entre 1985 e 2025, a área com vegetação nativa no território diminuiu 11 pontos percentuais (p.p.).',
+      uso:        '',
       fogo:       '',
       chuva:      '',
     })
@@ -392,6 +389,43 @@ describe('rainCards', () => {
   it('has no cards without a rain series, nor while the theme loads', () => {
     expect(cards(CG, municipio, answer(null, { theme: 'chuva' }))).toBeNull()
     expect(cards(CG, municipio, answer(null, { theme: 'chuva', status: 'unavailable', origin: null }))).toBeNull()
+    expect(cards(CG, municipio)).toBeNull()
+  })
+})
+
+describe('landUseCards', () => {
+  const cards = (territory: TerritoryPayload, type: TerritoryType, response?: ThemeResponse) =>
+    landUseCards({ territory, type, response, script: SHIPPED_STORY_SCRIPT })
+
+  it('gives Campina Grande its native vegetation beside the Caatinga\'s (Figma 19591:13217)', () => {
+    expect(cards(CG, municipio, CG_ANSWERS.uso)).toEqual([
+      { key: 'here', label: 'Campina Grande em 2025', value: '32', unit: '%', caption: 'de Campina Grande com vegetação nativa' },
+      { key: 'biome', label: 'Caatinga em 2025', value: '63', unit: '%', caption: 'do bioma com vegetação nativa' },
+    ])
+  })
+
+  it('keeps both cards without the yearly series', () => {
+    const data = CG_ANSWERS.uso.data!
+    const noSeries = answer({ ...data, theme: 'uso', series: null } as ThemeData)
+    expect(cards(CG, municipio, noSeries)!.map((c) => c.value)).toEqual(['32', '63'])
+  })
+
+  it('gives the biome one card of its own, and a territory without the biome\'s share its own alone', () => {
+    const caatinga = payload({ recorteId: 'bioma', featureName: 'Bioma Caatinga', context: undefined })
+    expect(cards(caatinga, bioma, CG_ANSWERS.uso)).toEqual([
+      { key: 'here', label: 'Caatinga em 2025', value: '32', unit: '%', caption: 'da Caatinga com vegetação nativa' },
+    ])
+    expect(cards(payload({ biome: { ...BIOME, nativeSharePct: null } }), municipio, CG_ANSWERS.uso)!.map((c) => c.key)).toEqual(['here'])
+  })
+
+  it('prints a share under 0,1% as "< 0,1"', () => {
+    const scarce = answer({ theme: 'uso', areas: { '1985': { '3': 1, '15': 999 }, '2025': { '3': 1, '15': 9_999 } }, series: null })
+    expect(cards(CG, municipio, scarce)![0].value).toBe('< 0,1')
+  })
+
+  it('has no cards without both years, nor while the theme loads', () => {
+    expect(cards(CG, municipio, answer(null, { theme: 'uso' }))).toBeNull()
+    expect(cards(CG, municipio, answer({ theme: 'uso', areas: { '1985': {}, '2025': { '3': 1 } }, series: null }))).toBeNull()
     expect(cards(CG, municipio)).toBeNull()
   })
 })

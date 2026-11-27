@@ -9,21 +9,20 @@ import PairBars from './charts/PairBars'
 import RainClassBar from './charts/RainClassBar'
 import YearBarChart, { type YearBar } from './charts/YearBarChart'
 import YearBars from './charts/YearBars'
-import YearLines, { type YearLine } from './charts/YearLines'
-import YearSummary from './charts/YearSummary'
-import { outlineOf } from './charts/ChartFigure'
+import YearLineChart, { LineKey, type YearLine } from './charts/YearLineChart'
+import YearSummary, { SummaryEntry } from './charts/YearSummary'
+import { formatShare, outlineOf } from './charts/ChartFigure'
 import ClassTag from './kpi/ClassTag'
 import {
   CLASS_TAG_COLORS,
   FIRE_COLORS,
   FLUX_COLORS,
-  LAND_USE_COLORS,
+  LAND_USE_LINE_COLORS,
   PAIR_REFERENCE_COLOR,
   RAIN_COLORS,
-  REFERENCE_COLOR,
   STEP_COLORS,
 } from '@/config/territorios/palette'
-import type { TerritoryType } from '@/config/territorios/story'
+import { storyTheme, type TerritoryType } from '@/config/territorios/story'
 import { CHART_SCRIPT, RAIN_KIND_LABELS } from '@/config/territorios/storyScript'
 import { niceTicks } from '@/lib/territorios/chartScale'
 import {
@@ -45,6 +44,8 @@ import { measuredInsideBiome, territoryNames, type TerritoryNames } from '@/lib/
 import type {
   Comparison,
   FireRecurrenceShares,
+  LandUseChart,
+  NativeShareYear,
   RainChartData,
   RainYearKind,
   TerritoryPayload,
@@ -260,6 +261,94 @@ function RainYears({ data, counts, territoryKey, names, inBiome, level }: {
   )
 }
 
+/**
+ * The year the map draws its land use in: the year-by-year chart opens on it
+ * and its summary marks it "No mapa".
+ */
+const LAND_USE_MAP_YEAR = Number(storyTheme('uso').mapYear)
+
+/** A region's line on the land use chart and its change from the first year to the last. */
+interface LandUseRegion {
+  line:   YearLine
+  change: { from: number; to: number } | null
+}
+
+const toPoints = (series: NativeShareYear[]) => series.map((p) => ({ year: p.year, value: p.sharePct }))
+
+/** A line's value in a year; null where it has none. */
+function valueIn(line: YearLine, year: number): number | null {
+  const value = line.points.find((p) => p.year === year)?.value
+  return value === undefined || value === null || !Number.isFinite(value) ? null : value
+}
+
+/**
+ * The native vegetation year by year (Figma 19591:12316, 19591:13217): the
+ * selected year's summary over the chart and the legend of the two changes
+ * under it. As the rain's, the selection is kept with the territory it was
+ * made on, and every territory opens on the year the map draws. The biome
+ * has one line, its own.
+ */
+function LandUseYears({ chart, here, territoryKey, names, alone, level }: {
+  chart:        LandUseChart
+  /** chart.series.here, with at least one year. */
+  here:         NativeShareYear[]
+  territoryKey: string
+  names:        TerritoryNames
+  alone:        boolean
+  level:        4 | 5
+}) {
+  const t = CHART_SCRIPT.uso
+  const headingId = useId()
+  const [picked, setPicked] = useState<{ key: string; year: number } | null>(null)
+
+  const regions: LandUseRegion[] = [
+    { line: { label: names.name, color: LAND_USE_LINE_COLORS.here, points: toPoints(here) }, change: chart.here },
+  ]
+  if (!alone && chart.series.reference) {
+    regions.push({
+      line:   { label: CHART_SCRIPT.biome, color: LAND_USE_LINE_COLORS.biome, dashed: true, points: toPoints(chart.series.reference) },
+      change: chart.reference,
+    })
+  }
+  const lines = regions.map((r) => r.line)
+  const years = here.map((p) => p.year)
+  const fallback = years.includes(LAND_USE_MAP_YEAR) ? LAND_USE_MAP_YEAR : years[years.length - 1]
+  const selected = picked && picked.key === territoryKey && years.includes(picked.year) ? picked.year : fallback
+  const printed = (value: number | null) => (value === null ? t.noValue : formatShare(value))
+  const spoken = (value: number | null) => (value === null ? t.noValue : formatPercent(value))
+
+  return (
+    <Section level={level} title={CHART_SCRIPT.titles.uso} text={t.yearsText(names.of, years[0], years[years.length - 1])} headingId={headingId}>
+      <YearSummary year={selected} note={selected === LAND_USE_MAP_YEAR ? t.onMap : undefined}>
+        {lines.map((line) => (
+          <SummaryEntry key={line.label} value={printed(valueIn(line, selected))} name={line.label}>
+            <LineKey color={line.color} dashed={line.dashed} />
+          </SummaryEntry>
+        ))}
+      </YearSummary>
+      <YearLineChart
+        lines={lines}
+        selected={selected}
+        onSelect={(year) => setPicked({ key: territoryKey, year })}
+        onLeave={() => setPicked(null)}
+        instruction={t.instruction}
+        labelledBy={headingId}
+        yearLabel={(year) => t.year(year, lines.map((line) => t.value(line.label, spoken(valueIn(line, year)))))}
+      />
+      <ul className="tg-legend tg-ylines-legend">
+        {regions.map(({ line, change }) => (
+          <li key={line.label}>
+            <LineKey color={line.color} dashed={line.dashed} />
+            {change
+              ? <span><b>{t.legendName(line.label)}</b>{` ${t.legendChange(formatShare(change.from), formatShare(change.to))}`}</span>
+              : <span><b>{line.label}</b></span>}
+          </li>
+        ))}
+      </ul>
+    </Section>
+  )
+}
+
 export default function StepChart({ theme, response, territory, type, titleLevel = 4 }: StepChartProps) {
   const alone = type.id === 'bioma'
   const bar = { alone }
@@ -306,27 +395,21 @@ export default function StepChart({ theme, response, territory, type, titleLevel
       )
     }
 
+    // Figma 19591:12316 and 19591:13217: the chart under the tab's cards
+    // (StepContent). Without the yearly series the cards stand alone.
     case 'uso': {
       const data = dataOf(response, 'uso')
       const chart = data && landUseChart(data, territory)
-      // Without the series the answer above still gives both years.
-      if (!chart || !chart.series.here) return null
-      const rows = [{ label: alone ? CHART_SCRIPT.biome : CHART_SCRIPT.here, ...chart.here }]
-      const lines: YearLine[] = [{ label: rows[0].label, color: LAND_USE_COLORS.nativa, points: chart.series.here }]
-      if (!alone && chart.reference && chart.series.reference) {
-        rows.push({ label: CHART_SCRIPT.biome, ...chart.reference })
-        lines.push({ label: CHART_SCRIPT.biome, color: REFERENCE_COLOR, points: chart.series.reference, dashed: true })
-      }
+      if (!chart || !chart.series.here?.length) return null
       return (
-        <Titled level={titleLevel} title={CHART_SCRIPT.titles.uso}>
-        <YearLines
-          lines={lines}
-          axisLabel={CHART_SCRIPT.uso.axis}
-          description={CHART_SCRIPT.uso.description(
-            rows.map((r) => CHART_SCRIPT.uso.row(r.label, formatPercent(r.from), formatPercent(r.to))).join(' '),
-          )}
+        <LandUseYears
+          chart={chart}
+          here={chart.series.here}
+          territoryKey={`${territory.recorteId}|${territory.featureId}`}
+          names={territoryNames(territory, type)}
+          alone={alone}
+          level={titleLevel}
         />
-        </Titled>
       )
     }
 
