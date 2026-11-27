@@ -1,7 +1,7 @@
 'use client'
 
 /* eslint-disable @next/next/no-img-element -- fixed-size icons */
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type FocusEvent } from 'react'
 import { createPortal } from 'react-dom'
 import maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
@@ -229,6 +229,37 @@ function needsMarker(map: maplibregl.Map, bbox: Bbox): boolean {
   return camera?.zoom !== undefined && bboxSpanPx(bbox, camera.zoom) < MARKER_BELOW_PX
 }
 
+const ATTRIBUTION_SHOWN = 'maplibregl-compact-show'
+
+/**
+ * Keeps MapLibre's attribution folded into its (i) button unless the visitor
+ * opened it. MapLibre opens it whenever it fills the text in and at other
+ * points of its own, and on the 570 px panel the open text lies over the
+ * frames' legend card. Returns the cleanup.
+ */
+function keepAttributionFolded(attribution: HTMLElement): () => void {
+  let wantOpen = false
+  // Capture runs before MapLibre's own toggle on the (i) button, so the class
+  // change that follows is the visitor's and the observer lets it through.
+  const onClick = (e: MouseEvent) => {
+    if (e.target instanceof Element && e.target.closest('.maplibregl-ctrl-attrib-button')) {
+      wantOpen = !attribution.classList.contains(ATTRIBUTION_SHOWN)
+    }
+  }
+  const fold = () => {
+    if (!attribution.classList.contains(ATTRIBUTION_SHOWN)) wantOpen = false
+    else if (!wantOpen) attribution.classList.remove(ATTRIBUTION_SHOWN)
+  }
+  const observer = new MutationObserver(fold)
+  observer.observe(attribution, { attributes: true, attributeFilter: ['class'] })
+  attribution.addEventListener('click', onClick, true)
+  fold()
+  return () => {
+    observer.disconnect()
+    attribution.removeEventListener('click', onClick, true)
+  }
+}
+
 function setVisible(map: maplibregl.Map, layerId: string, visible: boolean) {
   if (map.getLayer(layerId)) map.setLayoutProperty(layerId, 'visibility', visible ? 'visible' : 'none')
 }
@@ -362,6 +393,10 @@ export default function StoryMap({
     map.touchZoomRotate.disableRotation()
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right')
     map.addControl({ onAdd: () => controlSlot, onRemove: () => controlSlot.remove() }, 'top-right')
+    // The frames' legend card spans most of the panel: the attribution opens
+    // over it (territorios-mapa.css) only when the visitor asks.
+    const attribution = container.querySelector<HTMLElement>('.maplibregl-ctrl-attrib')
+    const stopFoldingAttribution = attribution ? keepAttributionFolded(attribution) : () => {}
 
     map.on('resize', () => {
       if (!pendingMoveRef.current) return
@@ -398,16 +433,11 @@ export default function StoryMap({
       activeUrlRef.current = null
       setTileAttempt((n) => n + 1)
     })
-    map.once('load', () => {
-      setReady(true)
-      // The frames' legend card spans most of the panel, over the attribution
-      // MapLibre opens until the first drag: it starts folded into its (i)
-      // button instead, and opens over the legend (territorios-mapa.css).
-      container.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show')
-    })
+    map.once('load', () => setReady(true))
 
     mapRef.current = map
     return () => {
+      stopFoldingAttribution()
       mapRef.current = null
       map.remove()
     }
@@ -428,6 +458,14 @@ export default function StoryMap({
     returnFocusRef.current = true
     setFullscreen(false)
   }, [])
+
+  // The panel covers the page without trapping the focus: Tab past its last
+  // control, or Shift+Tab from "Voltar", leaves fullscreen so the control that
+  // takes the focus shows, and the focus stays there.
+  function onBlur(e: FocusEvent<HTMLDivElement>) {
+    const next = e.relatedTarget
+    if (fullscreen && next instanceof Node && !e.currentTarget.contains(next)) setFullscreen(false)
+  }
 
   // After the panel changed size: the map takes the new one, and on the way out
   // the focus goes back to the button that opened it.
@@ -531,7 +569,7 @@ export default function StoryMap({
   const unavailable = themeId !== null && failedKey === tileRequestKey(themeRaster(themeId).request)
 
   return (
-    <div className={fullscreen ? 'territorios-mapa territorios-mapa--tela-cheia' : 'territorios-mapa'}>
+    <div className={fullscreen ? 'territorios-mapa territorios-mapa--tela-cheia' : 'territorios-mapa'} onBlur={onBlur}>
       {fullscreen && (
         <button type="button" className="territorios-mapa-voltar" onClick={leaveFullscreen}>
           {UI.mapBack}
@@ -546,7 +584,7 @@ export default function StoryMap({
           type="button"
           className="territorios-mapa-tela-cheia"
           aria-pressed={fullscreen}
-          aria-label={fullscreen ? UI.mapFullscreenExit : UI.mapFullscreen}
+          aria-label={UI.mapFullscreen}
           title={fullscreen ? UI.mapFullscreenExit : UI.mapFullscreen}
           onClick={fullscreen ? leaveFullscreen : () => setFullscreen(true)}
         >

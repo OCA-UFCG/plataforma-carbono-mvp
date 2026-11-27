@@ -462,9 +462,11 @@ export default function TerritoriosApp({ initialRecorte, initialFeicao, initialE
             {stepNav}
           </div>
           {/* The one MapLibre instance of the report, kept mounted across the tabs. */}
-          <aside className="territorios-relatorio-mapa territorios-no-print" aria-label={UI.mapPanel}>
+          {/* A region, not an aside: a named aside inside the section's region
+              is a complementary landmark that is not top level. */}
+          <section className="territorios-relatorio-mapa territorios-no-print" aria-label={UI.mapPanel}>
             <StoryMap territory={payload} step={tab} onUnauthorized={onUnauthorized} />
-          </aside>
+          </section>
         </div>
       )}
     </section>

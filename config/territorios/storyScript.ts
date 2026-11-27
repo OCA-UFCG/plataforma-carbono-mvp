@@ -61,7 +61,11 @@ export const UI = {
   mapUnavailable: 'Mapa indisponível',
   /** The map's column beside the report (spec, "Map panel"). */
   mapPanel:          'Mapa do território',
-  /** The fullscreen button's name in each state (handoff 19591:17345). */
+  /**
+   * The fullscreen button's name, the same in both states, since aria-pressed
+   * says which one it is; the handoff's (19591:17345) second label is its
+   * tooltip in fullscreen.
+   */
   mapFullscreen:     'Mapa em tela cheia',
   mapFullscreenExit: 'Sair da tela cheia',
   mapBack:           'Voltar',
