@@ -18,7 +18,7 @@ import type { TerritoryPayload } from '@/types/territorios'
 export interface TerritoryNames {
   /** "Paraíba", "Campina Grande": displayName, without the state. */
   name:  string
-  /** "Paraíba", "Campina Grande (PB)", as the band titles it. */
+  /** "Paraíba", "Campina Grande (PB)", as bandTitle(); "Caatinga" for the bioma, whose band keeps "Bioma Caatinga". */
   title: string
   /** "a Paraíba", "o Ceará", "Pernambuco", "Campina Grande". */
   the:   string
@@ -52,10 +52,19 @@ export function territoryNames(territory: TerritoryPayload, type: TerritoryType)
     return { name, title: name, the, of }
   }
   const name = displayName(territory.featureName)
-  const title = TERRITORY_SCRIPT.title(territory.featureName, type.id === 'estado' ? undefined : territory.context)
+  const title = bandTitle(territory, type)
   if (type.id !== 'estado') return { name, title, the: name, of: `de ${name}` }
   const uf = stateUf(territory)
   return { name, title, ...withArticle(name, uf ? STATE_ARTICLE[uf] : null) }
+}
+
+/**
+ * The band's title, as the band has always shown it: "Paraíba", "Campina
+ * Grande (PB)". The bioma keeps its feature's own name, "Bioma Caatinga",
+ * where territoryNames() says "Caatinga": the redesign does not draw its band.
+ */
+export function bandTitle(territory: TerritoryPayload, type: TerritoryType): string {
+  return TERRITORY_SCRIPT.title(territory.featureName, type.id === 'estado' ? undefined : territory.context)
 }
 
 /**

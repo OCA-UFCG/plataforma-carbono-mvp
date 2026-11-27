@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { TERRITORY_TYPES, type TerritoryType } from '@/config/territorios/story'
 import { listFeicoes } from '@/lib/mapa/recorteRegistry'
-import { bandSubtitle, isPartial, scopePhrase, territoryNames } from '@/lib/territorios/territoryNames'
+import { bandSubtitle, bandTitle, isPartial, scopePhrase, territoryNames } from '@/lib/territorios/territoryNames'
 import type { BiomeReference, TerritoryPayload, TerritoryTypeId } from '@/types/territorios'
 
 const typeOf = (id: TerritoryTypeId): TerritoryType => TERRITORY_TYPES.find((t) => t.id === id)!
@@ -106,6 +106,16 @@ describe('isPartial and scopePhrase', () => {
   it('takes a share that prints as 100% for a whole territory', () => {
     expect(isPartial({ ...pankararu, caatingaSharePct: 99.7 }, quilombola)).toBe(false)
     expect(isPartial({ ...pankararu, caatingaSharePct: 99.4 }, quilombola)).toBe(true)
+  })
+})
+
+describe('bandTitle', () => {
+  it('titles the band as it always has, the bioma by its own feature name', () => {
+    // The redesign does not draw the bioma, so its band keeps "Bioma Caatinga"
+    // where territoryNames() says "Caatinga".
+    expect(bandTitle(bioma, biomaType)).toBe('Bioma Caatinga')
+    expect(bandTitle(campinaGrande, municipio)).toBe('Campina Grande (PB)')
+    expect(bandTitle({ ...paraiba, context: 'PB' }, estado)).toBe('Paraíba')
   })
 })
 

@@ -31,7 +31,7 @@ import {
   storyPath,
   wantedThemes,
 } from '@/lib/territorios/storyTabs'
-import { bandSubtitle, territoryNames } from '@/lib/territorios/territoryNames'
+import { bandSubtitle, bandTitle, territoryNames } from '@/lib/territorios/territoryNames'
 import type { StepId, TerritoryPayload, ThemeId, ThemeResponse } from '@/types/territorios'
 
 // MapLibre needs WebGL and window.
@@ -360,11 +360,11 @@ export default function TerritoriosApp({ initialRecorte, initialFeicao, initialE
         : undefined}
     />
   )
-  const territoryTitle = names?.title ?? null
+  const territoryTitle = payload && type ? bandTitle(payload, type) : null
   // The report names its territory under its eyebrow, and what part of the
   // Caatinga it covers; the gallery and the chooser keep the section's question.
   const onReport = screen === 'story' && payload !== null && type !== null
-  const bandTitle = onReport && territoryTitle ? territoryTitle : script.intro.title
+  const bandTitleText = onReport && territoryTitle ? territoryTitle : script.intro.title
   const location: LocationBadge | null | undefined =
     screen === 'search' ? null
       : isBioma ? { value: REPORT.biomeLocation, onEdit: null }
@@ -374,7 +374,7 @@ export default function TerritoriosApp({ initialRecorte, initialFeicao, initialE
   return (
     <section ref={sectionRef} className="territorios-secao" aria-labelledby="territorios-secao-titulo">
       <ReportBand
-        title={bandTitle}
+        title={bandTitleText}
         headingRef={bandHeadingRef}
         eyebrow={onReport ? UI.eyebrow : undefined}
         subtitle={onReport ? bandSubtitle(payload, type) : undefined}
