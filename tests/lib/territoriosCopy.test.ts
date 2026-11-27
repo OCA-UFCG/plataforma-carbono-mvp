@@ -127,6 +127,10 @@ describe('storyScript', () => {
     expect(SHIPPED_STORY_SCRIPT.drawerText('chuva', PARAIBA)).toBe(
       'Na Caatinga, a chuva é um dos principais fatores que regulam a fotossíntese.',
     )
+    // Figma 19591:12689 and 19591:13583.
+    expect(SHIPPED_STORY_SCRIPT.drawerText('estoque', PARAIBA)).toBe(
+      'O carbono está presente nos troncos, galhos, folhas e raízes das plantas, além da matéria orgânica do solo. Esses reservatórios podem ser afetados pelas mudanças no uso da terra.',
+    )
   })
 
   it('takes an edited box text naming the territory where the shipped one does', () => {

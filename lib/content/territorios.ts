@@ -116,7 +116,7 @@ export const TERRITORIOS_ESTOQUE = defineCopy({
     respostaSemDado: line('Resposta · Sem dado', 'Sem dado de carbono para esta área.'),
     porqueTitulo: line('Por que importa · Título', 'Por que o estoque de carbono importa?'),
     porqueTexto: paragraph('Por que importa · Texto', 'O carbono está presente nos troncos, galhos, folhas e raízes das plantas, além da matéria orgânica do solo. Esses {termo} podem ser afetados pelas mudanças no uso da terra.', TERMO),
-    porqueTermo: line('Por que importa · Palavra', 'reservatórios de carbono'),
+    porqueTermo: line('Por que importa · Palavra', 'reservatórios'),
     ...glossaryTerm('Estoque de carbono', 'Veja o que é o estoque de carbono e onde ele fica guardado.', 'Entender o estoque de carbono'),
     fonte: line('Fonte dos dados', 'Quarto Inventário Nacional (MCTI, 2020)'),
     // LEGACY, see the note at the top: this field and the "Sobre os dados" ones below it.
