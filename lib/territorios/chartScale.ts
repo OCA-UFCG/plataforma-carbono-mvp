@@ -27,6 +27,18 @@ export function niceTicks(max: number): number[] {
   return Array.from({ length: count + 1 }, (_, i) => clean(i * step))
 }
 
+/**
+ * The decimals the ticks need to print exactly, the same for all of them and
+ * at most 3: 1 for an axis by 0,3 ("0,0%" to "1,5%"), 0 for whole steps.
+ */
+export function tickDecimals(ticks: number[]): number {
+  let digits = 0
+  for (const tick of ticks) {
+    while (digits < 3 && Math.abs(clean(tick * 10 ** digits) - Math.round(tick * 10 ** digits)) > 1e-9) digits++
+  }
+  return digits
+}
+
 /** A year picked on a chart, with the territory it was picked on. */
 export interface PickedYear {
   key:  string

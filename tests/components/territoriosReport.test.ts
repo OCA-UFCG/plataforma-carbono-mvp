@@ -16,7 +16,7 @@ import { TERRITORY_TYPES, type TerritoryType } from '@/config/territorios/story'
 import { copyFromEntry } from '@/lib/content/site/model'
 import { TERRITORIOS_COPY, territoriosCopyDefaults, type TerritoriosCopy } from '@/lib/content/territorios'
 import { themeLegend } from '@/lib/territorios/mapStyle'
-import type { BiomeReference, TerritoryPayload, TerritoryTypeId, ThemeResponse } from '@/types/territorios'
+import type { BiomeReference, TerritoryPayload, TerritoryTypeId, ThemeData, ThemeResponse } from '@/types/territorios'
 
 // The panels read the story's words from the provider the page puts above
 // them; without a copy of its own, a test renders the shipped one.
@@ -427,6 +427,59 @@ function landUse(
   }
 }
 
+type FireData = Extract<ThemeData, { theme: 'fogo' }>
+
+/** A burned area a year from 1985, in hectares, as the API's fire answer. */
+const burned = (values: number[]) => values.map((burnedHa, i) => ({ year: 1985 + i, burnedHa }))
+
+// Paraíba and Campina Grande, 1985 to 2023, as the API returned them on
+// 2026-11-28: the answers the two Fogo frames draw (Figma 19591:12454,
+// 19591:13358). The biome's from precomputed.json.
+const PB_FIRE: FireData = {
+  theme: 'fogo', regionAreaHa: 5_236_069.69, burnedOnceHa: 495_190.92,
+  recurrenceHa: { once: 340_141.05, twoToFour: 146_259.74, fivePlus: 8_790.13 },
+  annual: burned([
+    8601.88, 15961.39, 24287.55, 28605.84, 6831.35, 9350.3, 10916.45, 13919.95, 30863.4, 9994.51,
+    14875.2, 17041.67, 19083.69, 11984.13, 11504.66, 32705.83, 20923.14, 29434.26, 68704.92, 56846.19,
+    27057.32, 24085.55, 15940.42, 25842.58, 16261.3, 7719.25, 4089.81, 9037.71, 3306.77, 5840.1,
+    4249.32, 5875.69, 8308.79, 13093.35, 44062.28, 27837.07, 28357.58, 12372.36, 14114.8,
+  ]),
+}
+const CG_FIRE: FireData = {
+  theme: 'fogo', regionAreaHa: 59_144.76, burnedOnceHa: 1_863.17,
+  recurrenceHa: { once: 1_455.74, twoToFour: 357.68, fivePlus: 49.75 },
+  annual: burned([
+    20.13, 2.93, 85.23, 64.46, 15.7, 50.28, 165.74, 9.4, 60.5, 48.78,
+    69.77, 161.9, 47.49, 27.05, 330.38, 97.47, 173.93, 50.82, 30.86, 232.45,
+    136.31, 46.8, 11, 306.81, 135.19, 20.14, 6.74, 56.52, 8.78, 3.64,
+    16.14, 14.55, 11.09, 5.23, 0, 6.39, 22.26, 77.78, 48.3,
+  ]),
+}
+const BIOME_FIRE: FireData = {
+  theme: 'fogo', regionAreaHa: 86_262_488.8, burnedOnceHa: 10_384_248.2,
+  recurrenceHa: { once: 6_361_518.24, twoToFour: 3_548_283.63, fivePlus: 474_446.33 },
+  annual: burned([
+    183542, 785804, 820716, 336302, 360647, 436362, 213897, 537701, 563299, 402425,
+    322840, 328577, 454171, 567620, 424374, 590372, 654115, 469556, 618076, 561390,
+    666390, 304919, 736687, 577472, 256415, 523699, 213144, 453607, 218877, 192932,
+    804285, 332128, 209317, 342625, 629148, 554327, 898651, 590405, 668615,
+  ]),
+}
+
+/** The Caatinga's fire (precomputed.json). */
+const FIRE_BIOME: BiomeReference = {
+  ...NO_BIOME,
+  fireBurnedSharePct: 12.037964993028348,
+  fireRecurrenceSharesPct: { never: 87.96203500697166, once: 7.3746054989168215, twoToFour: 4.113356427102522, fivePlus: 0.5500030670090056 },
+  fireAnnualMeanSharePct: 0.558980579062026,
+}
+const PARAIBA_FIRE_PAYLOAD: TerritoryPayload = { ...PARAIBA, biome: FIRE_BIOME }
+const CAMPINA_GRANDE_FIRE_PAYLOAD: TerritoryPayload = { ...CAMPINA_GRANDE, biome: FIRE_BIOME }
+
+function fire(data: FireData): ThemeResponse {
+  return { recorteId: 'estados', featureId: 'paraiba', theme: 'fogo', status: 'available', origin: 'zonal', coarseScaleM: null, data }
+}
+
 /** The text as read, tags dropped without a break: "<b>14 anos</b> foram secos" reads "14 anos foram secos". */
 const plainText = (markup: string) => markup.replace(/<[^>]+>/g, '')
 
@@ -819,6 +872,139 @@ describe('ThemeStep', () => {
     expect(markup).toContain('aria-label="2025: Caatinga 63%"')
     expect(plainText(markup).match(/Caatinga: de 74% para 63%/g)).toHaveLength(1)
     expect(markup).not.toContain('do bioma com vegetação nativa')
+  })
+
+  it('lays out the fire of Paraíba as Figma 19591:12454 draws it', () => {
+    const markup = html(ThemeStep, {
+      ...STEP, territory: PARAIBA_FIRE_PAYLOAD, type: typeOf('estado'), step: 'fogo', load: { kind: 'ready', response: fire(PB_FIRE) },
+    })
+    expectInOrder(markup, [
+      'Como o fogo afetou a Paraíba ao longo do tempo?',
+      'Paraíba', '9,5', '%', 'da área queimou ao menos uma vez entre 1985 e 2023',
+      'Caatinga', '12', '%', 'da área queimou ao menos uma vez no mesmo período',
+      'Quanto da Paraíba queimou ao longo do tempo?',
+      'Cada barra é um ano, de 1985 a 2023. É a parte da área que queimou naquele ano.',
+      '2003', '1,3%', 'da área queimou, acima da média anual da Caatinga', 'Ano com mais fogo',
+      'Área queimada no ano', 'Média anual da Caatinga:', '0,6%',
+      'Quantas vezes o fogo atingiu a Paraíba?', 'Parte da área por número de anos com fogo, de 1985 a 2023.',
+      'Paraíba', 'Caatinga',
+      'Nunca queimou', '91%', '88%',
+      '1 vez', '6,5%', '7,4%',
+      '2 a 4 vezes', '2,8%', '4,1%',
+      '5 vezes ou mais', '0,2%', '0,6%',
+      'Por que o fogo importa?',
+    ])
+    const shown = plainText(markup)
+    expect(shown).toContain('Média anual da Caatinga: 0,6%')
+    // The territory's figure in the tab's color, the Caatinga's in the anchor green, as drawn; read in words.
+    expect(markup).toContain('style="color:#c2561f" role="img" aria-label="9,5 por cento"')
+    expect(markup).toContain('style="color:#587c22" role="img" aria-label="12 por cento"')
+    // The year with most fire is the chart's default: outlined, read with its share, and the one Tab reaches.
+    expect(markup).toMatch(/class="tg-ybar tg-ybar--selected"[^>]*aria-label="2003: 1,3%" tabindex="0"/)
+    expect(markup.match(/role="img" aria-label="\d{4}: /g)).toHaveLength(39)
+    expect(markup).toContain('style="background:#d9702b"')
+    // The axis of the frame, 0 to 1,5% by 0,3, and the Caatinga's mean across it.
+    expect([...markup.matchAll(/<span style="bottom:[\d.]+%">([^<]+)<\/span>/g)].map((m) => m[1]))
+      .toEqual(['0,0%', '0,3%', '0,6%', '0,9%', '1,2%', '1,5%'])
+    expect(markup).toContain('class="tg-ybars-mean"')
+    // The bars' group is named by its question, the table by its own.
+    const labelledBy = /<div role="group" aria-labelledby="([^"]+)"/.exec(markup)![1]
+    expect(markup).toContain(`<h4 id="${labelledBy}" class="tg-section-title">Quanto da Paraíba queimou ao longo do tempo?</h4>`)
+    const tableBy = /<table class="territorios-tabela" aria-labelledby="([^"]+)"/.exec(markup)![1]
+    expect(markup).toContain(`<h4 id="${tableBy}" class="tg-section-title">Quantas vezes o fogo atingiu a Paraíba?</h4>`)
+    // Two recurrence bars, the territory's over the Caatinga's, hidden from a screen reader, which reads the table.
+    expect([...markup.matchAll(/<span class="tg-levels-name">([^<]+)<\/span>/g)].map((m) => m[1])).toEqual(['Paraíba', 'Caatinga'])
+    expect(markup).toMatch(/<div class="tg-levels tg-graphic" aria-hidden="true">/)
+    expect(markup).toContain('<th scope="col">Paraíba</th><th scope="col">Caatinga</th>')
+    // The old charts, their answer and their titles are not drawn in the frames.
+    expect(markup).not.toContain('Para esse mesmo período')
+    expect(markup).not.toContain('tg-yearbars')
+    expect(markup).not.toContain('tg-levels-legend')
+    expect(markup).not.toContain('tg-step-figure')
+    expect(markup).not.toContain('Quanto do território queimou')
+    expect(markup).not.toMatch(/NaN|undefined|Infinity/)
+  })
+
+  it('lays out the fire of Campina Grande as Figma 19591:13358 draws it', () => {
+    const markup = html(ThemeStep, {
+      ...STEP, territory: CAMPINA_GRANDE_FIRE_PAYLOAD, step: 'fogo', load: { kind: 'ready', response: fire(CG_FIRE) },
+    })
+    expectInOrder(markup, [
+      'Como o fogo afetou Campina Grande ao longo do tempo?',
+      'Campina Grande', '3,2', '%', 'da área queimou ao menos uma vez entre 1985 e 2023',
+      'Caatinga', '12', '%', 'da área queimou ao menos uma vez no mesmo período',
+      'Quanto de Campina Grande queimou ao longo do tempo?',
+      // 0,559% against the Caatinga's 0,559%: within 10% of the mean reads "igual à".
+      '1999', '0,6%', 'da área queimou, igual à média anual da Caatinga', 'Ano com mais fogo',
+      'Quantas vezes o fogo atingiu Campina Grande?',
+      'Nunca queimou', '97%', '88%',
+      '1 vez', '2,5%', '7,4%',
+      '2 a 4 vezes', '0,6%', '4,1%',
+      '5 vezes ou mais', '&lt; 0,1%', '0,6%',
+    ])
+    expect([...markup.matchAll(/<span style="bottom:[\d.]+%">([^<]+)<\/span>/g)].map((m) => m[1]))
+      .toEqual(['0,0%', '0,2%', '0,4%', '0,6%'])
+    expect(markup).toMatch(/class="tg-ybar tg-ybar--selected"[^>]*aria-label="1999: 0,6%" tabindex="0"/)
+    // 2019 burned nothing: its place stays, read as 0%.
+    expect(markup).toContain('aria-label="2019: 0%"')
+    expect(markup).not.toMatch(/NaN|undefined|Infinity/)
+  })
+
+  it('says nothing burned in place of the cards, with no chart and no table', () => {
+    const none: FireData = {
+      ...CG_FIRE, burnedOnceHa: 0, recurrenceHa: { once: 0, twoToFour: 0, fivePlus: 0 }, annual: CG_FIRE.annual.map((a) => ({ ...a, burnedHa: 0 })),
+    }
+    const markup = html(ThemeStep, { ...STEP, territory: CAMPINA_GRANDE_FIRE_PAYLOAD, step: 'fogo', load: { kind: 'ready', response: fire(none) } })
+    expect(markup).toContain('Nenhuma área queimada registrada de 1985 a 2023.')
+    expect(markup).not.toContain('territorios-kpi')
+    expect(markup).not.toContain('role="group"')
+    expect(markup).not.toContain('<table')
+    expect(markup).not.toContain('Quantas vezes o fogo atingiu')
+    expect(markup).toContain('Fonte dos dados: MapBiomas Fogo, coleção 3')
+  })
+
+  it('says "sem dado" where MapBiomas Fogo has no pixel, with no card and no chart', () => {
+    const none: ThemeResponse = { ...fire(PB_FIRE), status: 'no_pixels', data: null }
+    const markup = html(ThemeStep, { ...STEP, territory: PARAIBA_FIRE_PAYLOAD, type: typeOf('estado'), step: 'fogo', load: { kind: 'ready', response: none } })
+    expect(markup).toContain('Sem dado de fogo aqui.')
+    expect(markup).not.toContain('territorios-kpi')
+    expect(markup).not.toContain('role="group"')
+    expect(markup).not.toContain('<table')
+    expect(markup).toContain('Fonte dos dados: MapBiomas Fogo, coleção 3')
+  })
+
+  it('leaves the mean and the Caatinga out where the biome has no fire figures', () => {
+    const markup = html(ThemeStep, {
+      ...STEP, territory: { ...PARAIBA, biome: NO_BIOME }, type: typeOf('estado'), step: 'fogo', load: { kind: 'ready', response: fire(PB_FIRE) },
+    })
+    expectInOrder(markup, ['Paraíba', '9,5', '2003', '1,3%', 'da área queimou', 'Ano com mais fogo', 'Área queimada no ano', 'Nunca queimou', '91%'])
+    expect(markup.match(/class="territorios-kpi territorios-kpi--large"/g)).toHaveLength(1)
+    expect(markup).not.toContain('média anual')
+    expect(markup).not.toContain('Média anual')
+    expect(markup).not.toContain('tg-ybars-mean')
+    expect(markup).not.toContain('>Caatinga<')
+    expect(markup).not.toMatch(/NaN|undefined|Infinity/)
+  })
+
+  it('gives the biome one card, one bar and one column, never the Caatinga against itself', () => {
+    const markup = html(ThemeStep, {
+      ...STEP, territory: { ...BIOMA, biome: FIRE_BIOME }, type: typeOf('bioma'), step: 'fogo', load: { kind: 'ready', response: fire(BIOME_FIRE) },
+    })
+    expectInOrder(markup, [
+      'Caatinga', '12', '%', 'da área queimou ao menos uma vez entre 1985 e 2023',
+      'Quanto da Caatinga queimou ao longo do tempo?',
+      // The year against the biome's own yearly mean, as the rain's against its own.
+      '2021', '1,0%', 'da área queimou, acima da média anual da Caatinga', 'Ano com mais fogo',
+      'Média anual da Caatinga:', '0,6%',
+      'Quantas vezes o fogo atingiu a Caatinga?',
+      'Nunca queimou', '88%', '1 vez', '7,4%',
+    ])
+    expect(markup.match(/class="territorios-kpi territorios-kpi--large"/g)).toHaveLength(1)
+    expect(markup).toContain('style="color:#c2561f" role="img" aria-label="12 por cento"')
+    expect(markup).not.toContain('no mesmo período')
+    expect([...markup.matchAll(/<span class="tg-levels-name">([^<]+)<\/span>/g)].map((m) => m[1])).toEqual(['Caatinga'])
+    expect(markup.match(/<th scope="col">/g)).toHaveLength(1)
+    expect(markup).not.toMatch(/NaN|undefined|Infinity/)
   })
 })
 

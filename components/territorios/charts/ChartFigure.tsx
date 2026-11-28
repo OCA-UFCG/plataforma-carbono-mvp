@@ -8,8 +8,6 @@ import { MARK_OUTLINE_COLOR, SURFACE_COLOR } from '@/config/territorios/palette'
 import { formatPercent } from '@/lib/territorios/storyValues'
 import '@/app/territorios-graficos.css'
 
-const INK = '#001d27'
-
 export function ChartFigure({ description, className, children }: {
   description: string
   className?:  string
@@ -26,18 +24,6 @@ export function ChartFigure({ description, className, children }: {
 /** Inset outline for a fill below 3:1 on the surface (WCAG 1.4.11); none otherwise. */
 export function outlineOf(fill: string): string | undefined {
   return contrast(fill, SURFACE_COLOR) < 3 ? `inset 0 0 0 1px ${MARK_OUTLINE_COLOR}` : undefined
-}
-
-/**
- * Text over a fill: the page ink or white, whichever reads better, or pure
- * black when neither reaches 4.5:1. "2 a 4 vezes" (#c0612b) gives white 4.21:1
- * and the ink 4.14:1, where black reaches 4.99:1.
- */
-export function inkOn(fill: string): string {
-  const onInk = contrast(INK, fill)
-  const onWhite = contrast('#ffffff', fill)
-  if (Math.max(onInk, onWhite) >= 4.5) return onInk >= onWhite ? INK : '#ffffff'
-  return contrast('#000000', fill) >= onWhite ? '#000000' : '#ffffff'
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100

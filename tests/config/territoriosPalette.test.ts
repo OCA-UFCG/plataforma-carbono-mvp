@@ -4,6 +4,8 @@ import {
   CLASS_TAG_COLORS,
   COUNT_COLORS,
   FIRE_COLORS,
+  FIRE_FIGURE_COLORS,
+  FIRE_YEAR_COLOR,
   FLUX_COLORS,
   LAND_USE_COLORS,
   LAND_USE_FIGURE_COLORS,
@@ -198,6 +200,22 @@ describe('Territórios palette', () => {
   it('reads the land use figures and lines at 3:1 on the page', () => {
     // 56 px bold numbers, and lines of 3 and 2 px: large text and graphics.
     for (const [name, color] of Object.entries({ ...LAND_USE_FIGURE_COLORS, ...LAND_USE_LINE_COLORS })) {
+      expect(contrast(color, SURFACE_COLOR), `${name} on the page`).toBeGreaterThanOrEqual(3)
+    }
+  })
+
+  it('takes the fire classes, the yearly bars and the fire figures of the frames', () => {
+    // Figma 19591:12454: the recurrence bars, the table's swatches and the
+    // map's legend; the handoff's "Fogo #d9702b" for the yearly bars; the
+    // territory's number in the tab's color, the Caatinga's in the anchor green.
+    expect(FIRE_COLORS).toEqual({ never: '#e6eaeb', once: '#f2b36b', twoToFour: '#d9702b', fivePlus: '#8f2d0f' })
+    expect(FIRE_YEAR_COLOR).toBe('#d9702b')
+    expect(FIRE_FIGURE_COLORS).toEqual({ here: '#c2561f', biome: '#587c22' })
+  })
+
+  it('reads the fire bars and figures at 3:1 on the page', () => {
+    // The bars need no outline; the 56 px bold numbers are large text.
+    for (const [name, color] of Object.entries({ bars: FIRE_YEAR_COLOR, ...FIRE_FIGURE_COLORS })) {
       expect(contrast(color, SURFACE_COLOR), `${name} on the page`).toBeGreaterThanOrEqual(3)
     }
   })

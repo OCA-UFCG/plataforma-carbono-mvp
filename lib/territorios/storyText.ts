@@ -8,9 +8,9 @@
 // drop the comparisons with the biome, which would compare the Caatinga with
 // itself. The Território tab has no answer: its cards read the payload
 // (components/territorios/StepContent.tsx), with the tiles of
-// territoryIndicators() below. The Chuva and Uso da terra tabs' figures are
-// their cards, from rainCards() and landUseCards(); their answers only say
-// what is missing.
+// territoryIndicators() below. The Chuva, Uso da terra and Fogo tabs' figures
+// are their cards, from rainCards(), landUseCards() and fireCards(); their
+// answers only say what is missing.
 
 import { LAND_USE_LAST_YEAR, RAIN_LAST_YEAR, clippedToBiome, type TerritoryType } from '@/config/territorios/story'
 import { CHART_SCRIPT, FEMININE_TYPES, TERRITORY_SCRIPT, type StoryScript } from '@/config/territorios/storyScript'
@@ -22,8 +22,7 @@ import {
 } from '@/lib/territorios/territoryNames'
 import {
   biomeAreaSharePct,
-  fireBurnedSharePct,
-  firePeakYear,
+  fireChart,
   fluxMetrics,
   forestSharePct,
   formatNumber,
@@ -206,20 +205,49 @@ export function landUseCards({ response, territory, type }: StepInput): LandUseC
   return cards
 }
 
-function fireAnswer({ response, territory, type, script }: StepInput): Answer {
+/**
+ * The Fogo tab answers with its cards (fireCards); the sentence only says
+ * when MapBiomas Fogo has nothing here, or that nothing burned, which then
+ * stands alone: the cards, the chart and the table would only restate it.
+ */
+function fireAnswer({ response, territory, script }: StepInput): Answer {
   const s = script.answers.fogo
   const data = availableData(response, 'fogo')
-  const share = data && fireBurnedSharePct(data)
-  if (!data || share === null) return { headline: null, sentence: s.noData }
+  const chart = data && fireChart(data, territory)
+  if (!chart) return { headline: null, sentence: s.noData }
+  return { headline: null, sentence: chart.peakYear === null ? s.none : '' }
+}
 
-  const peak = firePeakYear(data)
-  // Nothing burned is an answer too, and the comparison would only restate it.
-  if (peak === null) return { headline: { value: formatPercent(share), unit: s.unit }, sentence: s.none }
-  const reference = isBioma(type) ? null : territory.biome.fireBurnedSharePct
-  return {
-    headline: { value: formatPercent(share), unit: s.unit },
-    sentence: reference === null ? '' : s.compare(formatPercent(reference)),
+/** A card of the Fogo tab: an uppercase label, its share and a caption. */
+export interface FireCard {
+  key:     'here' | 'biome'
+  label:   string
+  value:   string
+  unit:    '%'
+  caption: string
+}
+
+/**
+ * The cards of the Fogo tab (Figma 19591:12454, 19591:13358): the share of
+ * the territory that burned at least once from 1985 to 2023, and the
+ * Caatinga's beside it, not on the biome itself nor without the biome's
+ * share. Null without data, where nothing burned, while the theme loads and
+ * after it failed.
+ */
+export function fireCards({ response, territory, type, script }: StepInput): FireCard[] | null {
+  const data = availableData(response, 'fogo')
+  const chart = data && fireChart(data, territory)
+  if (!chart || chart.peakYear === null) return null
+
+  const { here, reference } = chart.burnedShare
+  const caption = script.answers.fogo.unit
+  const cards: FireCard[] = [{
+    key: 'here', label: territoryNames(territory, type).name, value: shareFigure(here), unit: '%', caption,
+  }]
+  if (reference !== null && !isBioma(type)) {
+    cards.push({ key: 'biome', label: CHART_SCRIPT.biome, value: shareFigure(reference), unit: '%', caption: CHART_SCRIPT.fogo.biomeCaption })
   }
+  return cards
 }
 
 /**

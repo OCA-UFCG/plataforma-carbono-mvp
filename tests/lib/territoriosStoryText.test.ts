@@ -3,7 +3,7 @@ import precomputedJson from '@/config/territorios/precomputed.json'
 import { TERRITORY_TYPES, type TerritoryType } from '@/config/territorios/story'
 import { SHIPPED_STORY_SCRIPT, storyScript } from '@/config/territorios/storyScript'
 import { territoriosCopyDefaults } from '@/lib/content/territorios'
-import { landUseCards, rainCards, rainLegendMarker, stepAnswer, territoryIndicators } from '@/lib/territorios/storyText'
+import { fireCards, landUseCards, rainCards, rainLegendMarker, stepAnswer, territoryIndicators } from '@/lib/territorios/storyText'
 import type {
   BiomeReference,
   NativeShareYear,
@@ -186,6 +186,13 @@ const PA_ANSWERS: Record<ThemeId, ThemeResponse> = {
   }),
 }
 
+/** A fire answer where nothing burned from 1985 to 2023. */
+const NOTHING_BURNED = answer({
+  theme: 'fogo', regionAreaHa: 13, burnedOnceHa: 0,
+  recurrenceHa: { once: 0, twoToFour: 0, fivePlus: 0 },
+  annual: burned(Array.from({ length: 39 }, () => 0)),
+})
+
 const STEPS = ['estoque', 'fluxo', 'uso', 'fogo', 'chuva'] as const
 type Step = typeof STEPS[number]
 
@@ -218,11 +225,8 @@ describe('stepAnswer', () => {
       },
       // The figures are the tab's cards (landUseCards below).
       uso: { question: 'Como estava a cobertura vegetal nativa?', headline: null, sentence: '' },
-      fogo: {
-        question: 'Como o fogo afetou Campina Grande ao longo do tempo?',
-        headline: { value: '3,1%', unit: 'da área queimou ao menos uma vez entre 1985 e 2023' },
-        sentence: 'Para esse mesmo período, 12% da Caatinga queimou ao menos uma vez.',
-      },
+      // The figures are the tab's cards (fireCards below).
+      fogo: { question: 'Como o fogo afetou Campina Grande ao longo do tempo?', headline: null, sentence: '' },
       // The figures are the tab's cards (rainCards below).
       chuva: { question: '2025 foi um ano seco ou chuvoso aqui?', headline: null, sentence: '' },
     })
@@ -234,10 +238,10 @@ describe('stepAnswer', () => {
       estoque:    '',
       fluxo:      'Tiraram mais carbono do que lançaram. Cobrem 30% da área, acima dos 27% da Caatinga.',
       uso:        '',
-      fogo:       'Para esse mesmo período, 12% da Caatinga queimou ao menos uma vez.',
+      fogo:       '',
       chuva:      '',
     })
-    expect(out.fogo.headline).toEqual({ value: '1,8%', unit: 'da área queimou ao menos uma vez entre 1985 e 2023' })
+    expect(out.fogo.headline).toBeNull()
   })
 
   it('never compares the Caatinga with itself', () => {
@@ -257,7 +261,7 @@ describe('stepAnswer', () => {
       chuva:      '',
     })
     expect(out.fluxo.headline).toEqual({ value: '1,6', unit: 'bilhão de t de CO₂e' })
-    expect(out.fogo.headline).toEqual({ value: '12%', unit: 'da área queimou ao menos uma vez entre 1985 e 2023' })
+    expect(out.fogo.headline).toBeNull()
   })
 
   it('says "sem dado" for each theme with nothing over the territory, never a zero', () => {
@@ -287,14 +291,9 @@ describe('stepAnswer', () => {
       .toMatchObject({ headline: null, sentence: 'Sem dado de carbono para esta área.' })
   })
 
-  it('answers 0% for a territory where nothing burned, without a comparison', () => {
-    const none = answer({
-      theme: 'fogo', regionAreaHa: 13, burnedOnceHa: 0,
-      recurrenceHa: { once: 0, twoToFour: 0, fivePlus: 0 },
-      annual: burned(Array.from({ length: 39 }, () => 0)),
-    })
-    expect(step('fogo', PA, assentamento, none)).toMatchObject({
-      headline: { value: '0%', unit: 'da área queimou ao menos uma vez entre 1985 e 2023' },
+  it('says nothing burned in place of the cards, without a figure or a comparison', () => {
+    expect(step('fogo', PA, assentamento, NOTHING_BURNED)).toMatchObject({
+      headline: null,
       sentence: 'Nenhuma área queimada registrada de 1985 a 2023.',
     })
   })
@@ -325,9 +324,9 @@ describe('stepAnswer', () => {
 
     // An answer edited in Contentful, with its placeholder, reaches the sentence.
     const copy = territoriosCopyDefaults()
-    const edited = storyScript({ ...copy, fogo: { ...copy.fogo, respostaComparacao: 'Na Caatinga, {percentualCaatinga}.' } })
-    expect(stepAnswer('fogo', { territory: CG, type: municipio, response: CG_ANSWERS.fogo, script: edited }).sentence)
-      .toBe('Na Caatinga, 12%.')
+    const edited = storyScript({ ...copy, fogo: { ...copy.fogo, respostaNenhum: 'Sem fogo de {anoInicial} a {anoFinal}.' } })
+    expect(stepAnswer('fogo', { territory: PA, type: assentamento, response: NOTHING_BURNED, script: edited }).sentence)
+      .toBe('Sem fogo de 1985 a 2023.')
   })
 })
 
@@ -426,6 +425,41 @@ describe('landUseCards', () => {
   it('has no cards without both years, nor while the theme loads', () => {
     expect(cards(CG, municipio, answer(null, { theme: 'uso' }))).toBeNull()
     expect(cards(CG, municipio, answer({ theme: 'uso', areas: { '1985': {}, '2025': { '3': 1 } }, series: null }))).toBeNull()
+    expect(cards(CG, municipio)).toBeNull()
+  })
+})
+
+describe('fireCards', () => {
+  const cards = (territory: TerritoryPayload, type: TerritoryType, response?: ThemeResponse) =>
+    fireCards({ territory, type, response, script: SHIPPED_STORY_SCRIPT })
+
+  it('gives Campina Grande its burned share beside the Caatinga\'s (Figma 19591:13358)', () => {
+    expect(cards(CG, municipio, CG_ANSWERS.fogo)).toEqual([
+      { key: 'here', label: 'Campina Grande', value: '3,1', unit: '%', caption: 'da área queimou ao menos uma vez entre 1985 e 2023' },
+      { key: 'biome', label: 'Caatinga', value: '12', unit: '%', caption: 'da área queimou ao menos uma vez no mesmo período' },
+    ])
+  })
+
+  it('gives the biome one card of its own, and a territory without the biome\'s share its own alone', () => {
+    const caatinga = payload({ recorteId: 'bioma', featureName: 'Bioma Caatinga', context: undefined })
+    expect(cards(caatinga, bioma, CG_ANSWERS.fogo)).toEqual([
+      { key: 'here', label: 'Caatinga', value: '3,1', unit: '%', caption: 'da área queimou ao menos uma vez entre 1985 e 2023' },
+    ])
+    expect(cards(payload({ biome: { ...BIOME, fireBurnedSharePct: null } }), municipio, CG_ANSWERS.fogo)!.map((c) => c.key)).toEqual(['here'])
+  })
+
+  it('prints a share under 0,1% as "< 0,1"', () => {
+    const scarce = answer({
+      theme: 'fogo', regionAreaHa: 100_000, burnedOnceHa: 50,
+      recurrenceHa: { once: 50, twoToFour: 0, fivePlus: 0 },
+      annual: burned([50, ...Array.from({ length: 38 }, () => 0)]),
+    })
+    expect(cards(CG, municipio, scarce)![0].value).toBe('< 0,1')
+  })
+
+  it('has no cards where nothing burned, without data, nor while the theme loads', () => {
+    expect(cards(PA, assentamento, NOTHING_BURNED)).toBeNull()
+    expect(cards(CG, municipio, answer(null, { theme: 'fogo' }))).toBeNull()
     expect(cards(CG, municipio)).toBeNull()
   })
 })

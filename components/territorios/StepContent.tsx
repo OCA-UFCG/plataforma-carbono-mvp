@@ -11,10 +11,10 @@ import CountCard, { type CountCardProps } from './kpi/CountCard'
 import KpiCard from './kpi/KpiCard'
 import ShareBar from './kpi/ShareBar'
 import StatTile from './kpi/StatTile'
-import { CLASS_TAG_COLORS, LAND_USE_FIGURE_COLORS, RAIN_FIGURE_COLORS, STEP_COLORS } from '@/config/territorios/palette'
+import { CLASS_TAG_COLORS, FIRE_FIGURE_COLORS, LAND_USE_FIGURE_COLORS, RAIN_FIGURE_COLORS, STEP_COLORS } from '@/config/territorios/palette'
 import { STEP_LABELS, type TerritoryType } from '@/config/territorios/story'
 import { FEMININE_TYPES, TERRITORY_SCRIPT, UI, type StoryScript } from '@/config/territorios/storyScript'
-import { landUseCards, rainCards, stepAnswer, territoryIndicators } from '@/lib/territorios/storyText'
+import { fireCards, landUseCards, rainCards, stepAnswer, territoryIndicators } from '@/lib/territorios/storyText'
 import { areaParts, formatNumber } from '@/lib/territorios/storyValues'
 import { isPartial, scopePhrase, territoryNames } from '@/lib/territorios/territoryNames'
 import type { StepId, TerritoryPayload, ThemeResponse } from '@/types/territorios'
@@ -172,6 +172,45 @@ function LandUseBody({ territory, type, response, script, mapYears }: {
   )
 }
 
+/**
+ * The Fogo tab (Figma 19591:12454, 19591:13358): the share that burned at
+ * least once, the territory's beside the Caatinga's, then the year-by-year
+ * chart and the recurrence (StepChart), 16 under them. Without data, or where
+ * nothing burned, the answer says so in place of the cards and the charts.
+ */
+function FireBody({ territory, type, response, script }: {
+  territory: TerritoryPayload
+  type:      TerritoryType
+  response:  ThemeResponse | undefined
+  script:    StoryScript
+}) {
+  const input = { territory, type, response, script }
+  const cards = fireCards(input)
+  if (!cards) {
+    const { sentence } = stepAnswer('fogo', input)
+    return <div className="territorios-resposta">{sentence && <p className="territorios-resposta-frase">{sentence}</p>}</div>
+  }
+
+  return (
+    <>
+      <div className="territorios-kpi-linha">
+        {cards.map((card) => (
+          <KpiCard
+            key={card.key}
+            size="large"
+            label={card.label}
+            value={card.value}
+            unit={card.unit}
+            caption={card.caption}
+            color={FIRE_FIGURE_COLORS[card.key]}
+          />
+        ))}
+      </div>
+      {response && <StepChart theme="fogo" response={response} territory={territory} type={type} />}
+    </>
+  )
+}
+
 export interface StepContentProps {
   step:      StepId
   territory: TerritoryPayload
@@ -223,6 +262,8 @@ export default function StepContent({
     body = <RainBody territory={territory} type={type} response={response} script={script} />
   } else if (step === 'uso') {
     body = <LandUseBody territory={territory} type={type} response={response} script={script} mapYears={mapYears} />
+  } else if (step === 'fogo') {
+    body = <FireBody territory={territory} type={type} response={response} script={script} />
   } else {
     const answer = stepAnswer(step, { territory, type, response, script })
     body = (

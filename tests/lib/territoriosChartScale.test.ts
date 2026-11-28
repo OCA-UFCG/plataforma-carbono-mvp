@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isPlainKey, moveSelection, niceTicks, pickedYear } from '@/lib/territorios/chartScale'
+import { isPlainKey, moveSelection, niceTicks, pickedYear, tickDecimals } from '@/lib/territorios/chartScale'
 
 describe('niceTicks', () => {
   it('takes the smallest step of 1, 2, 2,5, 3 or 5 × 10ⁿ that covers the maximum in at most six ticks from 0', () => {
@@ -56,6 +56,16 @@ describe('moveSelection', () => {
     expect(moveSelection('ArrowUp', 12, 41)).toBeNull()
     expect(moveSelection('Tab', 12, 41)).toBeNull()
     expect(moveSelection('Enter', 12, 41)).toBeNull()
+  })
+})
+
+describe('tickDecimals', () => {
+  it('gives the ticks the decimals their step needs, the same for all of them', () => {
+    expect(tickDecimals([0, 0.3, 0.6, 0.9, 1.2, 1.5])).toBe(1) // Paraíba's fire axis: "0,0%" to "1,5%"
+    expect(tickDecimals([0, 0.2, 0.4, 0.6])).toBe(1) // Campina Grande's
+    expect(tickDecimals([0, 0.25, 0.5, 0.75, 1, 1.25])).toBe(2)
+    expect(tickDecimals([0, 250, 500, 750])).toBe(0)
+    expect(tickDecimals([0, 0.0005, 0.001])).toBe(3)
   })
 })
 

@@ -17,7 +17,9 @@ import { copyDefaults, defineCopy, line, paragraph, type Copy, type CopyType } f
 // ones (all but "Sem dado do ano" and "Sem dado"), whose figures its cards
 // now give (Figma 19591:12116), and the Uso da terra tab's "Número ·
 // Unidade" and every "Resposta · …" field but "Sem dado", for the same reason
-// (Figma 19591:12316). They stay declared because
+// (Figma 19591:12316), and the Fogo tab's "Resposta · Comparação", whose
+// figure the Caatinga's card now gives (Figma 19591:12454); its "Número ·
+// Unidade" stays read, under the territory's card. They stay declared because
 // `npm run contentful:provision -- --apply` puts the whole content type, and
 // Contentful refuses to drop a field that was not omitted first (see
 // GLOSSARIO_PAGINA in lib/content/paginas.ts).
@@ -247,10 +249,11 @@ export const TERRITORIOS_USO = defineCopy({
 export const TERRITORIOS_FOGO = defineCopy({
   id: 'territoriosFogo',
   name: 'Territórios · Fogo',
-  description: tabDescription('Fogo'),
+  description: tabDescription('Fogo', '"Resposta · Comparação", "Resumo · Título do cartão" e "Sobre os dados · …"'),
   fields: {
     pergunta: line('Pergunta', 'Como o fogo afetou {territorio} ao longo do tempo?', TERRITORIO),
     unidade: line('Número · Unidade', 'da área queimou ao menos uma vez entre {anoInicial} e {anoFinal}', ANOS),
+    // LEGACY, see the note at the top.
     respostaComparacao: line(
       'Resposta · Comparação',
       'Para esse mesmo período, {percentualCaatinga} da Caatinga queimou ao menos uma vez.',
