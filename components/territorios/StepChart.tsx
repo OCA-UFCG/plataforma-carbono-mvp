@@ -36,13 +36,14 @@ import {
   fluxMetrics,
   formatNumber,
   formatPercent,
+  hasBurned,
   landUseChart,
   rainChart,
   rainComparison,
   rainCounts,
   rainPeriod,
   rainiestYear,
-  readingOf,
+  printedReading,
   stockChart,
 } from '@/lib/territorios/storyValues'
 import { measuredInsideBiome, territoryNames, type TerritoryNames } from '@/lib/territorios/territoryNames'
@@ -387,7 +388,7 @@ function FireYears({ chart, peakYear, territoryKey, names, level }: {
       <YearSummary
         year={selected}
         value={point ? formatShare(point.sharePct) : t.noValue}
-        text={point ? t.summary(readingOf(point.sharePct, mean)) : ''}
+        text={point ? t.summary(printedReading(point.sharePct, mean, formatShare)) : ''}
         note={selected === peakYear ? t.peak : undefined}
       />
       <YearBarChart
@@ -518,12 +519,12 @@ export default function StepChart({
     }
 
     // Figma 19591:12454 and 19591:13358: the years, then the recurrence,
-    // under the tab's cards (StepContent). Where nothing burned, the answer
-    // says so alone.
+    // under the tab's cards (StepContent). Where nothing burned (hasBurned),
+    // the answer says so in place of both.
     case 'fogo': {
       const data = dataOf(response, 'fogo')
       const chart = data && fireChart(data, territory)
-      if (!chart || chart.peakYear === null) return null
+      if (!chart || !hasBurned(chart)) return null
       const names = territoryNames(territory, type)
       return (
         <>

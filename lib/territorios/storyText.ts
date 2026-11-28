@@ -27,6 +27,7 @@ import {
   forestSharePct,
   formatNumber,
   formatPercent,
+  hasBurned,
   landUseChart,
   rainChart,
   rainComparison,
@@ -170,13 +171,27 @@ function landUseAnswer({ response, territory, script }: StepInput): Answer {
   return { headline: null, sentence: chart ? '' : script.answers.uso.noData }
 }
 
-/** A card of the Uso da terra tab: an uppercase label, its share and a caption. */
-export interface LandUseCard {
+/**
+ * A card of a tab's pair, the territory's beside the Caatinga's: an
+ * uppercase label, its figure and unit, and a caption.
+ */
+export interface PairCard {
   key:     'here' | 'biome'
   label:   string
   value:   string
-  unit:    '%'
+  unit:    string
   caption: string
+}
+
+/**
+ * The territory's card, and the Caatinga's beside it where the biome has the
+ * figure; never on the biome itself, which would compare the Caatinga with
+ * itself.
+ */
+function cardPair(type: TerritoryType, here: Omit<PairCard, 'key'>, biome: Omit<PairCard, 'key'> | null): PairCard[] {
+  const cards: PairCard[] = [{ key: 'here', ...here }]
+  if (biome && !isBioma(type)) cards.push({ key: 'biome', ...biome })
+  return cards
 }
 
 /**
@@ -186,7 +201,7 @@ export interface LandUseCard {
  * without the yearly series, which only the chart needs. Null without both
  * years, while the theme loads and after it failed.
  */
-export function landUseCards({ response, territory, type }: StepInput): LandUseCard[] | null {
+export function landUseCards({ response, territory, type }: StepInput): PairCard[] | null {
   const data = availableData(response, 'uso')
   const chart = data && landUseChart(data, territory)
   if (!chart) return null
@@ -194,60 +209,44 @@ export function landUseCards({ response, territory, type }: StepInput): LandUseC
   const t = CHART_SCRIPT.uso
   const year = LAND_USE_LAST_YEAR
   const names = territoryNames(territory, type)
-  const cards: LandUseCard[] = [{
-    key: 'here', label: t.cardLabel(names.name, year), value: shareFigure(chart.here.to), unit: '%', caption: t.cardCaption(names.of),
-  }]
-  if (chart.reference && !isBioma(type)) {
-    cards.push({
-      key: 'biome', label: t.cardLabel(CHART_SCRIPT.biome, year), value: shareFigure(chart.reference.to), unit: '%', caption: t.biomeCaption,
-    })
-  }
-  return cards
+  return cardPair(
+    type,
+    { label: t.cardLabel(names.name, year), value: shareFigure(chart.here.to), unit: '%', caption: t.cardCaption(names.of) },
+    chart.reference && { label: t.cardLabel(CHART_SCRIPT.biome, year), value: shareFigure(chart.reference.to), unit: '%', caption: t.biomeCaption },
+  )
 }
 
 /**
  * The Fogo tab answers with its cards (fireCards); the sentence only says
- * when MapBiomas Fogo has nothing here, or that nothing burned, which then
- * stands alone: the cards, the chart and the table would only restate it.
+ * when MapBiomas Fogo has nothing here, or that nothing burned (hasBurned),
+ * under the cards and in place of the chart and the table.
  */
 function fireAnswer({ response, territory, script }: StepInput): Answer {
   const s = script.answers.fogo
   const data = availableData(response, 'fogo')
   const chart = data && fireChart(data, territory)
   if (!chart) return { headline: null, sentence: s.noData }
-  return { headline: null, sentence: chart.peakYear === null ? s.none : '' }
-}
-
-/** A card of the Fogo tab: an uppercase label, its share and a caption. */
-export interface FireCard {
-  key:     'here' | 'biome'
-  label:   string
-  value:   string
-  unit:    '%'
-  caption: string
+  return { headline: null, sentence: hasBurned(chart) ? '' : s.none }
 }
 
 /**
  * The cards of the Fogo tab (Figma 19591:12454, 19591:13358): the share of
- * the territory that burned at least once from 1985 to 2023, and the
- * Caatinga's beside it, not on the biome itself nor without the biome's
- * share. Null without data, where nothing burned, while the theme loads and
+ * the territory that burned at least once from 1985 to 2023, 0% where
+ * nothing did, and the Caatinga's beside it, not on the biome itself nor
+ * without the biome's share. Null without data, while the theme loads and
  * after it failed.
  */
-export function fireCards({ response, territory, type, script }: StepInput): FireCard[] | null {
+export function fireCards({ response, territory, type, script }: StepInput): PairCard[] | null {
   const data = availableData(response, 'fogo')
   const chart = data && fireChart(data, territory)
-  if (!chart || chart.peakYear === null) return null
+  if (!chart) return null
 
   const { here, reference } = chart.burnedShare
-  const caption = script.answers.fogo.unit
-  const cards: FireCard[] = [{
-    key: 'here', label: territoryNames(territory, type).name, value: shareFigure(here), unit: '%', caption,
-  }]
-  if (reference !== null && !isBioma(type)) {
-    cards.push({ key: 'biome', label: CHART_SCRIPT.biome, value: shareFigure(reference), unit: '%', caption: CHART_SCRIPT.fogo.biomeCaption })
-  }
-  return cards
+  return cardPair(
+    type,
+    { label: territoryNames(territory, type).name, value: shareFigure(here), unit: '%', caption: script.answers.fogo.unit },
+    reference === null ? null : { label: CHART_SCRIPT.biome, value: shareFigure(reference), unit: '%', caption: CHART_SCRIPT.fogo.biomeCaption },
+  )
 }
 
 /**

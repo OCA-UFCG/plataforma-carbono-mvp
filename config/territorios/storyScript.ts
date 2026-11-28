@@ -294,8 +294,8 @@ export const CHART_SCRIPT = {
     bar:          (year: number, share: string) => `${year}: ${share}`,
     /**
      * After the selected year's share: "da área queimou, acima da média anual
-     * da Caatinga"; "igual à" within READING_NEAR_PCT of the mean, as
-     * readingOf() reads it, and nothing to compare with without the mean.
+     * da Caatinga"; "igual à" only where the year and the mean print the same
+     * (printedReading), and nothing to compare with without the mean.
      */
     summary:      (reading: Reading | null) => (reading === null
       ? 'da área queimou'

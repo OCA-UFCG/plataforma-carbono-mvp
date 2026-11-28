@@ -950,17 +950,30 @@ describe('ThemeStep', () => {
     expect(markup).not.toMatch(/NaN|undefined|Infinity/)
   })
 
-  it('says nothing burned in place of the cards, with no chart and no table', () => {
+  it('keeps the cards where nothing burned, saying so in place of the chart and the table', () => {
     const none: FireData = {
       ...CG_FIRE, burnedOnceHa: 0, recurrenceHa: { once: 0, twoToFour: 0, fivePlus: 0 }, annual: CG_FIRE.annual.map((a) => ({ ...a, burnedHa: 0 })),
     }
     const markup = html(ThemeStep, { ...STEP, territory: CAMPINA_GRANDE_FIRE_PAYLOAD, step: 'fogo', load: { kind: 'ready', response: fire(none) } })
-    expect(markup).toContain('Nenhuma área queimada registrada de 1985 a 2023.')
-    expect(markup).not.toContain('territorios-kpi')
+    expectInOrder(markup, [
+      'Campina Grande', '0', '%', 'da área queimou ao menos uma vez entre 1985 e 2023',
+      'Caatinga', '12', '%', 'da área queimou ao menos uma vez no mesmo período',
+      'Nenhuma área queimada registrada de 1985 a 2023.',
+      'Por que o fogo importa?',
+    ])
+    expect(markup).toContain('style="color:#c2561f" role="img" aria-label="0 por cento"')
     expect(markup).not.toContain('role="group"')
     expect(markup).not.toContain('<table')
     expect(markup).not.toContain('Quantas vezes o fogo atingiu')
     expect(markup).toContain('Fonte dos dados: MapBiomas Fogo, coleção 3')
+  })
+
+  // Within 10% of the mean but printed apart, 0,5% beside 0,6%, the year is below it, not "igual à".
+  it('says "igual à" only where the year and the mean print the same', () => {
+    const lower: FireData = { ...CG_FIRE, annual: CG_FIRE.annual.map((a) => (a.year === 1999 ? { ...a, burnedHa: 300 } : a)) }
+    const markup = html(ThemeStep, { ...STEP, territory: CAMPINA_GRANDE_FIRE_PAYLOAD, step: 'fogo', load: { kind: 'ready', response: fire(lower) } })
+    expectInOrder(markup, ['2008', '0,5%', 'da área queimou, abaixo da média anual da Caatinga', 'Ano com mais fogo', 'Média anual da Caatinga:', '0,6%'])
+    expect(markup).not.toContain('igual à')
   })
 
   it('says "sem dado" where MapBiomas Fogo has no pixel, with no card and no chart', () => {

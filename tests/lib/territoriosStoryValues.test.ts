@@ -13,6 +13,7 @@ import {
   fluxMetrics,
   formatArea,
   formatPercent,
+  hasBurned,
   landUseChart,
   landUseGroupShares,
   rainChart,
@@ -23,6 +24,7 @@ import {
   rainRank,
   rainTerciles,
   rainiestYear,
+  printedReading,
   readingOf,
   stockChart,
   tonnesParts,
@@ -186,6 +188,9 @@ describe('fire', () => {
     expect(firePeakYear(none)).toBeNull()
     const chart = fireChart(none, withBiome)!
     expect(chart.peakYear).toBeNull()
+    // The one rule the Fogo tab's answer and charts read: its cards stay, its chart and table go.
+    expect(hasBurned(chart)).toBe(false)
+    expect(hasBurned(fireChart(CG_FIRE, withBiome)!)).toBe(true)
     expect(chart.years).toHaveLength(39)
     expect(chart.years.every((y) => y.sharePct === 0)).toBe(true)
   })
@@ -329,6 +334,17 @@ describe('comparison with the Caatinga', () => {
     expect(readingOf(90.1, 100)).toBe('perto')
     expect(readingOf(46, 55.1)).toBe('abaixo')
     expect(readingOf(5, null)).toBeNull()
+  })
+
+  // The fire summary says "igual à" beside two equal figures only: Paraíba's
+  // 2005 (0,52%) is within 10% of the Caatinga's 0,56% but prints "0,5%"
+  // beside "0,6%".
+  it('reads "perto" only where the two values print the same', () => {
+    expect(printedReading(0.5586, 0.55898, formatPercent)).toBe('perto') // Campina Grande 1999: 0,6% and 0,6%
+    expect(printedReading(0.5167, 0.55898, formatPercent)).toBe('abaixo') // Paraíba 2005: 0,5% and 0,6%
+    expect(printedReading(1.312, 0.55898, formatPercent)).toBe('acima')
+    expect(printedReading(0.5167, null, formatPercent)).toBeNull()
+    expect(printedReading(Number.NaN, 0.5, formatPercent)).toBeNull()
   })
 
   it('divides the stock by the area with stock, as the biome reference does', () => {

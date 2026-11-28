@@ -291,7 +291,7 @@ describe('stepAnswer', () => {
       .toMatchObject({ headline: null, sentence: 'Sem dado de carbono para esta área.' })
   })
 
-  it('says nothing burned in place of the cards, without a figure or a comparison', () => {
+  it('says nothing burned, under the cards, without a figure or a comparison', () => {
     expect(step('fogo', PA, assentamento, NOTHING_BURNED)).toMatchObject({
       headline: null,
       sentence: 'Nenhuma área queimada registrada de 1985 a 2023.',
@@ -457,8 +457,11 @@ describe('fireCards', () => {
     expect(cards(CG, municipio, scarce)![0].value).toBe('< 0,1')
   })
 
-  it('has no cards where nothing burned, without data, nor while the theme loads', () => {
-    expect(cards(PA, assentamento, NOTHING_BURNED)).toBeNull()
+  it('keeps both cards where nothing burned, the territory at 0%', () => {
+    expect(cards(PA, assentamento, NOTHING_BURNED)!.map((c) => [c.key, c.value])).toEqual([['here', '0'], ['biome', '12']])
+  })
+
+  it('has no cards without data, nor while the theme loads', () => {
     expect(cards(CG, municipio, answer(null, { theme: 'fogo' }))).toBeNull()
     expect(cards(CG, municipio)).toBeNull()
   })

@@ -126,7 +126,10 @@ function allPairs(set: Record<string, string>): [string, string, string, string]
 const FIRE_RAMP = [FIRE_COLORS.once, FIRE_COLORS.twoToFour, FIRE_COLORS.fivePlus]
 const FIRE_NAMES = ['1 vez', '2 a 4 vezes', '5 vezes ou mais']
 
-// Fills below 3:1 on the surface, drawn with MARK_OUTLINE_COLOR around them.
+// Fills below 3:1 on the surface, never set on it without an edge in
+// MARK_OUTLINE_COLOR: a swatch, a yearly bar or a share bar's part takes an
+// inset outline (outlineOf), the recurrence bar's levels sit inside the bar's
+// 1 px outline, the table's and the map legend's swatches are bordered.
 // Listed by hand so that a new color falling below 3:1 fails here.
 const OUTLINED = new Set<string>([
   FIRE_COLORS.never,

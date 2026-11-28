@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import ClassTag from '@/components/territorios/kpi/ClassTag'
 import CountCard from '@/components/territorios/kpi/CountCard'
 import KpiCard from '@/components/territorios/kpi/KpiCard'
+import KpiPair from '@/components/territorios/kpi/KpiPair'
 import ShareBar from '@/components/territorios/kpi/ShareBar'
 import StatTile from '@/components/territorios/kpi/StatTile'
 import { spokenValue } from '@/lib/territorios/spoken'
@@ -75,6 +76,25 @@ describe('KpiCard', () => {
   it('puts a tag at the top right, beside the label', () => {
     const markup = html(KpiCard, { ...PARAIBA, tag: createElement(ClassTag, { kind: 'seco', label: 'Ano seco' }) })
     expect(markup).toMatch(/<div class="territorios-kpi-topo"><p class="territorios-kpi-rotulo">Dentro da Caatinga<\/p><span class="territorios-tag territorios-tag--seco" style="[^"]+">Ano seco<\/span><\/div>/)
+  })
+})
+
+describe('KpiPair', () => {
+  const card = (key: string, label: string, value: string, color: string) => ({ key, label, value, unit: '%', caption: `legenda ${label}`, color })
+
+  // The territory beside the Caatinga, as the Uso da terra and Fogo frames draw them (19591:12316, 19591:12454).
+  it('sets the territory\'s large card beside the Caatinga\'s in one row, each in its color', () => {
+    const markup = html(KpiPair, { cards: [card('here', 'Paraíba', '9,5', '#c2561f'), card('biome', 'Caatinga', '12', '#587c22')] })
+    expect(markup).toMatch(/^<div class="territorios-kpi-linha"><div class="territorios-kpi territorios-kpi--large">/)
+    expect(markup.match(/class="territorios-kpi territorios-kpi--large"/g)).toHaveLength(2)
+    expect(text(markup)).toBe('Paraíba 9,5 % legenda Paraíba Caatinga 12 % legenda Caatinga')
+    expect(markup).toContain('style="color:#c2561f" role="img" aria-label="9,5 por cento"')
+    expect(markup).toContain('style="color:#587c22" role="img" aria-label="12 por cento"')
+  })
+
+  it('lets one card alone take the row', () => {
+    const markup = html(KpiPair, { cards: [card('here', 'Caatinga', '12', '#c2561f')] })
+    expect(markup.match(/class="territorios-kpi territorios-kpi--large"/g)).toHaveLength(1)
   })
 })
 
