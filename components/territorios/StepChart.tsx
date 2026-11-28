@@ -2,16 +2,17 @@
 // storyValues.ts with the labels of CHART_SCRIPT. On the biome itself there is
 // nothing to compare with, so the single row is the Caatinga.
 
-import { useId, useState, type ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import ComparisonBar from './charts/ComparisonBar'
 import LevelsBar, { type Level } from './charts/LevelsBar'
 import PairBars from './charts/PairBars'
 import RainClassBar from './charts/RainClassBar'
 import YearBarChart, { type YearBar } from './charts/YearBarChart'
 import YearBars from './charts/YearBars'
-import YearLineChart, { LineKey, type YearLine } from './charts/YearLineChart'
+import YearLineChart, { LineKey, valueIn, type YearLine } from './charts/YearLineChart'
 import YearSummary, { SummaryEntry } from './charts/YearSummary'
 import { formatShare, outlineOf } from './charts/ChartFigure'
+import { usePickedYear } from './charts/usePickedYear'
 import ClassTag from './kpi/ClassTag'
 import {
   CLASS_TAG_COLORS,
@@ -207,11 +208,10 @@ function RainYears({ data, counts, territoryKey, names, inBiome, level }: {
 }) {
   const t = CHART_SCRIPT.chuva
   const headingId = useId()
-  const [picked, setPicked] = useState<{ key: string; year: number } | null>(null)
   const { first, last } = rainPeriod(data)
   const years = data.years.filter((y) => y.year >= first && y.year <= last)
   const fallback = rainiestYear(data)
-  const selected = picked && picked.key === territoryKey && years.some((y) => y.year === picked.year) ? picked.year : fallback
+  const { selected, pick, reset } = usePickedYear(territoryKey, years.map((y) => y.year), fallback)
   const point = years.find((y) => y.year === selected)
 
   const bars: YearBar[] = years.map((y) => ({
@@ -243,8 +243,8 @@ function RainYears({ data, counts, territoryKey, names, inBiome, level }: {
       <YearBarChart
         bars={bars}
         selected={selected}
-        onSelect={(year) => setPicked({ key: territoryKey, year })}
-        onLeave={() => setPicked(null)}
+        onSelect={pick}
+        onLeave={reset}
         ticks={niceTicks(maxMm)}
         formatTick={formatNumber}
         mean={data.meanMm}
@@ -278,12 +278,6 @@ interface LandUseRegion {
 
 const toPoints = (series: NativeShareYear[]) => series.map((p) => ({ year: p.year, value: p.sharePct }))
 
-/** A line's value in a year; null where it has none. */
-function valueIn(line: YearLine, year: number): number | null {
-  const value = line.points.find((p) => p.year === year)?.value
-  return value === undefined || value === null || !Number.isFinite(value) ? null : value
-}
-
 /**
  * The native vegetation year by year (Figma 19591:12316, 19591:13217): the
  * selected year's summary over the chart and the legend of the two changes
@@ -307,7 +301,6 @@ function LandUseYears({ chart, here, territoryKey, names, alone, level, mapYears
 }) {
   const t = CHART_SCRIPT.uso
   const headingId = useId()
-  const [picked, setPicked] = useState<{ key: string; year: number } | null>(null)
 
   const regions: LandUseRegion[] = [
     { line: { label: names.name, color: LAND_USE_LINE_COLORS.here, points: toPoints(here) }, change: chart.here },
@@ -323,7 +316,7 @@ function LandUseYears({ chart, here, territoryKey, names, alone, level, mapYears
   const right = mapYears[1]
   const fallback = years.includes(right) ? right
     : years.includes(LAND_USE_LAST_YEAR) ? LAND_USE_LAST_YEAR : years[years.length - 1]
-  const selected = picked && picked.key === territoryKey && years.includes(picked.year) ? picked.year : fallback
+  const { selected, pick, reset } = usePickedYear(territoryKey, years, fallback)
   const printed = (value: number | null) => (value === null ? t.noValue : formatShare(value))
   const spoken = (value: number | null) => (value === null ? t.noValue : formatPercent(value))
 
@@ -339,8 +332,8 @@ function LandUseYears({ chart, here, territoryKey, names, alone, level, mapYears
       <YearLineChart
         lines={lines}
         selected={selected}
-        onSelect={(year) => setPicked({ key: territoryKey, year })}
-        onLeave={() => setPicked(null)}
+        onSelect={pick}
+        onLeave={reset}
         instruction={t.instruction}
         labelledBy={headingId}
         yearLabel={(year) => t.year(year, lines.map((line) => t.value(line.label, spoken(valueIn(line, year)))))}

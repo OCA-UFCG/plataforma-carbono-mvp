@@ -57,6 +57,12 @@ export interface YearLineChartProps {
   marks?:      readonly number[]
 }
 
+/** A line's value in a year; null where it has none, or none that is a number. */
+export function valueIn(line: YearLine, year: number): number | null {
+  const value = line.points.find((p) => p.year === year)?.value
+  return value === undefined || value === null || !Number.isFinite(value) ? null : value
+}
+
 /** The fixed share axis: every quarter. */
 const TICKS = [0, 25, 50, 75, 100]
 
@@ -143,10 +149,10 @@ export default function YearLineChart({
           // Under the selected year's rule and dots; the summary's "No mapa" says it in words.
           <div className="tg-ylines-marks" aria-hidden="true">
             {marked.map((year) => {
-              const value = firstLine?.points.find((p) => p.year === year)?.value
+              const value = firstLine ? valueIn(firstLine, year) : null
               return (
                 <span key={year} className="tg-ylines-mark" style={{ left: `${xPct(year)}%` }}>
-                  {value !== null && value !== undefined && Number.isFinite(value) && (
+                  {value !== null && (
                     <span className="tg-ylines-mark-dot" style={{ bottom: `${round2(onAxis(value))}%`, borderColor: firstLine.color }} />
                   )}
                 </span>
@@ -188,8 +194,8 @@ export default function YearLineChart({
               >
                 {isSelected && <span className="tg-yline-rule" />}
                 {isSelected && lines.map((line) => {
-                  const value = line.points.find((p) => p.year === year)?.value
-                  if (value === null || value === undefined || !Number.isFinite(value)) return null
+                  const value = valueIn(line, year)
+                  if (value === null) return null
                   return (
                     <span
                       key={line.label}

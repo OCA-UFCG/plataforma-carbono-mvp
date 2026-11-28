@@ -6,9 +6,10 @@ import LevelsBar, { type Level, type LevelsBarProps } from '@/components/territo
 import RainClassBar, { rainClassPct } from '@/components/territorios/charts/RainClassBar'
 import StepFigure from '@/components/territorios/charts/StepFigure'
 import YearBars, { type YearBarsProps } from '@/components/territorios/charts/YearBars'
-import YearLineChart, { LineKey, linePath, type YearLineChartProps } from '@/components/territorios/charts/YearLineChart'
+import YearLineChart, { LineKey, linePath, valueIn, type YearLineChartProps } from '@/components/territorios/charts/YearLineChart'
 import YearBarChart, { type YearBar, type YearBarChartProps } from '@/components/territorios/charts/YearBarChart'
 import YearSummary, { SummaryEntry } from '@/components/territorios/charts/YearSummary'
+import { useYearSelection, type YearSelectionOptions } from '@/components/territorios/charts/useYearSelection'
 import ClassTag from '@/components/territorios/kpi/ClassTag'
 import { inkOn } from '@/components/territorios/charts/ChartFigure'
 import { FIRE_COLORS, LAND_USE_LINE_COLORS, RAIN_COLORS, STEP_COLORS } from '@/config/territorios/palette'
@@ -344,6 +345,16 @@ describe('YearLineChart', () => {
     expect(html(LineKey, { color: '#526f78', dashed: true }))
       .toBe('<span class="tg-line-key tg-line-key--thin" style="background:#526f78" aria-hidden="true"></span>')
   })
+
+  it('reads a line\'s value in a year, and null for a year without one or off the line', () => {
+    const line = { label: 'Campina Grande', color: LAND_USE_LINE_COLORS.here, points: [
+      { year: 2000, value: 40 }, { year: 2001, value: null }, { year: 2002, value: Number.NaN },
+    ] }
+    expect(valueIn(line, 2000)).toBe(40)
+    expect(valueIn(line, 2001)).toBeNull()
+    expect(valueIn(line, 2002)).toBeNull()
+    expect(valueIn(line, 1999)).toBeNull()
+  })
 })
 
 describe('YearBarChart', () => {
@@ -436,6 +447,21 @@ describe('YearBarChart', () => {
     expect(markup.match(/tabindex="0"/g)).toHaveLength(1)
     expect(markup).toMatch(/aria-label="1985: [^"]*" tabindex="0"/)
     expect(markup).not.toContain('tg-ybar--selected')
+  })
+
+  // A click selects the year without moving the focus to it, so a mouse user
+  // never ends in the keyboard's state, where leaving keeps the year: the
+  // pointer leaving always gives back the default (handoff 19591:17345).
+  it('keeps the focus where it was when the mouse presses a year', () => {
+    let handlers: ReturnType<typeof useYearSelection>['groupHandlers'] | null = null
+    function Probe(options: YearSelectionOptions) {
+      handlers = useYearSelection(options).groupHandlers
+      return null
+    }
+    html(Probe, { years: [1985, 1986], selected: 1985, onSelect: () => {}, onLeave: () => {} })
+    let prevented = false
+    handlers!.onMouseDown({ preventDefault: () => { prevented = true } } as never)
+    expect(prevented).toBe(true)
   })
 })
 

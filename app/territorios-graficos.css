@@ -674,6 +674,69 @@
   height: 2px;
 }
 
+/* A forced-colors (high-contrast) theme paints every background in its own
+   Canvas, which would wipe the bars, the dots, the keys and the swatches
+   out, and drops the gradients the dashed lines are drawn with. The marks
+   whose color is the data keep it; the selection, its pointer and rule take
+   the theme's Highlight, and the mean, the map's years and the mean's key
+   its CanvasText, so every mark stays in sight. The faint grid falls away,
+   as the theme draws it; the axis keeps its labels. */
+@media (forced-colors: active) {
+  .tg-ybar-fill,
+  .tg-ylines-svg,
+  .tg-yline-dot,
+  .tg-ylines-mark-dot,
+  .tg-line-key,
+  .tg-swatch {
+    forced-color-adjust: none;
+  }
+
+  .tg-ybar--selected .tg-ybar-fill,
+  .tg-ybar:focus-visible .tg-ybar-fill,
+  .tg-ybar--empty.tg-ybar--selected::before,
+  .tg-ybar--empty:focus-visible::before,
+  .tg-yline:focus-visible {
+    outline-color: Highlight;
+  }
+
+  .tg-ybar-pointer {
+    forced-color-adjust: none;
+    border-top-color: Highlight;
+  }
+
+  .tg-yline-rule {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+
+  /* The dot's ring parts it from the line, in the page's color as drawn. */
+  .tg-yline-dot {
+    border-color: Canvas;
+  }
+
+  .tg-ylines-mark-dot {
+    background: Canvas;
+  }
+
+  .tg-ybars-mean,
+  .tg-ylines-mark,
+  .tg-ybars-legend-mean {
+    forced-color-adjust: none;
+  }
+
+  .tg-ybars-mean {
+    background: repeating-linear-gradient(to right, CanvasText 0 5px, transparent 5px 9px);
+  }
+
+  .tg-ylines-mark {
+    background: repeating-linear-gradient(to bottom, CanvasText 0 3px, transparent 3px 6px);
+  }
+
+  .tg-ybars-legend-mean {
+    background: CanvasText;
+  }
+}
+
 /* YearBars */
 
 /* The plot with its percent axis on the left, the years under it and the
