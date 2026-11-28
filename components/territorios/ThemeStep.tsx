@@ -25,6 +25,8 @@ export interface ThemeStepProps {
   /** The session is gone: a retry would only fail again, and the banner says what to do. */
   expired:   boolean
   onRetry:   () => void
+  /** The years the map's comparator draws on the land use tab, marked on its chart. */
+  mapYears?: readonly number[]
 }
 
 /**
@@ -35,7 +37,7 @@ export interface ThemeStepProps {
  * (TerritoriosApp).
  */
 export default function ThemeStep({
-  step, territory, type, load, expired, onRetry,
+  step, territory, type, load, expired, onRetry, mapYears,
 }: ThemeStepProps) {
   const sectionRef = useRef<HTMLElement | null>(null)
   const script = useStoryScript()
@@ -63,7 +65,7 @@ export default function ThemeStep({
         </h3>
         <p className="territorios-etapa-pergunta">{script.question(step, territoryNames(territory, type))}</p>
       </div>
-      <StepContent step={step} territory={territory} type={type} load={load} expired={expired} onRetry={onRetry} />
+      <StepContent step={step} territory={territory} type={type} load={load} expired={expired} onRetry={onRetry} mapYears={mapYears} />
     </section>
   )
 }

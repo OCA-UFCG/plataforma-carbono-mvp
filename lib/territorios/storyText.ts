@@ -12,7 +12,7 @@
 // their cards, from rainCards() and landUseCards(); their answers only say
 // what is missing.
 
-import { LAND_USE_YEARS, RAIN_LAST_YEAR, clippedToBiome, type TerritoryType } from '@/config/territorios/story'
+import { LAND_USE_LAST_YEAR, RAIN_LAST_YEAR, clippedToBiome, type TerritoryType } from '@/config/territorios/story'
 import { CHART_SCRIPT, FEMININE_TYPES, TERRITORY_SCRIPT, type StoryScript } from '@/config/territorios/storyScript'
 import {
   measuredInsideBiome,
@@ -193,7 +193,7 @@ export function landUseCards({ response, territory, type }: StepInput): LandUseC
   if (!chart) return null
 
   const t = CHART_SCRIPT.uso
-  const year = Number(LAND_USE_YEARS[1])
+  const year = LAND_USE_LAST_YEAR
   const names = territoryNames(territory, type)
   const cards: LandUseCard[] = [{
     key: 'here', label: t.cardLabel(names.name, year), value: shareFigure(chart.here.to), unit: '%', caption: t.cardCaption(names.of),

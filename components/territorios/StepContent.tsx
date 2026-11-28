@@ -138,11 +138,12 @@ function RainBody({ territory, type, response, script }: {
  * the year-by-year chart (StepChart), 16 under them. Without both years the
  * answer says so in place of the cards.
  */
-function LandUseBody({ territory, type, response, script }: {
+function LandUseBody({ territory, type, response, script, mapYears }: {
   territory: TerritoryPayload
   type:      TerritoryType
   response:  ThemeResponse | undefined
   script:    StoryScript
+  mapYears?: readonly number[]
 }) {
   const input = { territory, type, response, script }
   const cards = landUseCards(input)
@@ -166,7 +167,7 @@ function LandUseBody({ territory, type, response, script }: {
           />
         ))}
       </div>
-      {response && <StepChart theme="uso" response={response} territory={territory} type={type} />}
+      {response && <StepChart theme="uso" response={response} territory={territory} type={type} mapYears={mapYears} />}
     </>
   )
 }
@@ -179,6 +180,8 @@ export interface StepContentProps {
   load:      ThemeLoad
   expired:   boolean
   onRetry:   () => void
+  /** The years the map draws on the land use tab, which its chart marks. */
+  mapYears?: readonly number[]
 }
 
 /**
@@ -187,7 +190,7 @@ export interface StepContentProps {
  * data. Its headings sit under the tab's title, at level 4.
  */
 export default function StepContent({
-  step, territory, type, load, expired, onRetry,
+  step, territory, type, load, expired, onRetry, mapYears,
 }: StepContentProps) {
   const script = useStoryScript()
   const color = STEP_COLORS[step]
@@ -219,7 +222,7 @@ export default function StepContent({
   } else if (step === 'chuva') {
     body = <RainBody territory={territory} type={type} response={response} script={script} />
   } else if (step === 'uso') {
-    body = <LandUseBody territory={territory} type={type} response={response} script={script} />
+    body = <LandUseBody territory={territory} type={type} response={response} script={script} mapYears={mapYears} />
   } else {
     const answer = stepAnswer(step, { territory, type, response, script })
     body = (

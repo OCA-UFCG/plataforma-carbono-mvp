@@ -7,7 +7,9 @@ import { CHOOSER } from '@/config/territorios/chooserScript'
 import {
   clippedToBiome,
   GLOSSARY_SLUGS,
-  LAND_USE_YEARS,
+  LAND_USE_FIRST_YEAR,
+  LAND_USE_LAST_YEAR,
+  LAND_USE_SERIES_YEARS,
   RAIN_FIRST_YEAR,
   RAIN_LAST_YEAR,
   STORY_THEMES,
@@ -38,8 +40,11 @@ describe('STORY_THEMES', () => {
   })
 
   it('asks the land use and rain layers only for years they have', () => {
+    // Every year the series reads and the comparator offers, 1985 to 2025.
     const landUseYears = yearsOf(storyTheme('uso').layerId)
-    for (const year of LAND_USE_YEARS) expect(landUseYears).toContain(year)
+    expect(LAND_USE_SERIES_YEARS).toEqual(Array.from({ length: 41 }, (_, i) => LAND_USE_FIRST_YEAR + i))
+    expect(LAND_USE_SERIES_YEARS.at(-1)).toBe(LAND_USE_LAST_YEAR)
+    for (const year of LAND_USE_SERIES_YEARS) expect(landUseYears).toContain(String(year))
 
     const rainYears = yearsOf(storyTheme('chuva').layerId)
     expect(rainYears).toContain(String(RAIN_FIRST_YEAR))

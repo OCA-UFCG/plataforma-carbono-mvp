@@ -61,6 +61,18 @@ export const UI = {
   mapFullscreen:     'Mapa em tela cheia',
   mapFullscreenExit: 'Sair da tela cheia',
   mapBack:           'Voltar',
+
+  /**
+   * The land use year comparator on the map (Figma 19591:17345, "Comparador
+   * de anos"): the divider's name and value, each pill's select and the share
+   * beside it ("57% vegetação nativa").
+   */
+  comparatorDivider: 'Divisor entre os anos',
+  comparatorValue:   (left: number, right: number, position: number) =>
+    `${left} à esquerda e ${right} à direita; divisor em ${position}%`,
+  comparatorLeft:    'Ano à esquerda',
+  comparatorRight:   'Ano à direita',
+  comparatorShare:   (share: string) => `${share} vegetação nativa`,
 } as const
 
 const TWO_FINGERS = 'Use dois dedos para mover o mapa'

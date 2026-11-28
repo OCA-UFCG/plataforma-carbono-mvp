@@ -123,6 +123,138 @@
   line-height: 20px;
 }
 
+/* The land use year comparator (Figma 19591:17345, "Comparador de anos"; no
+   frame draws it). The right year's map lies over the report's, clipped at the
+   divider (StoryMap.tsx), under the controls, the legend and "Voltar"; it takes
+   no pointer, so the map under it takes every gesture. Two classes deep, since
+   maplibre-gl.css loads after this file and sets `.maplibregl-map { position:
+   relative }`. */
+.territorios-mapa .territorios-mapa-comparado {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* The divider and the pills over both maps; only they take the pointer. */
+.territorios-mapa-comparador {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* The divider: a 32 px hit area around a 2 px line in the page's white,
+   ringed so it reads on any class, and the 36 px round handle at mid height.
+   Dragged with pointer capture, so it leaves the page alone while held. */
+.territorios-mapa-divisor {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 32px;
+  margin-left: -16px;
+  cursor: ew-resize;
+  touch-action: none;
+  pointer-events: auto;
+}
+
+.territorios-mapa-divisor::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 15px;
+  width: 2px;
+  background: var(--bg-fundo, #fefefb);
+  box-shadow: 0 0 0 1px rgb(0 29 39 / 35%);
+}
+
+.territorios-mapa-divisor:focus {
+  outline: none;
+}
+
+/* Border 1 px #526f78, at 3:1 or more on the white and on the light basemap. */
+.territorios-mapa-divisor-alca {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--am-400, #526f78);
+  border-radius: 50%;
+  background: var(--bg-fundo, #fefefb);
+  box-shadow: var(--shadow-sm, 0 1px 2px #0000000d);
+  color: var(--bg-texto-primario, #001d27);
+  transform: translate(-50%, -50%);
+}
+
+.territorios-mapa-divisor:focus-visible .territorios-mapa-divisor-alca {
+  outline: 2px solid var(--role-marca-ancora-foco, #587c22);
+  outline-offset: 2px;
+}
+
+/* A pill at each top corner, as high as the controls: the year's select and
+   its native vegetation, Rubik 13/18 as the legend. The right one stays left
+   of the controls' column; each takes at most half the panel, the share
+   wrapping under the year on a narrow one. */
+.territorios-mapa-ano {
+  position: absolute;
+  top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 6px;
+  box-sizing: border-box;
+  max-width: calc(50% - 40px);
+  min-height: 36px;
+  padding: 2px 12px 2px 10px;
+  border: 1px solid #bfcace;
+  border-radius: 18px;
+  background: var(--bg-fundo, #fefefb);
+  font-size: 13px;
+  line-height: 18px;
+  color: #002b39;
+  pointer-events: auto;
+}
+
+.territorios-mapa-ano--esquerda {
+  left: 12px;
+}
+
+.territorios-mapa-ano--direita {
+  right: 60px;
+}
+
+/* In fullscreen "Voltar" holds the top left corner: the left pill goes under it. */
+.territorios-mapa--tela-cheia .territorios-mapa-ano--esquerda {
+  top: 56px;
+}
+
+/* The year, Rubik Bold 14/20 in the ink, with the browser's own arrow; a
+   share that wraps starts under it. */
+.territorios-mapa-ano-select {
+  height: 30px;
+  padding: 0 2px 0 0;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 20px;
+  color: var(--bg-texto-primario, #001d27);
+  font-variant-numeric: lining-nums tabular-nums;
+  cursor: pointer;
+}
+
+.territorios-mapa-ano-select:focus-visible {
+  outline: 2px solid var(--role-marca-ancora-foco, #587c22);
+  outline-offset: 2px;
+}
+
 /* Legend (Figma "Legenda do mapa", 19591:12106 and its siblings): a card on
    the page's white, 12 from the bottom left, border 1 px #bfcace, radius 8,
    padding 10/12, its rows 6 apart, Rubik 13/18. A ramp spans the card, which
@@ -325,6 +457,31 @@
 
   .territorios-mapa-voltar,
   .territorios-mapa-legenda-botao {
+    min-height: 44px;
+  }
+
+  /* The handoff's touch sizes for the comparator: a 44 px handle and selects. */
+  .territorios-mapa-divisor-alca {
+    width: 44px;
+    height: 44px;
+  }
+
+  .territorios-mapa-ano {
+    min-height: 46px;
+    padding-block: 0;
+    border-radius: 23px;
+  }
+
+  /* Clear of the 44 px controls and of the 44 px "Voltar". */
+  .territorios-mapa-ano--direita {
+    right: 68px;
+  }
+
+  .territorios-mapa--tela-cheia .territorios-mapa-ano--esquerda {
+    top: 64px;
+  }
+
+  .territorios-mapa-ano-select {
     min-height: 44px;
   }
 

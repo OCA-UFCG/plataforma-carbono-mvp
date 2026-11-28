@@ -5,7 +5,8 @@ import {
   BIOMA_RECORTE_ID,
   FIRE_FIRST_YEAR,
   FIRE_LAST_YEAR,
-  LAND_USE_YEARS,
+  LAND_USE_FIRST_YEAR,
+  LAND_USE_LAST_YEAR,
   RAIN_FIRST_YEAR,
   RAIN_LAST_YEAR,
   STORY_THEMES,
@@ -53,7 +54,7 @@ describe('config/territorios/precomputed.json', () => {
     const rain = themes.chuva?.data
 
     expect(stock?.theme === 'estoque' && stock.report.areaHa > 0).toBe(true)
-    for (const year of LAND_USE_YEARS) {
+    for (const year of [`${LAND_USE_FIRST_YEAR}`, `${LAND_USE_LAST_YEAR}`] as const) {
       expect(landUse?.theme === 'uso' && Object.keys(landUse.areas[year]).length > 0, year).toBe(true)
     }
     // The mean spans RAIN_FIRST_YEAR to RAIN_LAST_YEAR, as a territory's does.

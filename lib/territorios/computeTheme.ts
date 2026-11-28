@@ -15,7 +15,9 @@ import {
   FIRE_LAST_YEAR,
   FLUX_COARSE_ABOVE_HA,
   FLUX_COARSE_SCALE_M,
-  LAND_USE_YEARS,
+  LAND_USE_FIRST_YEAR,
+  LAND_USE_LAST_YEAR,
+  LAND_USE_SERIES_YEARS,
   RAIN_FIRST_YEAR,
   RAIN_LAST_YEAR,
   RAIN_POINT_BELOW_HA,
@@ -127,8 +129,7 @@ async function flux(ee: any, geometry: Geometry, areaHa: number): Promise<ThemeC
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function nativeSeries(ee: any, geometry: Geometry, asset: GeeAssetConfig): Promise<NativeShareYear[]> {
-  const [first, last] = LAND_USE_YEARS.map(Number)
-  const years = Array.from({ length: last - first + 1 }, (_, i) => first + i)
+  const years = LAND_USE_SERIES_YEARS
   const codes = LAND_USE_GROUPS.filter((g) => g.native).flatMap((g) => g.codes)
   const area = ee.Image.pixelArea().divide(1e4)
   const bands = years.flatMap((year) => {
@@ -168,7 +169,7 @@ async function landUse(ee: any, geometry: Geometry, scaleM: number | undefined):
   // deadline, so a failure leaves the step without the chart instead of
   // without its answer.
   const [outcomes, series] = await Promise.all([
-    Promise.all(LAND_USE_YEARS.map((year) =>
+    Promise.all([LAND_USE_FIRST_YEAR, LAND_USE_LAST_YEAR].map((year) =>
       computeZonalStats(ee, { asset, geometry, temporalDate: `${year}-01-01`, colorType: 'categorical' }),
     )),
     nativeSeries(ee, geometry, asset).catch((err: unknown) => {
