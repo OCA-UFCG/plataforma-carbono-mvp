@@ -7,8 +7,40 @@ import { LAND_USE_FIRST_YEAR, LAND_USE_LAST_YEAR } from '@/config/territorios/st
 import { UI } from '@/config/territorios/storyScript'
 import type { NativeShareYear } from '@/types/territorios'
 
+/** The two years the map compares, left and right. */
+export interface ComparatorYears {
+  left:  number
+  right: number
+}
+
+/** The years the visitor picked, with the territory they were picked on. */
+export interface ComparatorPick extends ComparatorYears {
+  key: string
+}
+
+export type ComparatorSide = keyof ComparatorYears
+
 /** The two years the map compares until the visitor picks others: the first and the last. */
-export const COMPARATOR_YEARS = { left: LAND_USE_FIRST_YEAR, right: LAND_USE_LAST_YEAR } as const
+export const COMPARATOR_YEARS: Readonly<ComparatorYears> = { left: LAND_USE_FIRST_YEAR, right: LAND_USE_LAST_YEAR }
+
+/**
+ * The years the map compares on the territory `territoryKey`: the pick made
+ * on it, or 1985 | 2025 for a pick made on another one, so a year picked on
+ * one territory never shows on the next (TerritoriosApp drops such a pick).
+ */
+export function comparatorYearsFor(pick: ComparatorPick | null, territoryKey: string | null): ComparatorYears {
+  return pick && pick.key === territoryKey ? { left: pick.left, right: pick.right } : COMPARATOR_YEARS
+}
+
+/** The pick after one side's select changed on `territoryKey`; the other side as shown there. */
+export function pickComparatorYear(
+  prev: ComparatorPick | null,
+  territoryKey: string,
+  side: ComparatorSide,
+  year: number,
+): ComparatorPick {
+  return { ...comparatorYearsFor(prev, territoryKey), key: territoryKey, [side]: year }
+}
 
 /** Where the divider opens, comparing the first year with the last. */
 export const COMPARATOR_START = 50

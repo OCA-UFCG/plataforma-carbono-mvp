@@ -14,9 +14,9 @@ import { formatShare } from './charts/ChartFigure'
 import { LAND_USE_SERIES_YEARS } from '@/config/territorios/story'
 import { UI } from '@/config/territorios/storyScript'
 import { isPlainKey } from '@/lib/territorios/chartScale'
-import { comparatorKey, comparatorValueText, pointerPosition } from '@/lib/territorios/comparator'
+import { comparatorKey, comparatorValueText, pointerPosition, type ComparatorSide } from '@/lib/territorios/comparator'
 
-export type ComparatorSide = 'left' | 'right'
+export type { ComparatorSide }
 
 export interface YearComparatorProps {
   left:       number

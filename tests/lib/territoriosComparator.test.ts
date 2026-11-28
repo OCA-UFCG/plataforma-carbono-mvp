@@ -7,6 +7,8 @@ import {
   comparatorKey,
   comparatorShares,
   comparatorValueText,
+  comparatorYearsFor,
+  pickComparatorYear,
   pointerPosition,
 } from '@/lib/territorios/comparator'
 
@@ -16,6 +18,34 @@ import {
 describe('COMPARATOR_YEARS', () => {
   it('opens on the first year of MapBiomas against the last', () => {
     expect(COMPARATOR_YEARS).toEqual({ left: 1985, right: 2025 })
+  })
+})
+
+// Review Focus 5: the years picked on one territory never show on another.
+describe('comparatorYearsFor', () => {
+  const pick = { key: 'estados|paraiba', left: 1990, right: 2010 }
+
+  it('gives the years picked on the territory shown', () => {
+    expect(comparatorYearsFor(pick, 'estados|paraiba')).toEqual({ left: 1990, right: 2010 })
+  })
+
+  it('gives 1985 | 2025 for a pick made on another territory, on none, or without a pick', () => {
+    expect(comparatorYearsFor(pick, 'municipios|campina-grande')).toEqual({ left: 1985, right: 2025 })
+    expect(comparatorYearsFor(pick, null)).toEqual({ left: 1985, right: 2025 })
+    expect(comparatorYearsFor(null, 'estados|paraiba')).toEqual({ left: 1985, right: 2025 })
+  })
+})
+
+describe('pickComparatorYear', () => {
+  it('changes one side and keeps the other one picked on the same territory', () => {
+    expect(pickComparatorYear({ key: 'estados|paraiba', left: 1990, right: 2010 }, 'estados|paraiba', 'right', 2000))
+      .toEqual({ key: 'estados|paraiba', left: 1990, right: 2000 })
+  })
+
+  it('starts from 1985 | 2025 when the earlier pick was made on another territory', () => {
+    expect(pickComparatorYear({ key: 'estados|paraiba', left: 1990, right: 2010 }, 'municipios|campina-grande', 'left', 2000))
+      .toEqual({ key: 'municipios|campina-grande', left: 2000, right: 2025 })
+    expect(pickComparatorYear(null, 'estados|paraiba', 'right', 2000)).toEqual({ key: 'estados|paraiba', left: 1985, right: 2000 })
   })
 })
 

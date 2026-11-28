@@ -10,7 +10,6 @@ import ReportTabs from './ReportTabs'
 import { useStoryScript } from './StoryScriptContext'
 import ThemeStep, { type ThemeLoad } from './ThemeStep'
 import TypeCards from './TypeCards'
-import type { ComparatorSide } from './YearComparator'
 import {
   BIOMA_FEATURE_ID,
   BIOMA_RECORTE_ID,
@@ -22,7 +21,13 @@ import {
 import { CHOOSER, REPORT } from '@/config/territorios/chooserScript'
 import { UI } from '@/config/territorios/storyScript'
 import { RECORTE_DATA_VERSION } from '@/lib/mapa/recorteDataVersion'
-import { COMPARATOR_YEARS, comparatorShares } from '@/lib/territorios/comparator'
+import {
+  comparatorShares,
+  comparatorYearsFor,
+  pickComparatorYear,
+  type ComparatorPick,
+  type ComparatorSide,
+} from '@/lib/territorios/comparator'
 import { rainLegendMarker } from '@/lib/territorios/storyText'
 import { landUseChart } from '@/lib/territorios/storyValues'
 import {
@@ -85,12 +90,6 @@ const THEME_IDS = STORY_THEMES.map((t) => t.id)
 const LOADING: ThemeLoad = { kind: 'loading' }
 const NO_RETRIES: ThemeId[] = []
 
-/** The two years the land use map compares. */
-interface ComparatorYears {
-  left:  number
-  right: number
-}
-
 function typeOf(recorteId: string): TerritoryType | null {
   return territoryTypeByRecorte(recorteId) ?? null
 }
@@ -127,7 +126,7 @@ export default function TerritoriosApp({ initialRecorte, initialFeicao, initialE
   const [territoryLoad, setTerritoryLoad] = useState<TerritoryLoad | null>(null)
   const [territoryAttempt, setTerritoryAttempt] = useState(0)
   const [themeLoads, setThemeLoads] = useState<ThemeLoads>({ key: null, entries: {}, retrying: [] })
-  const [comparatorPick, setComparatorPick] = useState<(ComparatorYears & { key: string }) | null>(null)
+  const [comparatorPick, setComparatorPick] = useState<ComparatorPick | null>(null)
 
   const sectionRef = useRef<HTMLElement | null>(null)
   const reportRef = useRef<HTMLDivElement | null>(null)
@@ -154,7 +153,7 @@ export default function TerritoriosApp({ initialRecorte, initialFeicao, initialE
   // territory opens on 1985 and 2025, and so does a return to this one, as
   // its divider does (StoryMap leaves with the territory).
   if (comparatorPick && comparatorPick.key !== territoryKey) setComparatorPick(null)
-  const comparatorYears: ComparatorYears = comparatorPick && comparatorPick.key === territoryKey ? comparatorPick : COMPARATOR_YEARS
+  const comparatorYears = comparatorYearsFor(comparatorPick, territoryKey)
   const mapYears = useMemo(() => [comparatorYears.left, comparatorYears.right] as const, [comparatorYears.left, comparatorYears.right])
   const screen = !type ? 'intro' : !featureId ? 'search' : 'story'
 
@@ -162,7 +161,7 @@ export default function TerritoriosApp({ initialRecorte, initialFeicao, initialE
 
   const changeComparatorYear = useCallback((side: ComparatorSide, year: number) => {
     if (!territoryKey) return
-    setComparatorPick((prev) => ({ ...(prev && prev.key === territoryKey ? prev : COMPARATOR_YEARS), key: territoryKey, [side]: year }))
+    setComparatorPick((prev) => pickComparatorYear(prev, territoryKey, side, year))
   }, [territoryKey])
 
   // Tabs replace the entry; screens push one (see goTo).
