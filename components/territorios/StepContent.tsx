@@ -143,7 +143,7 @@ function LandUseBody({ territory, type, response, script, mapYears }: {
   type:      TerritoryType
   response:  ThemeResponse | undefined
   script:    StoryScript
-  mapYears?: readonly number[]
+  mapYears?: readonly [number, number]
 }) {
   const input = { territory, type, response, script }
   const cards = landUseCards(input)
@@ -180,8 +180,8 @@ export interface StepContentProps {
   load:      ThemeLoad
   expired:   boolean
   onRetry:   () => void
-  /** The years the map draws on the land use tab, which its chart marks. */
-  mapYears?: readonly number[]
+  /** The years the map draws on the land use tab, left and right, which its chart marks. */
+  mapYears?: readonly [number, number]
 }
 
 /**

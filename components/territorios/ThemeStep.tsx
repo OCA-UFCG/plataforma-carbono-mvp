@@ -25,8 +25,8 @@ export interface ThemeStepProps {
   /** The session is gone: a retry would only fail again, and the banner says what to do. */
   expired:   boolean
   onRetry:   () => void
-  /** The years the map's comparator draws on the land use tab, marked on its chart. */
-  mapYears?: readonly number[]
+  /** The years the map's comparator draws on the land use tab, left and right, marked on its chart. */
+  mapYears?: readonly [number, number]
 }
 
 /**

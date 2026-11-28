@@ -62,8 +62,11 @@ export interface StepChartProps {
   type:      TerritoryType
   /** Heading level of each chart's question: 4 in a tab, 5 in the summary. */
   titleLevel?: 4 | 5
-  /** The years the map draws on the land use tab, its comparator's two; 1985 and 2025 by default. */
-  mapYears?:   readonly number[]
+  /**
+   * The years the map draws on the land use tab, its comparator's left and
+   * right, in that order; 1985 and 2025 by default.
+   */
+  mapYears?:   readonly [number, number]
 }
 
 /** A chart under the question it answers, a heading level below the step's own. */
@@ -265,7 +268,7 @@ function RainYears({ data, counts, territoryKey, names, inBiome, level }: {
 }
 
 /** The years the map draws before the visitor picks others. */
-const LAND_USE_MAP_YEARS: readonly number[] = [COMPARATOR_YEARS.left, COMPARATOR_YEARS.right]
+const LAND_USE_MAP_YEARS: readonly [number, number] = [COMPARATOR_YEARS.left, COMPARATOR_YEARS.right]
 
 /** A region's line on the land use chart and its change from the first year to the last. */
 interface LandUseRegion {
@@ -285,9 +288,11 @@ function valueIn(line: YearLine, year: number): number | null {
  * The native vegetation year by year (Figma 19591:12316, 19591:13217): the
  * selected year's summary over the chart and the legend of the two changes
  * under it. As the rain's, the selection is kept with the territory it was
- * made on, and every territory opens on 2025. The chart marks the two years
- * the map's comparator draws, and the summary says "No mapa" on either. The
- * biome has one line, its own.
+ * made on. The chart marks the two years the map's comparator draws, and the
+ * summary says "No mapa" on either; it opens on the right one, 2025 until the
+ * visitor picks another, and goes back to it when the pointer or the focus
+ * leaves (Figma 19591:17345: "Os números do cartão e da pílula atualizam ao
+ * trocar o ano"). The cards above stay on 2025. The biome has one line, its own.
  */
 function LandUseYears({ chart, here, territoryKey, names, alone, level, mapYears }: {
   chart:        LandUseChart
@@ -297,7 +302,8 @@ function LandUseYears({ chart, here, territoryKey, names, alone, level, mapYears
   names:        TerritoryNames
   alone:        boolean
   level:        4 | 5
-  mapYears:     readonly number[]
+  /** Left and right, in that order. */
+  mapYears:     readonly [number, number]
 }) {
   const t = CHART_SCRIPT.uso
   const headingId = useId()
@@ -314,7 +320,9 @@ function LandUseYears({ chart, here, territoryKey, names, alone, level, mapYears
   }
   const lines = regions.map((r) => r.line)
   const years = here.map((p) => p.year)
-  const fallback = years.includes(LAND_USE_LAST_YEAR) ? LAND_USE_LAST_YEAR : years[years.length - 1]
+  const right = mapYears[1]
+  const fallback = years.includes(right) ? right
+    : years.includes(LAND_USE_LAST_YEAR) ? LAND_USE_LAST_YEAR : years[years.length - 1]
   const selected = picked && picked.key === territoryKey && years.includes(picked.year) ? picked.year : fallback
   const printed = (value: number | null) => (value === null ? t.noValue : formatShare(value))
   const spoken = (value: number | null) => (value === null ? t.noValue : formatPercent(value))

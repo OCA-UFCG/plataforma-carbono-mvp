@@ -761,20 +761,36 @@ describe('ThemeStep', () => {
     expect([...markup.matchAll(/class="tg-ylines-mark-label[^"]*"[^>]*>(\d{4})</g)].map((m) => m[1])).toEqual(['1985', '2025'])
   })
 
-  it('follows the years the map compares: their marks, and "No mapa" only on one of them', () => {
+  describe('with the years the map compares', () => {
     const at = (selectedYears: readonly [number, number]) => html(ThemeStep, {
       ...STEP, territory: PARAIBA_LAND_USE_PAYLOAD, type: typeOf('estado'), step: 'uso',
       load: { kind: 'ready', response: landUse(PB_NATIVE) }, mapYears: selectedYears,
     })
-    const markup = at([1990, 2010])
-    expect([...markup.matchAll(/class="tg-ylines-mark-label[^"]*"[^>]*>(\d{4})</g)].map((m) => m[1])).toEqual(['1990', '2010'])
-    expect(markup).toContain('<span class="tg-ylines-mark" style="left:12.5%">')
-    expect(markup).toContain('<span class="tg-ylines-mark" style="left:62.5%">')
-    // The chart still opens on 2025, which the map no longer draws.
-    expect(markup).toMatch(/class="tg-yline tg-yline--selected"[^>]*aria-label="2025: /)
-    expect(markup).not.toContain('No mapa')
-    // 2025 on the left: drawn again, so marked.
-    expect(at([2025, 2000])).toContain('No mapa')
+    /** The summary row over the chart: its year, its values and its note. */
+    const summaryRow = (markup: string) => plainText(/<div class="tg-summary">.*?<\/div>/.exec(markup)?.[0] ?? '')
+
+    it('marks both years on the chart', () => {
+      const markup = at([1990, 2010])
+      expect([...markup.matchAll(/class="tg-ylines-mark-label[^"]*"[^>]*>(\d{4})</g)].map((m) => m[1])).toEqual(['1990', '2010'])
+      expect(markup).toContain('<span class="tg-ylines-mark" style="left:12.5%">')
+      expect(markup).toContain('<span class="tg-ylines-mark" style="left:62.5%">')
+    })
+
+    // Figma 19591:17345: "Os números do cartão e da pílula atualizam ao trocar o ano".
+    it('opens the summary row on the right year, marked "No mapa", the cards staying on 2025', () => {
+      const markup = at([1985, 2000])
+      expect(summaryRow(markup)).toBe('200065%Paraíba69%CaatingaNo mapa')
+      expect(markup).toMatch(/class="tg-yline tg-yline--selected"[^>]*aria-label="2000: Paraíba 65%, Caatinga 69%" tabindex="0"/)
+      expectInOrder(markup, ['Paraíba em 2025', '57', 'Caatinga em 2025', '63', 'Quanto a vegetação nativa mudou?'])
+    })
+
+    it('leaves the summary row alone when only the left year changes', () => {
+      expect(summaryRow(at([1990, 2025]))).toBe('202557%Paraíba63%CaatingaNo mapa')
+    })
+
+    it('falls back to 2025 when the right year is not on the chart', () => {
+      expect(summaryRow(at([1985, 1900]))).toBe('202557%Paraíba63%Caatinga')
+    })
   })
 
   it('says "sem dado" where MapBiomas has no pixel, with no card and no chart', () => {
