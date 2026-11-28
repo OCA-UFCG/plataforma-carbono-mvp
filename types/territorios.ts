@@ -77,6 +77,22 @@ export interface StockChart {
   density: Comparison
 }
 
+/** The inventory's carbon pools the Estoque tab lists (config/territorios/stockPools.ts). */
+export type StockPoolKey = 'solo' | 'aerea' | 'subterranea' | 'serrapilheira' | 'madeiraMorta'
+
+/** A pool's part of a territory's stock, as the Estoque tab's composition shows it. */
+export interface StockPart {
+  key:      StockPoolKey
+  /** "Carbono orgânico do solo". */
+  label:    string
+  /** Whole percent; the parts of one territory add up to 100 (largest remainder). */
+  sharePct: number
+  /** The share before rounding, percent (0..100): the bar's segment. */
+  exactPct: number
+  /** t C. */
+  tonnes:   number
+}
+
 export interface FluxChart {
   /** Percent (0..100) of the area inside the GFW forest extent. */
   forestShare: Comparison

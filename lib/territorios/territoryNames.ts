@@ -102,6 +102,12 @@ export function scopePhrase(territory: TerritoryPayload, type: TerritoryType): s
   return TERRITORY_SCRIPT.scope.whole(type.unitLabel.toLocaleLowerCase('pt-BR'), FEMININE_TYPES.has(type.id))
 }
 
+/** scopePhrase() after "de": "da parte analisada" when partial, else "do município", "da terra indígena", "do bioma". */
+export function scopeOfPhrase(territory: TerritoryPayload, type: TerritoryType): string {
+  if (isPartial(territory, type)) return TERRITORY_SCRIPT.scope.partialOf
+  return TERRITORY_SCRIPT.scope.wholeOf(type.unitLabel.toLocaleLowerCase('pt-BR'), FEMININE_TYPES.has(type.id))
+}
+
 /**
  * Where the territory's share of the biome lies, for the tile "do bioma
  * Caatinga fica na Paraíba": a state by name, "na Paraíba", "em Pernambuco";

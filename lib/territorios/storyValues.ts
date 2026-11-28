@@ -15,6 +15,7 @@ import {
   UNCLASSIFIED_GROUP_ID,
   landUseGroupOf,
 } from '@/config/territorios/landUseGroups'
+import { STOCK_POOLS } from '@/config/territorios/stockPools'
 import {
   FIRE_FIRST_YEAR,
   FIRE_LAST_YEAR,
@@ -39,6 +40,7 @@ import type {
   RainYearKind,
   Reading,
   StockChart,
+  StockPart,
   TerritoryPayload,
 } from '@/types/territorios'
 
@@ -126,6 +128,16 @@ export function tonnesParts(t: number): Parts {
   const v = a / scale.size
   const value = i === 0 ? numero(v, 0) : v >= 10 ? numero(v, 0) : scaledNumber.format(printedValue(v))
   return { value, unit: printedValue(v) < 2 ? scale.one : scale.many }
+}
+
+/**
+ * A mass as a column headed "Toneladas" prints it: the scale word of
+ * tonnesParts kept, its "t" dropped ("124 milhões", "742 mil", "812").
+ */
+export function tonnesFigure(t: number): string {
+  const { value, unit } = tonnesParts(t)
+  const scale = unit.replace(/( de)? ?t$/, '')
+  return scale ? `${value} ${scale}` : value
 }
 
 // Territory
@@ -369,6 +381,55 @@ export function stockChart(report: StockReport, territory: TerritoryPayload): St
   const here = stockDensity(report)
   if (here === null) return null
   return { density: { here, reference: territory.biome.stockDensityTcHa } }
+}
+
+/**
+ * Whole numbers adding up to `total`: each value's floor, then one more for
+ * the largest remainders until the total is reached, the earlier on a tie.
+ */
+function largestRemainder(values: number[], total: number): number[] {
+  const out = values.map(Math.floor)
+  let left = Math.round(total - out.reduce((sum, v) => sum + v, 0))
+  const byRemainder = values
+    .map((v, i) => ({ i, rest: v - out[i] }))
+    .sort((a, b) => b.rest - a.rest || a.i - b.i)
+  for (const { i } of byRemainder) {
+    if (left <= 0) break
+    out[i] += 1
+    left -= 1
+  }
+  return out
+}
+
+/**
+ * How the stock divides between the soil and the parts of the vegetation
+ * (Figma 19591:12689, "Onde está o carbono?"): the pools of STOCK_POOLS in
+ * their order, each read by its band, with whole shares that add up to 100.
+ * A pool the report lacks is left out, not shown as 0, and the shares divide
+ * by the pools listed. Empty when they hold no stock.
+ */
+export function stockComposition(report: StockReport): StockPart[] {
+  const byBand = new Map(report.pools.map((p) => [p.band, p.tc]))
+  const listed = STOCK_POOLS.flatMap((pool) => {
+    const tc = byBand.get(pool.band)
+    return typeof tc === 'number' && Number.isFinite(tc) ? [{ key: pool.key, label: pool.label, tonnes: Math.max(0, tc) }] : []
+  })
+  const total = listed.reduce((sum, p) => sum + p.tonnes, 0)
+  if (!(total > 0)) return []
+
+  const exact = listed.map((p) => (p.tonnes / total) * 100)
+  const whole = largestRemainder(exact, 100)
+  return listed.map((p, i) => ({ ...p, sharePct: whole[i], exactPct: exact[i] }))
+}
+
+/**
+ * A part's share as the composition table prints it: the whole share
+ * ("53%"), and for a positive part the rounding took to 0, its share with
+ * one decimal ("0,4%") or "< 0,1%" below 0,1, so it never reads as nothing.
+ */
+export function compositionShareText({ sharePct, exactPct }: Pick<StockPart, 'sharePct' | 'exactPct'>): string {
+  if (sharePct > 0 || !(exactPct > 0)) return `${numero(sharePct, 0)}%`
+  return `${shareFigure(exactPct)}%`
 }
 
 /** Direction of the biome's signed flux per hectare. */

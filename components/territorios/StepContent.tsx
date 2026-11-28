@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react'
 import CaatingaInterativa from './CaatingaInterativa'
-import StepChart from './StepChart'
+import StepChart, { Section } from './StepChart'
 import { useStoryScript } from './StoryScriptContext'
 import type { ThemeLoad } from './ThemeStep'
 import StepFigure from './charts/StepFigure'
@@ -12,10 +12,17 @@ import KpiCard from './kpi/KpiCard'
 import KpiPair from './kpi/KpiPair'
 import ShareBar from './kpi/ShareBar'
 import StatTile from './kpi/StatTile'
-import { CLASS_TAG_COLORS, FIRE_FIGURE_COLORS, LAND_USE_FIGURE_COLORS, RAIN_FIGURE_COLORS, STEP_COLORS } from '@/config/territorios/palette'
+import {
+  CLASS_TAG_COLORS,
+  FIRE_FIGURE_COLORS,
+  LAND_USE_FIGURE_COLORS,
+  RAIN_FIGURE_COLORS,
+  STEP_COLORS,
+  STOCK_FIGURE_COLORS,
+} from '@/config/territorios/palette'
 import { STEP_LABELS, type TerritoryType } from '@/config/territorios/story'
-import { FEMININE_TYPES, TERRITORY_SCRIPT, UI, type StoryScript } from '@/config/territorios/storyScript'
-import { fireCards, landUseCards, rainCards, stepAnswer, territoryIndicators } from '@/lib/territorios/storyText'
+import { CHART_SCRIPT, FEMININE_TYPES, TERRITORY_SCRIPT, UI, type StoryScript } from '@/config/territorios/storyScript'
+import { fireCards, landUseCards, rainCards, stepAnswer, stockCards, territoryIndicators } from '@/lib/territorios/storyText'
 import { areaParts, formatNumber } from '@/lib/territorios/storyValues'
 import { isPartial, scopePhrase, territoryNames } from '@/lib/territorios/territoryNames'
 import type { StepId, TerritoryPayload, ThemeResponse } from '@/types/territorios'
@@ -189,6 +196,44 @@ function FireBody({ territory, type, response, script }: {
   )
 }
 
+/**
+ * The Estoque tab (Figma 19591:12689, 19591:13583): the territory's total,
+ * then its stock per hectare beside the Caatinga's under their question, and
+ * where the carbon is (StepChart), 16 apart. A card alone, on the biome
+ * itself or without the biome's figure, compares nothing and goes without
+ * the question. Without stock, the answer says so in place of all of it.
+ */
+function StockBody({ territory, type, response, script }: {
+  territory: TerritoryPayload
+  type:      TerritoryType
+  response:  ThemeResponse | undefined
+  script:    StoryScript
+}) {
+  const input = { territory, type, response, script }
+  const cards = stockCards(input)
+  if (!cards) {
+    const { sentence } = stepAnswer('estoque', input)
+    return <div className="territorios-resposta">{sentence && <p className="territorios-resposta-frase">{sentence}</p>}</div>
+  }
+
+  const t = CHART_SCRIPT.estoque
+  const { total, density } = cards
+  const pair = <KpiPair cards={density.map((card) => ({ ...card, color: STOCK_FIGURE_COLORS[card.key] }))} />
+  return (
+    <>
+      <KpiCard size="large" label={total.label} value={total.value} unit={total.unit} caption={total.caption} color={STOCK_FIGURE_COLORS.here} />
+      {density.length > 1
+        ? (
+          <Section level={4} title={t.compareTitle(territoryNames(territory, type).the)} text={t.compareText} className="tg-section--pair">
+            {pair}
+          </Section>
+        )
+        : pair}
+      {response && <StepChart theme="estoque" response={response} territory={territory} type={type} />}
+    </>
+  )
+}
+
 export interface StepContentProps {
   step:      StepId
   territory: TerritoryPayload
@@ -242,6 +287,8 @@ export default function StepContent({
     body = <LandUseBody territory={territory} type={type} response={response} script={script} mapYears={mapYears} />
   } else if (step === 'fogo') {
     body = <FireBody territory={territory} type={type} response={response} script={script} />
+  } else if (step === 'estoque') {
+    body = <StockBody territory={territory} type={type} response={response} script={script} />
   } else {
     const answer = stepAnswer(step, { territory, type, response, script })
     body = (

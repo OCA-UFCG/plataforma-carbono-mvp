@@ -4,7 +4,7 @@
 // the home's Figma palette (app/globals.css) or darkened from the logo's
 // terracotta. tests/config/territoriosPalette.test.ts holds each to its contrast.
 
-import type { StepId } from '@/types/territorios'
+import type { StepId, StockPoolKey } from '@/types/territorios'
 
 /**
  * Accent of each tab of the report, as the handoff gives them (Figma
@@ -25,12 +25,6 @@ export const STEP_COLORS: Record<StepId, string> = {
 
 /** The Caatinga reference marker in every comparison chart. */
 export const REFERENCE_COLOR = '#001d27'
-
-/**
- * The Caatinga's bar beside the territory's in the stock comparison: the stock
- * green lightened, so the territory's bar stays the one that stands out.
- */
-export const PAIR_REFERENCE_COLOR = '#93b8aa'
 
 /** --bg-fundo, the surface the charts and the map legend sit on. */
 export const SURFACE_COLOR = '#fefefb'
@@ -101,6 +95,31 @@ export const FIRE_FIGURE_COLORS = {
   here:  '#c2561f',
   biome: '#587c22',
 } as const
+
+/**
+ * The Estoque tab's big figures (Figma 19591:12689, 19591:13583): the total
+ * and the territory's stock per hectare in the tab's color, the Caatinga's
+ * in the anchor green, as the frames draw them. The biome alone takes the
+ * territory's.
+ */
+export const STOCK_FIGURE_COLORS = {
+  here:  '#27725b',
+  biome: '#587c22',
+} as const
+
+/**
+ * The carbon pools of the Estoque tab's composition, as its frames draw them
+ * (Figma 19591:12689): the segments of the bar and the swatches of the
+ * table. Below-ground biomass and litter read under 3:1 on the page; they
+ * sit inside the bar's 1 px outline, and the table's swatches are bordered.
+ */
+export const STOCK_POOL_COLORS: Record<StockPoolKey, string> = {
+  solo:          '#7a5230',
+  aerea:         '#2e7554',
+  subterranea:   '#8cc084',
+  serrapilheira: '#d9b36c',
+  madeiraMorta:  '#b0623a',
+}
 
 /** GFW net flux, two classes on the map. */
 export const FLUX_COLORS = {

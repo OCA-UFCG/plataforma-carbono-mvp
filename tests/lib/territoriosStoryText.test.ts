@@ -3,7 +3,16 @@ import precomputedJson from '@/config/territorios/precomputed.json'
 import { TERRITORY_TYPES, type TerritoryType } from '@/config/territorios/story'
 import { SHIPPED_STORY_SCRIPT, storyScript } from '@/config/territorios/storyScript'
 import { territoriosCopyDefaults } from '@/lib/content/territorios'
-import { fireCards, landUseCards, rainCards, rainLegendMarker, stepAnswer, territoryIndicators } from '@/lib/territorios/storyText'
+import {
+  fireCards,
+  landUseCards,
+  rainCards,
+  rainLegendMarker,
+  stepAnswer,
+  stockCards,
+  stockLegendMarker,
+  territoryIndicators,
+} from '@/lib/territorios/storyText'
 import type {
   BiomeReference,
   NativeShareYear,
@@ -213,9 +222,10 @@ const words = (text: string) => text.split(/\s+/).filter(Boolean).length
 describe('stepAnswer', () => {
   it('tells the story of Campina Grande', () => {
     expect(story(CG, municipio, CG_ANSWERS)).toEqual({
+      // The figures are the tab's cards (stockCards below).
       estoque: {
         question: 'Quanto carbono haveria na vegetação e no solo se a área mantivesse sua cobertura natural?',
-        headline: { value: '2,7 milhões', unit: 'de toneladas de carbono' },
+        headline: null,
         sentence: '',
       },
       fluxo: {
@@ -289,6 +299,9 @@ describe('stepAnswer', () => {
   it('says "sem dado" where the inventory has no pixel', () => {
     expect(step('estoque', CG, municipio, answer(null, { theme: 'estoque' })))
       .toMatchObject({ headline: null, sentence: 'Sem dado de carbono para esta área.' })
+    // An answer without stock, never a zero.
+    const empty = answer({ theme: 'estoque', report: { totalTc: 0, areaHa: 0, unit: 't C', pools: [], classes: [] } })
+    expect(step('estoque', CG, municipio, empty)).toMatchObject({ headline: null, sentence: 'Sem dado de carbono para esta área.' })
   })
 
   it('says nothing burned, under the cards, without a figure or a comparison', () => {
@@ -464,6 +477,74 @@ describe('fireCards', () => {
   it('has no cards without data, nor while the theme loads', () => {
     expect(cards(CG, municipio, answer(null, { theme: 'fogo' }))).toBeNull()
     expect(cards(CG, municipio)).toBeNull()
+  })
+})
+
+describe('stockCards', () => {
+  const cards = (territory: TerritoryPayload, type: TerritoryType, response?: ThemeResponse) =>
+    stockCards({ territory, type, response, script: SHIPPED_STORY_SCRIPT })
+  const stock = (totalTc: number, areaHa = 1_000) => answer({ theme: 'estoque', report: { totalTc, areaHa, unit: 't C', pools: [], classes: [] } })
+  const paraiba = payload({ recorteId: 'estados', featureId: 'paraiba', featureName: 'Paraíba', context: undefined, caatingaSharePct: 92.7 })
+
+  it('gives Campina Grande its total, and its stock per hectare beside the Caatinga\'s (Figma 19591:13583)', () => {
+    expect(cards(CG, municipio, CG_ANSWERS.estoque)).toEqual({
+      total: { label: 'Estoque total de Campina Grande', value: '2,7', unit: 'milhões', caption: 'de toneladas de carbono' },
+      density: [
+        { key: 'here', label: 'Campina Grande (PB)', value: '46', unit: 't/ha', caption: 'de carbono em cada hectare' },
+        { key: 'biome', label: 'Caatinga', value: '55', unit: 't/ha', caption: 'de carbono em cada hectare' },
+      ],
+    })
+  })
+
+  it('names a state after "de" with its article (Figma 19591:12689)', () => {
+    const out = cards(paraiba, typeOf('estado'), stock(235_324_530.56, 5_126_354.82))!
+    expect(out.total).toEqual({ label: 'Estoque total da Paraíba', value: '235', unit: 'milhões', caption: 'de toneladas de carbono' })
+    expect(out.density.map((c) => [c.label, c.value])).toEqual([['Paraíba', '46'], ['Caatinga', '55']])
+  })
+
+  it('puts the scale word in the unit, and reads a total under a thousand tonnes without one', () => {
+    expect(cards(PA, assentamento, PA_ANSWERS.estoque)!.total)
+      .toEqual({ label: 'Estoque total de Serra do Monte', value: '211', unit: 'mil', caption: 'toneladas de carbono' })
+    expect(cards(CG, municipio, stock(1_500_000))!.total).toMatchObject({ value: '1,5', unit: 'milhão', caption: 'de toneladas de carbono' })
+    expect(cards(CG, municipio, stock(812.4))!.total).toEqual({ label: 'Estoque total de Campina Grande', value: '812', caption: 'toneladas de carbono' })
+    expect(cards(CG, municipio, stock(1))!.total).toMatchObject({ value: '1', caption: 'tonelada de carbono' })
+  })
+
+  it('gives the biome one card per hectare, its own, and a territory without the biome\'s figure its own alone', () => {
+    const caatinga = payload({ recorteId: 'bioma', featureName: 'Bioma Caatinga', context: undefined })
+    const out = cards(caatinga, bioma, CG_ANSWERS.estoque)!
+    expect(out.total.label).toBe('Estoque total da Caatinga')
+    expect(out.density).toEqual([{ key: 'here', label: 'Caatinga', value: '46', unit: 't/ha', caption: 'de carbono em cada hectare' }])
+    expect(cards(payload({ biome: { ...BIOME, stockDensityTcHa: null } }), municipio, CG_ANSWERS.estoque)!.density.map((c) => c.key))
+      .toEqual(['here'])
+  })
+
+  it('has no cards without stock, without data, nor while the theme loads', () => {
+    expect(cards(CG, municipio, stock(0, 0))).toBeNull()
+    expect(cards(CG, municipio, answer(null, { theme: 'estoque' }))).toBeNull()
+    expect(cards(CG, municipio, answer(null, { theme: 'estoque', status: 'unavailable', origin: null }))).toBeNull()
+    expect(cards(CG, municipio)).toBeNull()
+  })
+})
+
+describe('stockLegendMarker', () => {
+  const marker = (territory: TerritoryPayload, type: TerritoryType, response?: ThemeResponse) =>
+    stockLegendMarker({ territory, type, response, script: SHIPPED_STORY_SCRIPT })
+
+  it('marks the stock per hectare on the map\'s ramp, as the mean of where it was measured (Figma 19591:12689, 19591:13583)', () => {
+    const out = marker(CG, municipio, CG_ANSWERS.estoque)!
+    expect(out.value).toBeCloseTo(46.0, 1)
+    expect(out.label).toBe('Traço: 46 t/ha, média do município')
+    const paraiba = payload({ recorteId: 'estados', featureName: 'Paraíba', context: undefined, caatingaSharePct: 92.7 })
+    expect(marker(paraiba, typeOf('estado'), CG_ANSWERS.estoque)!.label).toBe('Traço: 46 t/ha, média da parte analisada')
+    expect(marker(payload({ recorteId: 'terras_indigenas' }), typeOf('terra_indigena'), CG_ANSWERS.estoque)!.label)
+      .toBe('Traço: 46 t/ha, média da terra indígena')
+  })
+
+  it('marks nothing without stock', () => {
+    expect(marker(CG, municipio, answer({ theme: 'estoque', report: { totalTc: 0, areaHa: 0, unit: 't C', pools: [], classes: [] } }))).toBeNull()
+    expect(marker(CG, municipio, answer(null, { theme: 'estoque' }))).toBeNull()
+    expect(marker(CG, municipio)).toBeNull()
   })
 })
 

@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest'
 import appConfig from '@/config/mapa/layers.json'
 import { LAND_USE_GROUPS, landUseGroupOf } from '@/config/territorios/landUseGroups'
 import { LAND_USE_COLORS } from '@/config/territorios/palette'
+import { storyTheme } from '@/config/territorios/story'
+import { STOCK_POOLS } from '@/config/territorios/stockPools'
 import {
   chartMax,
+  compositionShareText,
   fireAnnualMeanSharePct,
   fireBurnedSharePct,
   fireChart,
@@ -27,9 +30,11 @@ import {
   printedReading,
   readingOf,
   stockChart,
+  stockComposition,
+  tonnesFigure,
   tonnesParts,
 } from '@/lib/territorios/storyValues'
-import type { RasterLayerConfig } from '@/types/mapa'
+import type { RasterLayerConfig, StockPool, StockReport } from '@/types/mapa'
 import type { BiomeReference, FireThemeData, NativeShareYear, TerritoryPayload } from '@/types/territorios'
 
 /** One share a year from 1985, as the API's land use series. */
@@ -434,5 +439,102 @@ describe('chartMax', () => {
   it('gives 1 when there is nothing to draw', () => {
     expect(chartMax(0, null)).toBe(1)
     expect(chartMax(Number.NaN)).toBe(1)
+  })
+})
+
+/** A stock report of these pools, as the API returns it; only the pools matter here. */
+function stockReport(pools: StockPool[]): StockReport {
+  return { totalTc: pools.reduce((total, p) => total + p.tc, 0), areaHa: 1_000, unit: 't C', pools, classes: [] }
+}
+
+// Paraíba and Campina Grande's pools as the API returned them on 2026-11-28:
+// the stock the two Estoque frames draw (Figma 19591:12689, 19591:13583).
+const PB_POOLS: StockPool[] = [
+  { band: 'b2', label: 'Biomassa aérea', tc: 60_561_468.49 },
+  { band: 'b3', label: 'Biomassa subterrânea', tc: 33_029_373.79 },
+  { band: 'b4', label: 'Madeira morta', tc: 8_337_705.9 },
+  { band: 'b5', label: 'Serrapilheira', tc: 9_027_216.61 },
+  { band: 'b6', label: 'Carbono orgânico do solo', tc: 124_368_765.76 },
+]
+const CG_POOLS: StockPool[] = [
+  { band: 'b2', label: 'Biomassa aérea', tc: 742_206.7 },
+  { band: 'b3', label: 'Biomassa subterrânea', tc: 385_009.04 },
+  { band: 'b4', label: 'Madeira morta', tc: 94_380.75 },
+  { band: 'b5', label: 'Serrapilheira', tc: 107_008.19 },
+  { band: 'b6', label: 'Carbono orgânico do solo', tc: 1_392_392.74 },
+]
+
+describe('stockComposition', () => {
+  const sum = (values: number[]) => values.reduce((total, v) => total + v, 0)
+
+  it('lists the pools in the frame\'s order, under its names, their whole shares adding up to 100 (Figma 19591:12689)', () => {
+    const parts = stockComposition(stockReport(PB_POOLS))
+    expect(parts.map((p) => [p.key, p.label, p.sharePct, p.tonnes])).toEqual([
+      ['solo', 'Carbono orgânico do solo', 53, 124_368_765.76],
+      ['aerea', 'Biomassa aérea', 26, 60_561_468.49],
+      ['subterranea', 'Biomassa subterrânea', 14, 33_029_373.79],
+      ['serrapilheira', 'Serrapilheira', 4, 9_027_216.61],
+      ['madeiraMorta', 'Madeira morta', 3, 8_337_705.9],
+    ])
+    // 52,8 + 25,7 + 14,0 + 3,8 + 3,5: the largest remainders take the three points the floors leave.
+    expect(sum(parts.map((p) => p.sharePct))).toBe(100)
+    expect(parts[0].exactPct).toBeCloseTo(52.85, 2)
+  })
+
+  it('rounds Campina Grande as its frame does, the two smallest pools taking the points left (Figma 19591:13583)', () => {
+    const parts = stockComposition(stockReport(CG_POOLS))
+    expect(parts.map((p) => p.sharePct)).toEqual([51, 27, 14, 4, 4])
+    expect(sum(parts.map((p) => p.sharePct))).toBe(100)
+  })
+
+  it('names each pool by its band, whatever label the report gives it', () => {
+    // The biome's precomputed answer still names the biomass pools "acima" and "abaixo do solo".
+    const renamed = PB_POOLS.map((p) => ({ ...p, label: p.band === 'b2' ? 'Biomassa acima do solo' : p.band === 'b3' ? 'Biomassa abaixo do solo' : p.label }))
+    expect(stockComposition(stockReport(renamed)).map((p) => p.label)).toEqual([
+      'Carbono orgânico do solo', 'Biomassa aérea', 'Biomassa subterrânea', 'Serrapilheira', 'Madeira morta',
+    ])
+  })
+
+  it('leaves out a pool the report lacks, the others still adding up to 100', () => {
+    const soilOnly = stockComposition(stockReport([{ band: 'b6', label: 'Carbono orgânico do solo', tc: 116_631.3 }]))
+    expect(soilOnly.map((p) => [p.key, p.sharePct])).toEqual([['solo', 100]])
+    const two = stockComposition(stockReport(PB_POOLS.filter((p) => p.band === 'b2' || p.band === 'b5')))
+    expect(two.map((p) => [p.key, p.sharePct])).toEqual([['aerea', 87], ['serrapilheira', 13]])
+    // A band the frames do not list is not a pool of the table.
+    expect(stockComposition(stockReport([...CG_POOLS, { band: 'b9', label: 'Outro', tc: 1e9 }])).map((p) => p.sharePct)).toEqual([51, 27, 14, 4, 4])
+  })
+
+  it('lists every pool of the story\'s stock layer, each under the label the layer gives it', () => {
+    const layer = rasterLayer(storyTheme('estoque').layerId)
+    const pools = layer.gee!.stocks!.pools
+    expect(STOCK_POOLS.map((p) => p.band).sort()).toEqual(pools.map((p) => p.band).sort())
+    for (const pool of STOCK_POOLS) expect(pools.find((p) => p.band === pool.band)!.label).toBe(pool.label)
+  })
+
+  it('has no parts without stock', () => {
+    expect(stockComposition(stockReport([]))).toEqual([])
+    expect(stockComposition(stockReport(PB_POOLS.map((p) => ({ ...p, tc: 0 }))))).toEqual([])
+  })
+})
+
+describe('compositionShareText', () => {
+  it('prints the whole share, "< 0,1%" for a positive part under 0,1, and the share a rounding took to zero', () => {
+    expect(compositionShareText({ sharePct: 53, exactPct: 52.85 })).toBe('53%')
+    expect(compositionShareText({ sharePct: 0, exactPct: 0.04 })).toBe('< 0,1%')
+    // 99,6 and 0,4 round to 100 and 0; the small part still reads as something.
+    expect(compositionShareText({ sharePct: 0, exactPct: 0.4 })).toBe('0,4%')
+    expect(compositionShareText({ sharePct: 0, exactPct: 0 })).toBe('0%')
+  })
+})
+
+describe('tonnesFigure', () => {
+  it('prints tonnes as a column headed "Toneladas" does, the scale word kept and the t dropped', () => {
+    expect(tonnesFigure(124_368_765.76)).toBe('124 milhões')
+    expect(tonnesFigure(742_206.7)).toBe('742 mil')
+    expect(tonnesFigure(8_337_705.9)).toBe('8,3 milhões')
+    expect(tonnesFigure(1_392_392.74)).toBe('1,4 milhão')
+    expect(tonnesFigure(4_160_240_473)).toBe('4,2 bilhões')
+    expect(tonnesFigure(812.4)).toBe('812')
+    expect(tonnesFigure(0)).toBe('0')
   })
 })

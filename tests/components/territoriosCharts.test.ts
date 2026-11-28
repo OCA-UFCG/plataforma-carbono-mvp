@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createElement, type ComponentType } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import ComparisonBar, { type ComparisonBarProps } from '@/components/territorios/charts/ComparisonBar'
+import CompositionBar, { CompositionTable, type CompositionRow } from '@/components/territorios/charts/CompositionBar'
 import LevelsBar, { type Level, type LevelsBarProps } from '@/components/territorios/charts/LevelsBar'
 import RecurrenceTable, { type RecurrenceTableProps } from '@/components/territorios/charts/RecurrenceTable'
 import RainClassBar, { rainClassPct } from '@/components/territorios/charts/RainClassBar'
@@ -11,7 +12,7 @@ import YearBarChart, { type YearBar, type YearBarChartProps } from '@/components
 import YearSummary, { SummaryEntry } from '@/components/territorios/charts/YearSummary'
 import { useYearSelection, type YearSelectionOptions } from '@/components/territorios/charts/useYearSelection'
 import ClassTag from '@/components/territorios/kpi/ClassTag'
-import { FIRE_COLORS, LAND_USE_LINE_COLORS, RAIN_COLORS, STEP_COLORS } from '@/config/territorios/palette'
+import { FIRE_COLORS, LAND_USE_LINE_COLORS, RAIN_COLORS, STEP_COLORS, STOCK_POOL_COLORS } from '@/config/territorios/palette'
 import type { RainYearKind } from '@/types/territorios'
 
 // Values of Campina Grande (PB) and of the whole Caatinga as the API returned
@@ -149,6 +150,52 @@ describe('LevelsBar', () => {
     expect(markup.match(/class="tg-levels-seg"/g)).toHaveLength(1)
     expect(markup.match(/class="tg-levels-bar"/g)).toHaveLength(2)
     expectSound(markup)
+  })
+})
+
+// Paraíba's pools as the API returned them on 2026-11-28 (Figma 19591:12689).
+const PB_COMPOSITION: CompositionRow[] = [
+  { key: 'solo', label: 'Carbono orgânico do solo', color: STOCK_POOL_COLORS.solo, pct: 52.85, share: '53%', tonnes: '124 milhões' },
+  { key: 'aerea', label: 'Biomassa aérea', color: STOCK_POOL_COLORS.aerea, pct: 25.74, share: '26%', tonnes: '61 milhões' },
+  { key: 'subterranea', label: 'Biomassa subterrânea', color: STOCK_POOL_COLORS.subterranea, pct: 14.04, share: '14%', tonnes: '33 milhões' },
+  { key: 'serrapilheira', label: 'Serrapilheira', color: STOCK_POOL_COLORS.serrapilheira, pct: 3.84, share: '4%', tonnes: '9 milhões' },
+  { key: 'madeiraMorta', label: 'Madeira morta', color: STOCK_POOL_COLORS.madeiraMorta, pct: 3.54, share: '3%', tonnes: '8,3 milhões' },
+]
+
+describe('CompositionBar', () => {
+  // Figma 19591:12689: one bar 22 high inside a 1 px outline, a segment per
+  // pool in the table's order, as wide as its share; the table carries the figures.
+  it('draws a segment per pool, in order and as wide as its share, hidden from a screen reader', () => {
+    const markup = html(CompositionBar, { rows: PB_COMPOSITION })
+    expect(markup).toMatch(/^<div class="tg-composition-bar tg-graphic" aria-hidden="true">/)
+    const segments = [...markup.matchAll(/class="tg-composition-seg" style="background:(#[0-9a-f]{6});flex-grow:([\d.]+)"/g)].map((m) => [m[1], Number(m[2])])
+    expect(segments).toEqual(PB_COMPOSITION.map((row) => [row.color, row.pct]))
+    expect(markup).not.toContain('%<')
+    expectSound(markup)
+  })
+
+  it('draws no segment for a pool without stock', () => {
+    const markup = html(CompositionBar, { rows: [PB_COMPOSITION[0], { ...PB_COMPOSITION[1], pct: 0 }] })
+    expect(markup.match(/class="tg-composition-seg"/g)).toHaveLength(1)
+  })
+})
+
+describe('CompositionTable', () => {
+  const cells = (markup: string) => [...markup.matchAll(/<tr>(.*?)<\/tr>/g)].map((m) => m[1].replace(/<[^>]+>/g, '|').split('|').filter(Boolean))
+
+  it('lists each pool with its swatch, its share of the stock and its tonnes (Figma 19591:12689)', () => {
+    const markup = html(CompositionTable, { rows: PB_COMPOSITION, labelledBy: 'onde-esta' })
+    expect(markup).toMatch(/^<table class="territorios-tabela territorios-tabela--composicao" aria-labelledby="onde-esta">/)
+    expect(cells(markup)).toEqual([
+      ['Do estoque', 'Toneladas'],
+      ['Carbono orgânico do solo', '53%', '124 milhões'],
+      ['Biomassa aérea', '26%', '61 milhões'],
+      ['Biomassa subterrânea', '14%', '33 milhões'],
+      ['Serrapilheira', '4%', '9 milhões'],
+      ['Madeira morta', '3%', '8,3 milhões'],
+    ])
+    expect(markup).toContain('<thead><tr><td></td><th scope="col">Do estoque</th><th scope="col">Toneladas</th></tr></thead>')
+    expect(markup).toContain(`<th scope="row"><span class="territorios-tabela-amostra" style="background:${STOCK_POOL_COLORS.solo}"></span>Carbono orgânico do solo</th>`)
   })
 })
 

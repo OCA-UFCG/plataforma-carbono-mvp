@@ -4,8 +4,8 @@
 
 import { useId, type ReactNode } from 'react'
 import ComparisonBar from './charts/ComparisonBar'
+import CompositionBar, { CompositionTable, type CompositionRow } from './charts/CompositionBar'
 import LevelsBar, { type Level } from './charts/LevelsBar'
-import PairBars from './charts/PairBars'
 import RainClassBar from './charts/RainClassBar'
 import RecurrenceTable from './charts/RecurrenceTable'
 import YearBarChart, { type YearBar } from './charts/YearBarChart'
@@ -20,9 +20,9 @@ import {
   FIRE_YEAR_COLOR,
   FLUX_COLORS,
   LAND_USE_LINE_COLORS,
-  PAIR_REFERENCE_COLOR,
   RAIN_COLORS,
   STEP_COLORS,
+  STOCK_POOL_COLORS,
 } from '@/config/territorios/palette'
 import { LAND_USE_LAST_YEAR, type TerritoryType } from '@/config/territorios/story'
 import { CHART_SCRIPT, RAIN_KIND_LABELS } from '@/config/territorios/storyScript'
@@ -31,6 +31,7 @@ import { niceTicks, tickDecimals } from '@/lib/territorios/chartScale'
 import { COMPARATOR_YEARS } from '@/lib/territorios/comparator'
 import {
   chartMax,
+  compositionShareText,
   fireChart,
   fluxChart,
   fluxMetrics,
@@ -45,6 +46,8 @@ import {
   rainiestYear,
   printedReading,
   stockChart,
+  stockComposition,
+  tonnesFigure,
 } from '@/lib/territorios/storyValues'
 import { measuredInsideBiome, territoryNames, type TerritoryNames } from '@/lib/territorios/territoryNames'
 import type {
@@ -54,6 +57,7 @@ import type {
   NativeShareYear,
   RainChartData,
   RainYearKind,
+  StockPart,
   TerritoryPayload,
   ThemeData,
   ThemeId,
@@ -72,17 +76,6 @@ export interface StepChartProps {
    * right, in that order; 1985 and 2025 by default.
    */
   mapYears?:   readonly [number, number]
-}
-
-/** A chart under the question it answers, a heading level below the step's own. */
-function Titled({ title, level, children }: { title: string; level: 4 | 5; children: ReactNode }) {
-  const Heading = level === 4 ? 'h4' : 'h5'
-  return (
-    <div className="territorios-grafico">
-      <Heading className="territorios-grafico-titulo">{title}</Heading>
-      {children}
-    </div>
-  )
 }
 
 function dataOf<K extends ThemeId>(response: ThemeResponse, theme: K): Extract<ThemeData, { theme: K }> | null {
@@ -117,9 +110,10 @@ function Bar({ value, label, format, color, max, alone }: {
 
 /**
  * A chart of the redesigned tabs under its question and the line that says
- * how to read it (Figma 19591:12116, "Como esse ano é classificado?").
+ * how to read it (Figma 19591:12116, "Como esse ano é classificado?"). The
+ * Estoque tab sets its pair of cards under one too (StepContent).
  */
-function Section({ title, text, level, className, headingId, children }: {
+export function Section({ title, text, level, className, headingId, children }: {
   title:      string
   text:       string
   level:      4 | 5
@@ -451,6 +445,29 @@ function FireRecurrence({ chart, names, alone, level }: {
   )
 }
 
+/**
+ * Where the carbon is (Figma 19591:12689, 19591:13583): the bar of the pools
+ * in the table's order, then the table, named by the section's question.
+ */
+function StockComposition({ parts, level }: { parts: StockPart[]; level: 4 | 5 }) {
+  const t = CHART_SCRIPT.estoque
+  const headingId = useId()
+  const rows: CompositionRow[] = parts.map((part) => ({
+    key:    part.key,
+    label:  part.label,
+    color:  STOCK_POOL_COLORS[part.key],
+    pct:    part.exactPct,
+    share:  compositionShareText(part),
+    tonnes: tonnesFigure(part.tonnes),
+  }))
+  return (
+    <Section level={level} title={t.compositionTitle} text={t.compositionText} headingId={headingId}>
+      <CompositionBar rows={rows} />
+      <CompositionTable rows={rows} labelledBy={headingId} />
+    </Section>
+  )
+}
+
 export default function StepChart({
   theme, response, territory, type, titleLevel = 4, mapYears = LAND_USE_MAP_YEARS,
 }: StepChartProps) {
@@ -458,23 +475,14 @@ export default function StepChart({
   const bar = { alone }
 
   switch (theme) {
+    // Figma 19591:12689 and 19591:13583: where the carbon is, under the
+    // tab's cards (StepContent). Without stock, or without a pool of the
+    // table, the cards stand alone.
     case 'estoque': {
       const data = dataOf(response, 'estoque')
-      const chart = data && stockChart(data.report, territory)
-      if (!chart) return null
-      const { here, reference } = chart.density
-      const rows = [{ label: alone ? CHART_SCRIPT.biome : CHART_SCRIPT.here, value: here, color: STEP_COLORS.estoque }]
-      if (!alone && reference !== null) rows.push({ label: CHART_SCRIPT.biome, value: reference, color: PAIR_REFERENCE_COLOR })
-      return (
-        <Titled level={titleLevel} title={CHART_SCRIPT.titles.estoque}>
-          <PairBars
-            rows={rows}
-            max={chartMax(here, alone ? null : reference)}
-            format={(n) => `${formatNumber(n)} ${CHART_SCRIPT.estoquePerHa}`}
-            description={CHART_SCRIPT.compare(CHART_SCRIPT.estoque, formatNumber(here), alone || reference === null ? null : formatNumber(reference))}
-          />
-        </Titled>
-      )
+      const parts = data && stockChart(data.report, territory) ? stockComposition(data.report) : []
+      if (!parts.length) return null
+      return <StockComposition parts={parts} level={titleLevel} />
     }
 
     case 'fluxo': {
