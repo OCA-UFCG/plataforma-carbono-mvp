@@ -27,10 +27,10 @@ export default function ShareBar({ insidePct, color, partial }: ShareBarProps) {
   const s = TERRITORY_SCRIPT.share
   const inside = Math.min(100, Math.max(0, insidePct))
   const whole = formatPercent(inside) === formatPercent(100)
-  // From the printed share, so the two printed parts add up to 100%; whole,
-  // it prints as whole ("7%" beside "93%", where formatPercent says "7,0%").
-  const outside = 100 - printedValue(inside)
-  const outsideText = Number.isInteger(outside) ? `${numero(outside, 0)}%` : formatPercent(outside)
+  // From the printed share and with its precision, so the two printed parts
+  // add up to 100%: "7%" beside "93%", "94,4%" beside "5,6%".
+  const printed = printedValue(inside)
+  const outsideText = `${numero(100 - printed, printed >= 10 ? 0 : 1)}%`
   const insideLabel = partial || whole ? s.analysed(s.inside) : s.inside
   const outsideLabel = partial ? s.notAnalysed(s.outside) : s.outside
 
