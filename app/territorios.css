@@ -387,14 +387,16 @@ input:focus-visible,
 }
 
 /* Printing is for the A4 sheets of "Baixar" (territorios-folhas.css): each
-   fills its page, so the page has no margin. While they are open, they are
-   all that prints; the overlay holding them is a child of the body. */
-@media print {
-  @page {
-    size: A4;
-    margin: 0;
-  }
+   fills its page, a page of their own with no margin (`page: folha`). While
+   they are open, they are all that prints; the overlay holding them is a
+   child of the body. A print of the page without them keeps the browser's
+   margins. */
+@page folha {
+  size: A4;
+  margin: 0;
+}
 
+@media print {
   body {
     background: #ffffff;
   }

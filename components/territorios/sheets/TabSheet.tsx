@@ -36,6 +36,10 @@ export interface TabSheetProps {
   link:      string
   /** The land use sheet's two maps, the years the screen's comparator shows; 1985 and 2025 by default. */
   mapYears?: readonly [number, number]
+  /** The session is gone: a retry would only fail again. */
+  expired:   boolean
+  /** Asks again for the sheet's theme after it failed, from the dialog; the button stays off the print. */
+  onRetry:   () => void
 }
 
 /** The map's box beside its legend, and each of the land use sheet's two (Figma 19591:15361, 19591:15586). */
@@ -110,7 +114,7 @@ function SheetMap({ step, territory, type, load, mapYears }: {
 }
 
 export default function TabSheet({
-  step, territory, type, load, date, link, mapYears = DEFAULT_YEARS,
+  step, territory, type, load, date, link, mapYears = DEFAULT_YEARS, expired, onRetry,
 }: TabSheetProps) {
   const script = useStoryScript()
   const names = territoryNames(territory, type)
@@ -143,8 +147,8 @@ export default function TabSheet({
           territory={territory}
           type={type}
           load={load}
-          expired={false}
-          onRetry={noop}
+          expired={expired}
+          onRetry={onRetry}
           mapYears={mapYears}
           variant="sheet"
           map={map}
@@ -159,5 +163,3 @@ export default function TabSheet({
     </article>
   )
 }
-
-function noop() {}

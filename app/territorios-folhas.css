@@ -616,6 +616,7 @@
   }
 
   .territorios-folha {
+    page: folha;
     width: 210mm;
     height: 297mm;
     box-shadow: none;

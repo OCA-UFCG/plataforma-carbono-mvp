@@ -88,6 +88,8 @@ export const SHEET_SCRIPT = {
   allTabsNote: (count: number) => `${count} páginas A4 em um único arquivo`,
   dialog:      'Painel em PDF',
   print:       'Baixar PDF',
+  /** Spoken once "Baixar PDF" can be pressed, every sheet settled. */
+  ready:       'Folhas prontas para baixar em PDF.',
   close:       'Fechar',
   /** The sheet's header, uppercase on paper. */
   brand:       'Caativar',

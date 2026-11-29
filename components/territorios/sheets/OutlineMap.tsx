@@ -45,7 +45,8 @@ export default function OutlineMap({ geometry, width, height, color, preferredKm
         aria-hidden="true"
         focusable="false"
       >
-        <path d={d} transform={`translate(${PADDING_X} ${PADDING_Y})`} fill={color} />
+        {/* evenodd: a hole cuts through whichever way its ring winds. */}
+        <path d={d} transform={`translate(${PADDING_X} ${PADDING_Y})`} fill={color} fillRule="evenodd" />
       </svg>
       <span className="territorios-folha-norte" aria-hidden="true">{SHEET_SCRIPT.north}</span>
       {bar && (

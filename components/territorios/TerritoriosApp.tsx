@@ -574,6 +574,8 @@ export default function TerritoriosApp({ initialRecorte, initialFeicao, initialE
               date={openSheets.date}
               link={sheetPath(openSheets.origin, recorteId, featureId, step)}
               mapYears={mapYears}
+              expired={expired}
+              onRetry={() => { if (isTheme(step)) retryTheme(step) }}
             />
           ))}
         </SheetDialog>

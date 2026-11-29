@@ -3,7 +3,7 @@ import { createElement, type ComponentType } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import ReportActions, { type ReportActionsProps } from '@/components/territorios/ReportActions'
 import { StoryScriptProvider } from '@/components/territorios/StoryScriptContext'
-import { SheetPanel } from '@/components/territorios/sheets/SheetDialog'
+import { makeOthersInert, readyNotice, SheetPanel, type InertTarget } from '@/components/territorios/sheets/SheetDialog'
 import TabSheet, { type TabSheetProps } from '@/components/territorios/sheets/TabSheet'
 import { TERRITORY_TYPES, type TerritoryType } from '@/config/territorios/story'
 import { territoriosCopyDefaults } from '@/lib/content/territorios'
@@ -72,7 +72,7 @@ const escaped = (url: string) => url.replaceAll('&', '&amp;')
 
 const SHEET: TabSheetProps = {
   step: 'territorio', territory: PARAIBA, type: typeOf('estado'), load: { kind: 'loading' },
-  date: '29/11/2026', link: LINK,
+  date: '29/11/2026', link: LINK, expired: false, onRetry: noop,
 }
 
 function response(theme: ThemeResponse['theme'], data: ThemeResponse['data']): ThemeResponse {
@@ -149,6 +149,42 @@ describe('SheetPanel', () => {
   })
 })
 
+describe('SheetDialog', () => {
+  const element = (id = ''): InertTarget => ({ id, inert: false })
+
+  it('makes the rest of the body inert while it is open, and gives it back on close', () => {
+    const dialog = element()
+    const header = element()
+    const main = element()
+    const restore = makeOthersInert([header, main, dialog], dialog)
+    expect([header.inert, main.inert, dialog.inert]).toEqual([true, true, false])
+    restore()
+    expect([header.inert, main.inert]).toEqual([false, false])
+  })
+
+  it('leaves announce()\'s live regions out, so the dialog can still speak', () => {
+    const dialog = element()
+    const polite = element('announcer-polite')
+    const assertive = element('announcer-assertive')
+    makeOthersInert([polite, assertive, dialog], dialog)
+    expect([polite.inert, assertive.inert]).toEqual([false, false])
+  })
+
+  it('leaves an element that was already inert as it was', () => {
+    const dialog = element()
+    const hidden = { id: '', inert: true }
+    makeOthersInert([hidden, dialog], dialog)()
+    expect(hidden.inert).toBe(true)
+  })
+
+  it('speaks once, when "Baixar PDF" turns enabled', () => {
+    expect(readyNotice(false, true)).toBe('Folhas prontas para baixar em PDF.')
+    expect(readyNotice(true, true)).toBeNull()
+    expect(readyNotice(false, false)).toBeNull()
+    expect(readyNotice(true, false)).toBeNull()
+  })
+})
+
 describe('TabSheet', () => {
   it('heads the Território sheet of Paraíba as the A4 frame does (Figma 19591:15361)', () => {
     const markup = html(TabSheet, SHEET)
@@ -165,6 +201,8 @@ describe('TabSheet', () => {
     const markup = html(TabSheet, SHEET)
     expectInOrder(markup, ['Dentro da Caatinga', '93', 'Área analisada', '52.361', 'N', '100 km', 'Dentro da Caatinga (analisada)', '93%', 'Dentro da Caatinga · analisada'])
     expect(markup).toMatch(/<svg[^>]*class="territorios-folha-mapa-forma"[^>]*>.*<path[^>]*d="M/)
+    // A hole cuts the outline whichever way its ring winds.
+    expect(markup).toMatch(/<path[^>]*fill-rule="evenodd"/)
   })
 
   it('closes with "Por que importa?", without the glossary box, and the footer with its source and link', () => {
@@ -183,8 +221,25 @@ describe('TabSheet', () => {
     expect(markup).not.toContain('territorios-folha-mapa')
   })
 
-  it('says a theme is unavailable without a retry button, which the paper cannot press', () => {
-    const markup = html(TabSheet, { ...SHEET, step: 'fogo', load: { kind: 'failed', rateLimited: false } })
+  // "Todas as abas" opens five sheets loading at once; the dialog speaks once
+  // they have all settled (readyNotice).
+  it('keeps a loading sheet out of the live regions', () => {
+    const markup = html(TabSheet, { ...SHEET, step: 'chuva', link: `${LINK}&etapa=chuva` })
+    expect(markup).toContain('<p class="territorios-estado">Carregando os dados</p>')
+    expect(markup).not.toContain('role="status"')
+  })
+
+  it('says a theme is unavailable with a retry button, kept off the print', () => {
+    const markup = html(TabSheet, { ...SHEET, step: 'fogo', load: { kind: 'failed', rateLimited: true } })
+    expect(plainText(markup)).toContain('Muitos acessos no momento. Aguarde e tente novamente.')
+    const button = markup.match(/<button[^>]*>Tentar novamente<\/button>/)?.[0]
+    expect(button).toBeDefined()
+    expect(button).toContain('territorios-no-print')
+    expect(button).toContain('aria-label="Tentar novamente: Fogo"')
+  })
+
+  it('offers no retry once the session is gone, since it would only fail again', () => {
+    const markup = html(TabSheet, { ...SHEET, step: 'fogo', load: { kind: 'failed', rateLimited: false }, expired: true })
     expect(plainText(markup)).toContain('Não foi possível carregar estes dados.')
     expect(markup).not.toContain('<button')
   })

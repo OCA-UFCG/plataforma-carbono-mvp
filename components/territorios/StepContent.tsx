@@ -326,8 +326,9 @@ export interface StepContentProps {
   mapYears?: readonly [number, number]
   /**
    * An A4 sheet (Figma 19591:15361–16024) draws the same cards, charts and
-   * tables, with nothing to press: the charts on their default year, no retry
-   * button, and "Por que importa?" in place of the Caatinga Interativa box.
+   * tables, with nothing to press on paper: the charts on their default year,
+   * the retry button kept off the print, and "Por que importa?" in place of
+   * the Caatinga Interativa box.
    */
   variant?:  StepVariant
   /** On a sheet, its map, after the tab's first card or pair of cards. */
@@ -350,13 +351,16 @@ export default function StepContent({
 
   let body: ReactNode
   if (theme?.kind === 'loading') {
-    body = <p className="territorios-estado" role="status">{UI.loading}</p>
+    // Not a live region on a sheet: "Todas as abas" opens up to five sheets
+    // loading at once, and the dialog speaks once, when all have settled
+    // (SheetDialog).
+    body = <p className="territorios-estado" role={variant === 'screen' ? 'status' : undefined}>{UI.loading}</p>
   } else if (theme && (theme.kind === 'failed' || theme.response.status === 'unavailable')) {
     const rateLimited = theme.kind === 'failed' && theme.rateLimited
     body = (
       <div className="territorios-estado" role="status">
         <p>{rateLimited ? UI.rateLimited : UI.unavailable}</p>
-        {!expired && variant === 'screen' && (
+        {!expired && (
           <button
             type="button"
             className="territorios-btn territorios-btn--contorno territorios-no-print"

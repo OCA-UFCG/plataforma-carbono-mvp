@@ -639,7 +639,7 @@ describe('ThemeStep', () => {
     const markup = html(ThemeStep, { ...STEP, step: 'chuva' })
     expect(markup).toMatch(/Chuva<\/h3><p class="territorios-etapa-pergunta">2025 foi um ano seco ou chuvoso aqui\?<\/p>/)
     expect(markup).toContain('style="color:#2f6f82"')
-    expect(markup).toContain('Carregando os dados')
+    expect(markup).toContain('<p class="territorios-estado" role="status">Carregando os dados</p>')
     expect(markup).toContain('Por que a chuva é relevante na absorção de carbono?')
     expect(markup).toContain('Fonte dos dados: CHIRPS v3 (Funk et al., 2026)')
   })
