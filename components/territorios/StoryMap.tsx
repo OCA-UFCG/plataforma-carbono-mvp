@@ -7,13 +7,24 @@ import maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import '@/app/territorios-mapa.css'
 import type { MultiPolygon, Polygon } from 'geojson'
+import ComparatorMap from './ComparatorMap'
 import MapLegend, { type LegendMarker } from './MapLegend'
+import YearComparator, { type ComparatorSide } from './YearComparator'
+import {
+  MARKER_SOURCE,
+  MASK_LAYER,
+  MASK_OPACITY,
+  MASK_SOURCE,
+  TERRITORY_FILL,
+  TERRITORY_SOURCE,
+  setVisible,
+  storyStyle,
+} from './storyMapStyle'
+import useThemeRaster, { addEeProtocol } from './useThemeRaster'
 import { STORY_BASEMAP } from '@/config/territorios/basemap'
 import { UI_ICONS } from '@/config/territorios/icons'
-import { MARK_OUTLINE_COLOR, STEP_COLORS } from '@/config/territorios/palette'
 import { STORY_THEMES } from '@/config/territorios/story'
 import { MAP_LOCALE, UI } from '@/config/territorios/storyScript'
-import { vectorDataUrl } from '@/lib/mapa/vectorDataUrl'
 import { interiorPoint } from '@/lib/territorios/interiorPoint'
 import {
   CAATINGA_BBOX,
@@ -22,10 +33,8 @@ import {
   frameBbox,
   frameOf,
   themeLegend,
-  themeRaster,
-  tileRequestKey,
-  type TileRequest,
 } from '@/lib/territorios/mapStyle'
+import { COMPARATOR_START } from '@/lib/territorios/comparator'
 import { outsideMask } from '@/lib/outsideMask'
 import type { StepId, TerritoryPayload, ThemeId } from '@/types/territorios'
 
@@ -40,154 +49,29 @@ export interface StoryMapProps {
    */
   cooperative?:   boolean
   onUnauthorized: () => void
+  /**
+   * The land use year comparator, given on that tab alone: the map draws
+   * `left` beside `right`, split by a divider. The years belong to the page,
+   * which marks them on the chart; `shares` is each year's native vegetation.
+   */
+  comparator?: {
+    left:     number
+    right:    number
+    onChange: (side: ComparatorSide, year: number) => void
+    shares:   Record<number, number | null>
+  }
 }
 
 type Bbox = TerritoryPayload['bbox']
 
-const THEME_SOURCE = 'tema'
-const THEME_LAYER = 'tema-raster'
-const MASK_SOURCE = 'mascara'
-const MASK_LAYER = 'mascara-preenchimento'
-const BIOME_SOURCE = 'bioma'
-const TERRITORY_SOURCE = 'territorio'
-const TERRITORY_FILL = 'territorio-preenchimento'
-const MARKER_SOURCE = 'territorio-ponto'
-
-/** The pre-simplified boundary: the full file is 2.3 MB for a context line. */
-const BIOME_OUTLINE_URL = '/data/vector/limite_caatinga_clip.geojson'
-
-// Tokens of app/globals.css: --bg-texto-primario, --bg-fundo, --bg-fundo-inverso.
-const INK = '#001d27'
-const HALO = '#fefefb'
-const MASK_COLOR = '#000f15'
-// --am-400. The biome used to share #ce8b44 with the settlements layer.
-const BIOME_LINE = MARK_OUTLINE_COLOR
-
-const MASK_OPACITY = 0.45
 /** The rain step shows the surroundings on purpose, so they stay readable. */
 const MASK_OPACITY_SURROUNDINGS = 0.25
 
 const FIT = { padding: 32, maxZoom: 13 }
 const FLY_MS = 1200
 
-const EMPTY_COLLECTION = { type: 'FeatureCollection' as const, features: [] }
-
-/** Tile URLs survive step changes, so returning to a step costs no request. */
-const tileUrlCache = new Map<string, string>()
-
-/** The rate limiter counts a 60 s window and a refused request does not enter it. */
-const RATE_LIMITED_RETRY_MS = 10_000
-
-// Earth Engine answered HTTP 429 to 92% of the story's tiles when MapLibre sent
-// them 16 at a time (measured 2026-09-28). The tiles go through this protocol,
-// which keeps a few in flight and retries a refused one after a growing pause.
-const EE_PROTOCOL = 'eetile'
-const EE_MAX_IN_FLIGHT = 4
-const EE_MAX_ATTEMPTS = 5
-const EE_RETRY_BASE_MS = 600
-
-let eeInFlight = 0
-const eeWaiting: Array<() => void> = []
-
-function abortReason(signal: AbortSignal): unknown {
-  return signal.reason ?? new DOMException('Aborted', 'AbortError')
-}
-
-function takeEeSlot(signal: AbortSignal): Promise<void> {
-  if (signal.aborted) return Promise.reject(abortReason(signal))
-  if (eeInFlight < EE_MAX_IN_FLIGHT) {
-    eeInFlight++
-    return Promise.resolve()
-  }
-  return new Promise((resolve, reject) => {
-    const start = () => {
-      signal.removeEventListener('abort', cancel)
-      eeInFlight++
-      resolve()
-    }
-    const cancel = () => {
-      const i = eeWaiting.indexOf(start)
-      if (i >= 0) eeWaiting.splice(i, 1)
-      reject(abortReason(signal))
-    }
-    eeWaiting.push(start)
-    signal.addEventListener('abort', cancel, { once: true })
-  })
-}
-
-function releaseEeSlot() {
-  eeInFlight--
-  eeWaiting.shift()?.()
-}
-
-function pause(ms: number, signal: AbortSignal): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const stop = () => {
-      clearTimeout(timer)
-      reject(abortReason(signal))
-    }
-    const timer = setTimeout(() => {
-      signal.removeEventListener('abort', stop)
-      resolve()
-    }, ms)
-    signal.addEventListener('abort', stop, { once: true })
-  })
-}
-
-const loadEeTile: maplibregl.AddProtocolAction = async (params, abortController) => {
-  const url = `https://${params.url.slice(EE_PROTOCOL.length + 3)}`
-  const { signal } = abortController
-  for (let attempt = 1; ; attempt++) {
-    await takeEeSlot(signal)
-    let status: number
-    try {
-      const res = await fetch(url, { signal })
-      if (res.ok) {
-        return {
-          data:         await res.arrayBuffer(),
-          cacheControl: res.headers.get('Cache-Control'),
-          expires:      res.headers.get('Expires'),
-        }
-      }
-      status = res.status
-    } finally {
-      releaseEeSlot()
-    }
-    // The error event reads status and url, as on MapLibre's own AJAXError.
-    if (status !== 429 || attempt === EE_MAX_ATTEMPTS) {
-      throw Object.assign(new Error(`HTTP ${status}`), { status, url: params.url })
-    }
-    // Jittered, so the tiles refused together do not come back together.
-    await pause(EE_RETRY_BASE_MS * 2 ** (attempt - 1) * (0.5 + Math.random()), signal)
-  }
-}
-
 function themeOf(step: StepId): ThemeId | null {
   return STORY_THEMES.some((t) => t.id === step) ? (step as ThemeId) : null
-}
-
-/** The tile URL template, or the HTTP status that refused it (0 for a network failure). */
-async function resolveTileUrl(request: TileRequest, signal: AbortSignal): Promise<string | number> {
-  const key = tileRequestKey(request)
-  const cached = tileUrlCache.get(key)
-  if (cached) return cached
-
-  try {
-    const res = await fetch('/api/gee/tile', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(request),
-      signal,
-    })
-    if (!res.ok) return res.status
-    const { tileUrl } = await res.json() as { tileUrl?: string }
-    if (typeof tileUrl !== 'string' || !tileUrl.startsWith('https://')) return 0
-    const template = `${EE_PROTOCOL}://${tileUrl.slice('https://'.length)}`
-    tileUrlCache.set(key, template)
-    return template
-  } catch {
-    return 0
-  }
 }
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -260,10 +144,6 @@ function keepAttributionFolded(attribution: HTMLElement): () => void {
   }
 }
 
-function setVisible(map: maplibregl.Map, layerId: string, visible: boolean) {
-  if (map.getLayer(layerId)) map.setLayoutProperty(layerId, 'visibility', visible ? 'visible' : 'none')
-}
-
 function paintStep(map: maplibregl.Map, step: StepId, bbox: Bbox) {
   const overview = step === 'territorio'
   setVisible(map, MASK_LAYER, !overview)
@@ -280,13 +160,13 @@ function paintStep(map: maplibregl.Map, step: StepId, bbox: Bbox) {
  * fullscreen button.
  */
 export default function StoryMap({
-  territory, step, legendMarker = null, cooperative = true, onUnauthorized,
+  territory, step, legendMarker = null, cooperative = true, onUnauthorized, comparator,
 }: StoryMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const mapRef = useRef<maplibregl.Map | null>(null)
-  const [ready, setReady] = useState(false)
-  const [failedKey, setFailedKey] = useState<string | null>(null)
-  const [tileAttempt, setTileAttempt] = useState(0)
+  /** The map once its style has loaded; null before. */
+  const [loadedMap, setLoadedMap] = useState<maplibregl.Map | null>(null)
+  const ready = loadedMap !== null
   const [fullscreen, setFullscreen] = useState(false)
   // MapLibre stacks this under its zoom buttons, and the fullscreen button
   // renders into it, so the three share one column and the tab order.
@@ -305,12 +185,11 @@ export default function StoryMap({
   const pendingMoveRef = useRef(false)
   /** `${territory}|${frame}` the camera shows; null before the first framing. */
   const framedRef = useRef<string | null>(null)
-  const activeKeyRef = useRef<string | null>(null)
-  /** The URL template the theme source shows; null while none is attached. */
-  const activeUrlRef = useRef<string | null>(null)
-  const tileLoadedRef = useRef(false)
-  /** Keys whose dead URL was already replaced once since their last loaded tile. */
-  const renewedRef = useRef(new Set<string>())
+  const territoryKey = `${territory.recorteId}/${territory.featureId}`
+  /** The divider's place, kept with the territory it was set on: another one opens at 50%. */
+  const [split, setSplit] = useState<{ key: string; position: number } | null>(null)
+  const position = split?.key === territoryKey ? split.position : COMPARATOR_START
+  const [rightFailed, setRightFailed] = useState(false)
 
   useEffect(() => { territoryRef.current = territory }, [territory])
   useEffect(() => { stepRef.current = step }, [step])
@@ -321,7 +200,7 @@ export default function StoryMap({
     const container = containerRef.current
     const basemap = STORY_BASEMAP
     if (!container || !basemap) return
-    maplibregl.addProtocol(EE_PROTOCOL, loadEeTile)
+    addEeProtocol()
     const start = frameBbox(frameOf(stepRef.current), territoryRef.current.bbox)
 
     const map = new maplibregl.Map({
@@ -340,55 +219,7 @@ export default function StoryMap({
       pitchWithRotate: false,
       touchPitch:      false,
       fadeDuration:    0,
-      style: {
-        version: 8,
-        sources: {
-          base: {
-            type: 'raster', tiles: [basemap.url], tileSize: 256,
-            attribution: basemap.attribution, maxzoom: basemap.maxZoom,
-          },
-          [MASK_SOURCE]:      { type: 'geojson', data: EMPTY_COLLECTION },
-          [BIOME_SOURCE]:     { type: 'geojson', data: vectorDataUrl(BIOME_OUTLINE_URL) },
-          [TERRITORY_SOURCE]: { type: 'geojson', data: EMPTY_COLLECTION },
-          [MARKER_SOURCE]:    { type: 'geojson', data: EMPTY_COLLECTION },
-        },
-        layers: [
-          { id: 'base', type: 'raster', source: 'base' },
-          {
-            id: MASK_LAYER, type: 'fill', source: MASK_SOURCE,
-            paint: { 'fill-color': MASK_COLOR, 'fill-opacity': MASK_OPACITY },
-          },
-          {
-            id: 'bioma-contorno', type: 'line', source: BIOME_SOURCE,
-            paint: { 'line-color': BIOME_LINE, 'line-width': 1.5 },
-          },
-          {
-            id: TERRITORY_FILL, type: 'fill', source: TERRITORY_SOURCE,
-            layout: { visibility: 'none' },
-            paint: { 'fill-color': STEP_COLORS.territorio, 'fill-opacity': 0.75 },
-          },
-          {
-            id: 'territorio-halo', type: 'line', source: TERRITORY_SOURCE,
-            layout: { 'line-join': 'round' },
-            paint: { 'line-color': HALO, 'line-width': 5, 'line-opacity': 0.9 },
-          },
-          {
-            id: 'territorio-contorno', type: 'line', source: TERRITORY_SOURCE,
-            layout: { 'line-join': 'round' },
-            paint: { 'line-color': INK, 'line-width': 2 },
-          },
-          {
-            id: MARKER_SOURCE, type: 'circle', source: MARKER_SOURCE,
-            layout: { visibility: 'none' },
-            paint: {
-              'circle-radius': 7,
-              'circle-color': STEP_COLORS.territorio,
-              'circle-stroke-width': 2,
-              'circle-stroke-color': INK,
-            },
-          },
-        ],
-      },
+      style: storyStyle(basemap, 'main'),
     })
     map.touchZoomRotate.disableRotation()
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right')
@@ -406,34 +237,7 @@ export default function StoryMap({
         paintStep(map, stepRef.current, bbox)
       }
     })
-    map.on('sourcedata', (e) => {
-      if (e.sourceId !== THEME_SOURCE || !e.tile) return
-      tileLoadedRef.current = true
-      if (activeKeyRef.current) renewedRef.current.delete(activeKeyRef.current)
-    })
-    // Failures before any tile loaded mean the URL is dead (an expired Earth
-    // Engine token), and the cached URL goes with it. A 429 left after the
-    // retries is load, not a dead URL. Neither shows "Mapa indisponível",
-    // which is for the tile URL request alone.
-    map.on('error', (e) => {
-      const { sourceId, error } = e as maplibregl.ErrorEvent & { sourceId?: string }
-      const key = activeKeyRef.current
-      const template = activeUrlRef.current
-      if (sourceId !== THEME_SOURCE || !key || !template || tileLoadedRef.current) return
-      const { url, status } = (error ?? {}) as { url?: unknown; status?: unknown }
-      if (status === 429) return
-      // A late failure from the URL this one replaced says nothing about it.
-      if (typeof url === 'string' && !url.startsWith(template.slice(0, template.indexOf('{')))) return
-
-      tileUrlCache.delete(key)
-      // The token can run out while the visitor stays on the step, so a dead
-      // URL is replaced once; a second one in a row is left as it is.
-      if (renewedRef.current.has(key)) return
-      renewedRef.current.add(key)
-      activeUrlRef.current = null
-      setTileAttempt((n) => n + 1)
-    })
-    map.once('load', () => setReady(true))
+    map.once('load', () => setLoadedMap(map))
 
     mapRef.current = map
     return () => {
@@ -513,60 +317,12 @@ export default function StoryMap({
     pendingMoveRef.current = !moveTo(map, frameBbox(frameOf(step), territory.bbox), animate)
   }, [ready, step, territory])
 
-  // lib/territorios/storyTiles.ts lists the requests this can produce, the only
-  // ones /api/gee/tile serves without a session: a new year or theme goes there
-  // too. Land use shows its last year until the year comparator.
   const themeId = themeOf(step)
-
-  useEffect(() => {
-    const map = mapRef.current
-    if (!map || !ready) return
-
-    setVisible(map, THEME_LAYER, false)
-    activeUrlRef.current = null
-    if (!themeId) {
-      activeKeyRef.current = null
-      return
-    }
-
-    const { request, opacity, resampling } = themeRaster(themeId)
-    const key = tileRequestKey(request)
-    activeKeyRef.current = key
-    const controller = new AbortController()
-    let retryTimer: ReturnType<typeof setTimeout> | undefined
-
-    void resolveTileUrl(request, controller.signal).then((result) => {
-      if (controller.signal.aborted) return
-      if (typeof result === 'number') {
-        if (result === 401) onUnauthorizedRef.current()
-        setFailedKey(key)
-        if (result === 429) retryTimer = setTimeout(() => setTileAttempt((n) => n + 1), RATE_LIMITED_RETRY_MS)
-        return
-      }
-
-      activeUrlRef.current = result
-      tileLoadedRef.current = false
-      // A new source rather than setTiles: setTiles keeps the previous theme's
-      // tiles wherever a new tile fails (a 429 from Earth Engine), so the rain
-      // map showed patches of the previous step's map.
-      if (map.getLayer(THEME_LAYER)) map.removeLayer(THEME_LAYER)
-      if (map.getSource(THEME_SOURCE)) map.removeSource(THEME_SOURCE)
-      map.addSource(THEME_SOURCE, { type: 'raster', tiles: [result], tileSize: 256 })
-      // Below the mask, so the outside of the territory reads dimmed.
-      map.addLayer({ id: THEME_LAYER, type: 'raster', source: THEME_SOURCE }, MASK_LAYER)
-      map.setPaintProperty(THEME_LAYER, 'raster-opacity', opacity)
-      map.setPaintProperty(THEME_LAYER, 'raster-resampling', resampling)
-      setVisible(map, THEME_LAYER, true)
-      setFailedKey((prev) => (prev === key ? null : prev))
-    })
-
-    return () => {
-      controller.abort()
-      clearTimeout(retryTimer)
-    }
-  }, [ready, themeId, tileAttempt])
-
-  const unavailable = themeId !== null && failedKey === tileRequestKey(themeRaster(themeId).request)
+  // On the land use tab with the comparator, this map draws the left year and
+  // ComparatorMap the right one over it; every other step, its map year.
+  const comparing = comparator && themeId === 'uso' ? comparator : null
+  const leftFailed = useThemeRaster(loadedMap, themeId, comparing ? String(comparing.left) : undefined, onUnauthorizedRef)
+  const unavailable = leftFailed || (comparing !== null && rightFailed)
 
   return (
     <div className={fullscreen ? 'territorios-mapa territorios-mapa--tela-cheia' : 'territorios-mapa'} onBlur={onBlur}>
@@ -576,6 +332,27 @@ export default function StoryMap({
         </button>
       )}
       <div ref={containerRef} className="territorios-mapa-canvas" />
+      {comparing && loadedMap && (
+        <>
+          <ComparatorMap
+            key={territoryKey}
+            main={loadedMap}
+            territory={territory}
+            year={comparing.right}
+            position={position}
+            onUnauthorizedRef={onUnauthorizedRef}
+            onFailed={setRightFailed}
+          />
+          <YearComparator
+            left={comparing.left}
+            right={comparing.right}
+            position={position}
+            onPosition={(next) => setSplit({ key: territoryKey, position: next })}
+            onChange={comparing.onChange}
+            shares={comparing.shares}
+          />
+        </>
+      )}
       {themeId && !unavailable && <MapLegend legend={themeLegend(themeId)} marker={legendMarker} />}
       {unavailable && <p className="territorios-mapa-aviso" role="status">{UI.mapUnavailable}</p>}
       {createPortal(

@@ -234,7 +234,7 @@ export interface NativeShareYear {
 export interface LandUseThemeData {
   theme: 'uso'
   /**
-   * Every year from the first to the last of LAND_USE_YEARS; null when its
+   * Every year of LAND_USE_SERIES_YEARS, 1985 to 2025; null when its
    * reduction failed, which leaves the step its two years without the chart.
    */
   series: NativeShareYear[] | null

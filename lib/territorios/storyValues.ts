@@ -18,7 +18,8 @@ import {
 import {
   FIRE_FIRST_YEAR,
   FIRE_LAST_YEAR,
-  LAND_USE_YEARS,
+  LAND_USE_FIRST_YEAR,
+  LAND_USE_LAST_YEAR,
   RAIN_FIRST_YEAR,
   RAIN_LAST_YEAR,
 } from '@/config/territorios/story'
@@ -388,7 +389,8 @@ export function fluxChart(data: FluxThemeData, territory: TerritoryPayload): Flu
 
 /** Null when either year has no MapBiomas pixel over the territory. */
 export function landUseChart(data: LandUseThemeData, territory: TerritoryPayload): LandUseChart | null {
-  const [firstYear, lastYear] = LAND_USE_YEARS
+  const firstYear = `${LAND_USE_FIRST_YEAR}` as const
+  const lastYear = `${LAND_USE_LAST_YEAR}` as const
   const from = nativeSharePct(data.areas[firstYear])
   const to = nativeSharePct(data.areas[lastYear])
   if (from === null || to === null) return null

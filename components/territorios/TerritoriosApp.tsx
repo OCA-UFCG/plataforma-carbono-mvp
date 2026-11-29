@@ -21,7 +21,15 @@ import {
 import { CHOOSER, REPORT } from '@/config/territorios/chooserScript'
 import { UI } from '@/config/territorios/storyScript'
 import { RECORTE_DATA_VERSION } from '@/lib/mapa/recorteDataVersion'
+import {
+  comparatorShares,
+  comparatorYearsFor,
+  pickComparatorYear,
+  type ComparatorPick,
+  type ComparatorSide,
+} from '@/lib/territorios/comparator'
 import { rainLegendMarker } from '@/lib/territorios/storyText'
+import { landUseChart } from '@/lib/territorios/storyValues'
 import {
   nextStep,
   previousStep,
@@ -118,6 +126,7 @@ export default function TerritoriosApp({ initialRecorte, initialFeicao, initialE
   const [territoryLoad, setTerritoryLoad] = useState<TerritoryLoad | null>(null)
   const [territoryAttempt, setTerritoryAttempt] = useState(0)
   const [themeLoads, setThemeLoads] = useState<ThemeLoads>({ key: null, entries: {}, retrying: [] })
+  const [comparatorPick, setComparatorPick] = useState<ComparatorPick | null>(null)
 
   const sectionRef = useRef<HTMLElement | null>(null)
   const reportRef = useRef<HTMLDivElement | null>(null)
@@ -139,9 +148,21 @@ export default function TerritoriosApp({ initialRecorte, initialFeicao, initialE
     [themeLoads, territoryKey],
   )
   const retrying = themeLoads.key === territoryKey ? themeLoads.retrying : NO_RETRIES
+  // The comparator's years, which the map draws and the land use chart marks,
+  // kept with the territory they were picked on, as the loads are: another
+  // territory opens on 1985 and 2025, and so does a return to this one, as
+  // its divider does (StoryMap leaves with the territory).
+  if (comparatorPick && comparatorPick.key !== territoryKey) setComparatorPick(null)
+  const comparatorYears = comparatorYearsFor(comparatorPick, territoryKey)
+  const mapYears = useMemo(() => [comparatorYears.left, comparatorYears.right] as const, [comparatorYears.left, comparatorYears.right])
   const screen = !type ? 'intro' : !featureId ? 'search' : 'story'
 
   const onUnauthorized = useCallback(() => setExpired(true), [])
+
+  const changeComparatorYear = useCallback((side: ComparatorSide, year: number) => {
+    if (!territoryKey) return
+    setComparatorPick((prev) => pickComparatorYear(prev, territoryKey, side, year))
+  }, [territoryKey])
 
   // Tabs replace the entry; screens push one (see goTo).
   useEffect(() => {
@@ -355,6 +376,17 @@ export default function TerritoriosApp({ initialRecorte, initialFeicao, initialE
     ? rainLegendMarker({ territory: payload, type, response: rainLoad.response, script })
     : null
 
+  // Each comparator pill's native vegetation, from the land use tab's yearly series.
+  const landUseLoad = entries.uso
+  const shares = useMemo(() => {
+    const response = landUseLoad?.kind === 'ready' ? landUseLoad.response : null
+    const data = response?.status === 'available' && response.data?.theme === 'uso' ? response.data : null
+    return comparatorShares(data && payload ? landUseChart(data, payload)?.series.here : null)
+  }, [landUseLoad, payload])
+  const comparator = tab === 'uso'
+    ? { left: comparatorYears.left, right: comparatorYears.right, onChange: changeComparatorYear, shares }
+    : undefined
+
   const names = payload && type ? territoryNames(payload, type) : null
 
   // At the foot of the content column: back to the previous tab, or out of the
@@ -465,6 +497,7 @@ export default function TerritoriosApp({ initialRecorte, initialFeicao, initialE
               load={isTheme(tab) ? loads[tab] : LOADING}
               expired={expired}
               onRetry={() => { if (isTheme(tab)) retryTheme(tab) }}
+              mapYears={mapYears}
             />
             {stepNav}
           </div>
@@ -472,7 +505,13 @@ export default function TerritoriosApp({ initialRecorte, initialFeicao, initialE
           {/* A region, not an aside: a named aside inside the section's region
               is a complementary landmark that is not top level. */}
           <section className="territorios-relatorio-mapa territorios-no-print" aria-label={UI.mapPanel}>
-            <StoryMap territory={payload} step={tab} legendMarker={legendMarker} onUnauthorized={onUnauthorized} />
+            <StoryMap
+              territory={payload}
+              step={tab}
+              legendMarker={legendMarker}
+              onUnauthorized={onUnauthorized}
+              comparator={comparator}
+            />
           </section>
         </div>
       )}

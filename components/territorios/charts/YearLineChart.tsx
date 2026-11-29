@@ -8,6 +8,10 @@
 // use draws the territory's native vegetation against the Caatinga's, whose
 // line is dashed and thinner, so the two differ by more than their color.
 //
+// The years the map draws, on the land use tab its comparator's two (Figma
+// 19591:13217), are marked as well: a dashed rule, an open circle on the first
+// line and the year over the plot.
+//
 // The years are what a screen reader reads: a group named by the chart's
 // heading and described by its keys, and one image per year, "2025: Paraíba
 // 57%, Caatinga 63%". The selection, the keys and the focus follow
@@ -49,6 +53,8 @@ export interface YearLineChartProps {
   labelledBy?: string
   /** A year as a screen reader reads it: "2025: Paraíba 57%, Caatinga 63%". */
   yearLabel:   (year: number) => string
+  /** Up to two years to mark, in any order: the years the map draws. Those off the chart are left out. */
+  marks?:      readonly number[]
 }
 
 /** The fixed share axis: every quarter. */
@@ -76,6 +82,22 @@ export function linePath(points: YearLinePoint[], first: number, span: number): 
   return parts.join(' ')
 }
 
+/** A mark's label box, as wide as a year in Inter 11, and the gap kept between two. */
+const MARK_LABEL_PX = 28
+const MARK_GAP_PX = 4
+
+/**
+ * Where a mark's year label starts, as a CSS length over the plot. The earlier
+ * year's ends at its rule and the later one's starts at it, as the frame draws
+ * 1985 and 2025 from their rules inwards once kept on the plot; two close
+ * years push each other apart rather than overlap. `earlier` is the earlier
+ * mark's place, given for the later one.
+ */
+function markLabelLeft(xPct: number, earlier: number | null): string {
+  if (earlier === null) return `max(0px, min(${xPct}% - ${MARK_LABEL_PX}px, 100% - ${2 * MARK_LABEL_PX + MARK_GAP_PX}px))`
+  return `min(100% - ${MARK_LABEL_PX}px, max(${xPct}%, ${earlier}% + ${MARK_GAP_PX}px, ${MARK_LABEL_PX + MARK_GAP_PX}px))`
+}
+
 /**
  * A line's key in the summary and the legend, as thick as the line: 20 × 3,
  * or 20 × 2 for the dashed one. Solid either way, as the frames draw it.
@@ -85,7 +107,7 @@ export function LineKey({ color, dashed }: { color: string; dashed?: boolean }) 
 }
 
 export default function YearLineChart({
-  lines, selected, onSelect, onLeave, instruction, labelledBy, yearLabel,
+  lines, selected, onSelect, onLeave, instruction, labelledBy, yearLabel, marks = [],
 }: YearLineChartProps) {
   const instructionId = useId()
   const years = lines[0]?.points.map((p) => p.year) ?? []
@@ -94,6 +116,9 @@ export default function YearLineChart({
   const span = Math.max(last - first, 1)
   const xPct = (year: number) => round2(((year - first) / span) * 100)
   const { selectedAt, tabAt, itemRef, groupHandlers } = useYearSelection({ years, selected, onSelect, onLeave })
+  // In order and once each, so the earlier mark's label goes left of the later one's.
+  const marked = [...new Set(marks)].filter((year) => years.includes(year)).sort((a, b) => a - b).slice(0, 2)
+  const firstLine = lines[0]
 
   return (
     <div className="tg-ylines">
@@ -114,6 +139,30 @@ export default function YearLineChart({
             />
           ))}
         </svg>
+        {marked.length > 0 && (
+          // Under the selected year's rule and dots; the summary's "No mapa" says it in words.
+          <div className="tg-ylines-marks" aria-hidden="true">
+            {marked.map((year) => {
+              const value = firstLine?.points.find((p) => p.year === year)?.value
+              return (
+                <span key={year} className="tg-ylines-mark" style={{ left: `${xPct(year)}%` }}>
+                  {value !== null && value !== undefined && Number.isFinite(value) && (
+                    <span className="tg-ylines-mark-dot" style={{ bottom: `${round2(onAxis(value))}%`, borderColor: firstLine.color }} />
+                  )}
+                </span>
+              )
+            })}
+            {marked.map((year, i) => (
+              <span
+                key={year}
+                className={i === 0 ? 'tg-ylines-mark-label tg-ylines-mark-label--before' : 'tg-ylines-mark-label'}
+                style={{ left: markLabelLeft(xPct(year), i === 0 ? null : xPct(marked[0])) }}
+              >
+                {year}
+              </span>
+            ))}
+          </div>
+        )}
         {/* The spec's pattern (Charts): a group of role=img years with a roving tabindex, the keys and the pointer moving the selection (useYearSelection). */}
         <div
           role="group"

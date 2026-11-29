@@ -10,6 +10,7 @@ import { StoryScriptProvider } from '@/components/territorios/StoryScriptContext
 import StepIcon from '@/components/territorios/StepIcon'
 import TerritoryChooser from '@/components/territorios/TerritoryChooser'
 import TypeCards from '@/components/territorios/TypeCards'
+import YearComparator, { type YearComparatorProps } from '@/components/territorios/YearComparator'
 import ThemeStep from '@/components/territorios/ThemeStep'
 import { TERRITORY_TYPES, type TerritoryType } from '@/config/territorios/story'
 import { copyFromEntry } from '@/lib/content/site/model'
@@ -214,6 +215,67 @@ describe('MapLegend', () => {
   })
 })
 
+describe('YearComparator', () => {
+  // Figma 19591:17345, "Comparador de anos (swipe)": the divider and the two pills.
+  const props = (over: Partial<YearComparatorProps> = {}): YearComparatorProps => ({
+    left: 1985, right: 2025, position: 50, onPosition: noop, onChange: noop, shares: { 1985: 69.2, 2025: 57.38 }, ...over,
+  })
+  const selects = (markup: string) => [...markup.matchAll(/<select([^>]*)>(.*?)<\/select>/g)].map(([, attrs, inner]) => ({
+    label:    /aria-label="([^"]+)"/.exec(attrs)?.[1],
+    options:  [...inner.matchAll(/<option value="(\d{4})"[^>]*>(\d{4})<\/option>/g)].map((m) => Number(m[1])),
+    selected: /<option value="(\d{4})" selected="">/.exec(inner)?.[1],
+  }))
+
+  it('opens on a slider at 50%, from 0 to 100, that names both years and where it stands', () => {
+    const markup = html(YearComparator, props())
+    const slider = /<div([^>]*role="slider"[^>]*)>/.exec(markup)?.[1] ?? ''
+    expect(slider).toContain('aria-label="Divisor entre os anos"')
+    expect(slider).toContain('aria-valuemin="0"')
+    expect(slider).toContain('aria-valuemax="100"')
+    expect(slider).toContain('aria-valuenow="50"')
+    expect(slider).toContain('aria-valuetext="1985 à esquerda e 2025 à direita; divisor em 50%"')
+    expect(slider).toContain('tabindex="0"')
+    expect(slider).toContain('style="left:50%"')
+    expect(markup).toContain('class="territorios-mapa-divisor-alca"')
+  })
+
+  it('reads a dragged position as a whole percent', () => {
+    const slider = /<div([^>]*role="slider"[^>]*)>/.exec(html(YearComparator, props({ left: 1990, right: 2010, position: 37.6 })))?.[1] ?? ''
+    expect(slider).toContain('aria-valuenow="38"')
+    expect(slider).toContain('aria-valuetext="1990 à esquerda e 2010 à direita; divisor em 38%"')
+    expect(slider).toContain('style="left:37.6%"')
+  })
+
+  it('offers every year from 1985 to 2025 in each pill, with that year\'s native vegetation', () => {
+    const markup = html(YearComparator, props())
+    const all = Array.from({ length: 41 }, (_, i) => 1985 + i)
+    expect(selects(markup)).toEqual([
+      { label: 'Ano à esquerda', options: all, selected: '1985' },
+      { label: 'Ano à direita', options: all, selected: '2025' },
+    ])
+    expectInOrder(markup, ['69% vegetação nativa', '57% vegetação nativa'])
+    // Each select is described by its share.
+    const described = [...markup.matchAll(/<select[^>]*aria-describedby="([^"]+)"/g)].map((m) => m[1])
+    expect(described).toHaveLength(2)
+    for (const id of described) expect(markup).toMatch(new RegExp(`id="${id}"[^>]*>\\d+% vegetação nativa<`))
+  })
+
+  it('shows a year without its share while the series loads, or where it has none', () => {
+    const none: Record<number, number | null>[] = [{}, { 1985: null, 2025: null }]
+    for (const shares of none) {
+      const markup = html(YearComparator, props({ shares }))
+      expect(markup).not.toContain('vegetação nativa')
+      expect(markup).not.toContain('aria-describedby')
+      expect(selects(markup).map((s) => s.selected)).toEqual(['1985', '2025'])
+      expect(markup).not.toMatch(/NaN|undefined|null/)
+    }
+  })
+
+  it('prints a share under 0,1% as "< 0,1%"', () => {
+    expect(html(YearComparator, props({ shares: { 1985: 0.04, 2025: 12.5 } }))).toContain('&lt; 0,1% vegetação nativa')
+  })
+})
+
 describe('StepIcon', () => {
   it('places an inner glyph at its inset inside the 24 px box', () => {
     const markup = html(StepIcon, { step: 'fluxo' })
@@ -350,7 +412,10 @@ const CAMPINA_GRANDE_LAND_USE_PAYLOAD: TerritoryPayload = { ...CAMPINA_GRANDE, b
  * vegetation (class 3) and pasture (15). `series` is null where its
  * reduction failed.
  */
-function landUse(native: { year: number; sharePct: number }[], series: typeof native | null = native): ThemeResponse {
+function landUse(
+  native: { year: number; sharePct: number }[],
+  series: { year: number; sharePct: number | null }[] | null = native,
+): ThemeResponse {
   const share = (year: number) => native.find((p) => p.year === year)!.sharePct
   return {
     recorteId: 'estados', featureId: 'paraiba', theme: 'uso', status: 'available', origin: 'zonal', coarseScaleM: null,
@@ -672,6 +737,60 @@ describe('ThemeStep', () => {
     expect(markup).not.toContain('role="group"')
     expect(markup).not.toContain('tg-ylines')
     expect(markup).not.toMatch(/NaN|undefined|Infinity/)
+  })
+
+  it('keeps the cards without the chart when no year of the series has a value', () => {
+    const empty = PB_NATIVE.map((p) => ({ year: p.year, sharePct: null }))
+    const markup = html(ThemeStep, {
+      ...STEP, territory: PARAIBA_LAND_USE_PAYLOAD, type: typeOf('estado'), step: 'uso', load: { kind: 'ready', response: landUse(PB_NATIVE, empty) },
+    })
+    expectInOrder(markup, ['Paraíba em 2025', '57', 'Caatinga em 2025', '63', 'Por que o uso da terra importa?'])
+    expect(markup).not.toContain('Quanto a vegetação nativa mudou?')
+    expect(markup).not.toContain('tg-ylines')
+    expect(markup).not.toMatch(/NaN|undefined|Infinity/)
+  })
+
+  // Figma 19591:13217 draws the comparator's two years on the chart.
+  it('marks the two years the map compares on the chart, 1985 and 2025 by default', () => {
+    const markup = html(ThemeStep, {
+      ...STEP, territory: CAMPINA_GRANDE_LAND_USE_PAYLOAD, step: 'uso', load: { kind: 'ready', response: landUse(CG_NATIVE) },
+    })
+    expect(markup.match(/class="tg-ylines-mark"/g)).toHaveLength(2)
+    expect(markup).toContain('<span class="tg-ylines-mark" style="left:0%">')
+    expect(markup).toContain('<span class="tg-ylines-mark" style="left:100%">')
+    expect([...markup.matchAll(/class="tg-ylines-mark-label[^"]*"[^>]*>(\d{4})</g)].map((m) => m[1])).toEqual(['1985', '2025'])
+  })
+
+  describe('with the years the map compares', () => {
+    const at = (selectedYears: readonly [number, number]) => html(ThemeStep, {
+      ...STEP, territory: PARAIBA_LAND_USE_PAYLOAD, type: typeOf('estado'), step: 'uso',
+      load: { kind: 'ready', response: landUse(PB_NATIVE) }, mapYears: selectedYears,
+    })
+    /** The summary row over the chart: its year, its values and its note. */
+    const summaryRow = (markup: string) => plainText(/<div class="tg-summary">.*?<\/div>/.exec(markup)?.[0] ?? '')
+
+    it('marks both years on the chart', () => {
+      const markup = at([1990, 2010])
+      expect([...markup.matchAll(/class="tg-ylines-mark-label[^"]*"[^>]*>(\d{4})</g)].map((m) => m[1])).toEqual(['1990', '2010'])
+      expect(markup).toContain('<span class="tg-ylines-mark" style="left:12.5%">')
+      expect(markup).toContain('<span class="tg-ylines-mark" style="left:62.5%">')
+    })
+
+    // Figma 19591:17345: "Os números do cartão e da pílula atualizam ao trocar o ano".
+    it('opens the summary row on the right year, marked "No mapa", the cards staying on 2025', () => {
+      const markup = at([1985, 2000])
+      expect(summaryRow(markup)).toBe('200065%Paraíba69%CaatingaNo mapa')
+      expect(markup).toMatch(/class="tg-yline tg-yline--selected"[^>]*aria-label="2000: Paraíba 65%, Caatinga 69%" tabindex="0"/)
+      expectInOrder(markup, ['Paraíba em 2025', '57', 'Caatinga em 2025', '63', 'Quanto a vegetação nativa mudou?'])
+    })
+
+    it('leaves the summary row alone when only the left year changes', () => {
+      expect(summaryRow(at([1990, 2025]))).toBe('202557%Paraíba63%CaatingaNo mapa')
+    })
+
+    it('falls back to 2025 when the right year is not on the chart', () => {
+      expect(summaryRow(at([1985, 1900]))).toBe('202557%Paraíba63%Caatinga')
+    })
   })
 
   it('says "sem dado" where MapBiomas has no pixel, with no card and no chart', () => {

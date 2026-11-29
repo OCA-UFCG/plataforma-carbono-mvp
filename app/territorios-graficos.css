@@ -618,6 +618,51 @@
   height: 11px;
 }
 
+/* The years the map draws (Figma 19591:13217): a 1 px rule dashed 3 3 in
+   the ink from 6 above the plot to its axis, an open circle on the
+   territory's line and the year over the plot, 22 above it. */
+.tg-ylines-marks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.tg-ylines-mark {
+  position: absolute;
+  top: -6px;
+  bottom: 0;
+  width: 1px;
+  margin-left: -0.5px;
+  background: repeating-linear-gradient(to bottom, var(--bg-texto-primario, #001d27) 0 3px, transparent 3px 6px);
+}
+
+/* 9 across with a 2,5 px ring in the line's color, filled with the surface. */
+.tg-ylines-mark-dot {
+  position: absolute;
+  left: 50%;
+  box-sizing: border-box;
+  width: 11.5px;
+  height: 11.5px;
+  border: 2.5px solid;
+  border-radius: 50%;
+  background: var(--bg-fundo, #fefefb);
+  transform: translate(-50%, 50%);
+}
+
+/* A year label: its box as wide as MARK_LABEL_PX (YearLineChart), the
+   earlier year's text against its right edge, the later one's against its left. */
+.tg-ylines-mark-label {
+  position: absolute;
+  top: -22px;
+  width: 28px;
+  white-space: nowrap;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.tg-ylines-mark-label--before {
+  text-align: right;
+}
+
 /* A line's key in the summary and the legend, as thick as the line. */
 .tg-line-key {
   flex: none;

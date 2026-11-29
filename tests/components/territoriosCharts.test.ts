@@ -291,6 +291,54 @@ describe('YearLineChart', () => {
     expect(markup).not.toContain('tg-yline--selected')
   })
 
+  // The years the map's comparator draws (Figma 19591:13217): a dashed rule
+  // at each, an open circle on the territory's line and the year over the plot.
+  const markLabels = (markup: string) =>
+    [...markup.matchAll(/<span class="tg-ylines-mark-label( tg-ylines-mark-label--before)?" style="left:([^"]+)">(\d{4})<\/span>/g)]
+      .map((m) => [m[3], m[2], m[1] ? 'before' : 'after'])
+
+  it('marks the map\'s two years with a dashed rule, an open circle on the territory line and the year over the plot', () => {
+    const markup = html(YearLineChart, props({ marks: [1985, 2025] }))
+    expect(markup.match(/class="tg-ylines-mark"/g)).toHaveLength(2)
+    expect(markup).toContain('<span class="tg-ylines-mark" style="left:0%"><span class="tg-ylines-mark-dot" style="bottom:34.04%;border-color:#27725b"></span></span>')
+    expect(markup).toContain('<span class="tg-ylines-mark" style="left:100%"><span class="tg-ylines-mark-dot" style="bottom:32.25%;border-color:#27725b"></span></span>')
+    // The earlier year's label ends at its rule and the later one's starts at
+    // it, each kept on the plot: 1985 starts at the left edge, 2025 ends at the right one.
+    expect(markLabels(markup)).toEqual([
+      ['1985', 'max(0px, min(0% - 28px, 100% - 60px))', 'before'],
+      ['2025', 'min(100% - 28px, max(100%, 0% + 4px, 32px))', 'after'],
+    ])
+    // Under the selected year's rule and dots, which follow them in the markup.
+    expect(markup.indexOf('tg-ylines-mark')).toBeLessThan(markup.indexOf('tg-yline-rule'))
+    expect(markup).not.toMatch(/NaN|undefined|Infinity/)
+  })
+
+  it('places the marks in order whichever side holds the earlier year', () => {
+    const markup = html(YearLineChart, props({ marks: [2010, 1990] }))
+    expect(markLabels(markup)).toEqual([
+      ['1990', 'max(0px, min(12.5% - 28px, 100% - 60px))', 'before'],
+      ['2010', 'min(100% - 28px, max(62.5%, 12.5% + 4px, 32px))', 'after'],
+    ])
+  })
+
+  it('draws one mark for two equal years, none for a year off the chart, and none without marks', () => {
+    expect(html(YearLineChart, props({ marks: [2000, 2000] })).match(/class="tg-ylines-mark"/g)).toHaveLength(1)
+    expect(html(YearLineChart, props({ marks: [1900, 2000] })).match(/class="tg-ylines-mark"/g)).toHaveLength(1)
+    expect(html(YearLineChart, props())).not.toContain('tg-ylines-mark')
+    expect(html(YearLineChart, props({ marks: [] }))).not.toContain('tg-ylines-mark')
+  })
+
+  it('keeps the rule but leaves the circle out where the territory line has no value', () => {
+    const values: (number | null)[] = [...CG]
+    values[0] = null
+    const markup = html(YearLineChart, props({
+      marks: [1985, 2025],
+      lines: [{ label: 'Campina Grande', color: LAND_USE_LINE_COLORS.here, points: yearly(values) }],
+    }))
+    expect(markup.match(/class="tg-ylines-mark"/g)).toHaveLength(2)
+    expect(markup.match(/class="tg-ylines-mark-dot"/g)).toHaveLength(1)
+  })
+
   it('draws a line\'s key as thick as the line: 3 px solid, 2 px for the dashed one', () => {
     expect(html(LineKey, { color: '#27725b' })).toBe('<span class="tg-line-key" style="background:#27725b" aria-hidden="true"></span>')
     expect(html(LineKey, { color: '#526f78', dashed: true }))

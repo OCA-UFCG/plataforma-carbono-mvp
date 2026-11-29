@@ -145,8 +145,21 @@ export const FLUX_COARSE_SCALE_M = 100
  */
 export const RAIN_POINT_BELOW_HA = 3_100
 
-/** The first year of MapBiomas and the last whole one, as the rain step shows it. */
-export const LAND_USE_YEARS = ['1985', '2025'] as const
+/**
+ * The first year of MapBiomas and the last whole one, as the rain step shows
+ * it: the step's figures read their areas (keyed '1985' and '2025').
+ */
+export const LAND_USE_FIRST_YEAR = 1985
+export const LAND_USE_LAST_YEAR = 2025
+/**
+ * Every year from the first to the last: the yearly series, the years the map's
+ * comparator offers and so the land use tiles served without a session
+ * (lib/territorios/storyTiles.ts).
+ */
+export const LAND_USE_SERIES_YEARS: readonly number[] = Array.from(
+  { length: LAND_USE_LAST_YEAR - LAND_USE_FIRST_YEAR + 1 },
+  (_, i) => LAND_USE_FIRST_YEAR + i,
+)
 export const RAIN_FIRST_YEAR = 1985
 /** The rain step shows the last whole year, the one before the current. */
 export const RAIN_LAST_YEAR = 2025

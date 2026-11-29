@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import appConfig from '@/config/mapa/layers.json'
-import { LAND_USE_YEARS, STORY_THEMES } from '@/config/territorios/story'
+import { LAND_USE_FIRST_YEAR, LAND_USE_LAST_YEAR, LAND_USE_SERIES_YEARS, STORY_THEMES } from '@/config/territorios/story'
 import { themeRaster, type TileRequest } from '@/lib/territorios/mapStyle'
 import { isStoryTileRequest } from '@/lib/territorios/storyTiles'
 import type { RasterLayerConfig } from '@/types/mapa'
@@ -13,7 +13,21 @@ const story = (theme: Parameters<typeof themeRaster>[0], year?: string) => asBod
 describe('isStoryTileRequest', () => {
   it('accepts every request the story map makes', () => {
     for (const theme of STORY_THEMES) expect(isStoryTileRequest(story(theme.id)), theme.id).toBe(true)
-    for (const year of LAND_USE_YEARS) expect(isStoryTileRequest(story('uso', year)), year).toBe(true)
+    for (const year of LAND_USE_SERIES_YEARS) expect(isStoryTileRequest(story('uso', String(year))), String(year)).toBe(true)
+  })
+
+  // The year comparator draws land use in any year of MapBiomas the story reads.
+  it('accepts land use in every year from 1985 to 2025, and in no other', () => {
+    expect([LAND_USE_FIRST_YEAR, LAND_USE_LAST_YEAR]).toEqual([1985, 2025])
+    expect(LAND_USE_SERIES_YEARS).toHaveLength(41)
+    expect(isStoryTileRequest(story('uso', '1990'))).toBe(true)
+    expect(isStoryTileRequest(story('uso', '1984'))).toBe(false)
+    expect(isStoryTileRequest(story('uso', '2026'))).toBe(false)
+  })
+
+  it('accepts the other years for land use alone', () => {
+    expect(isStoryTileRequest(story('chuva', '1990'))).toBe(false)
+    expect(isStoryTileRequest(story('fogo', '1990'))).toBe(false)
   })
 
   it('ignores the order of the keys', () => {
@@ -28,7 +42,7 @@ describe('isStoryTileRequest', () => {
       { ...chuva, visParams: { ...chuva.visParams, max: chuva.visParams.max + 1 } },
       { ...chuva, clipId: 'bioma' },
       { ...chuva, classify: { numClasses: 5, method: 'jenks' } },
-      story('uso', '2000'),
+      { ...story('uso', '1990'), temporalDate: '1990-06-01' },
     ]) {
       expect(isStoryTileRequest(body), JSON.stringify(body).slice(0, 80)).toBe(false)
     }
