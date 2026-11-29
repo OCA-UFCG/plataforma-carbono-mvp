@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isPlainKey, moveSelection, niceTicks } from '@/lib/territorios/chartScale'
+import { isPlainKey, moveSelection, niceTicks, pickedYear, tickDecimals } from '@/lib/territorios/chartScale'
 
 describe('niceTicks', () => {
   it('takes the smallest step of 1, 2, 2,5, 3 or 5 × 10ⁿ that covers the maximum in at most six ticks from 0', () => {
@@ -56,5 +56,32 @@ describe('moveSelection', () => {
     expect(moveSelection('ArrowUp', 12, 41)).toBeNull()
     expect(moveSelection('Tab', 12, 41)).toBeNull()
     expect(moveSelection('Enter', 12, 41)).toBeNull()
+  })
+})
+
+describe('tickDecimals', () => {
+  it('gives the ticks the decimals their step needs, the same for all of them', () => {
+    expect(tickDecimals([0, 0.3, 0.6, 0.9, 1.2, 1.5])).toBe(1) // Paraíba's fire axis: "0,0%" to "1,5%"
+    expect(tickDecimals([0, 0.2, 0.4, 0.6])).toBe(1) // Campina Grande's
+    expect(tickDecimals([0, 0.25, 0.5, 0.75, 1, 1.25])).toBe(2)
+    expect(tickDecimals([0, 250, 500, 750])).toBe(0)
+    expect(tickDecimals([0, 0.0005, 0.001])).toBe(3)
+  })
+})
+
+// The year a chart shows is the one picked on it while the territory is the
+// one it was picked on and the chart still draws it, or the chart's default
+// (Review Focus 5: a year from the previous territory never shows).
+describe('pickedYear', () => {
+  const years = [2001, 2002, 2003]
+
+  it('keeps the year picked on this territory while the chart draws it', () => {
+    expect(pickedYear({ key: 'estados|paraiba', year: 2002 }, 'estados|paraiba', years, 2003)).toBe(2002)
+  })
+
+  it('falls back to the default with nothing picked, on another territory, or for a year not drawn', () => {
+    expect(pickedYear(null, 'estados|paraiba', years, 2003)).toBe(2003)
+    expect(pickedYear({ key: 'municipios|campina-grande', year: 2002 }, 'estados|paraiba', years, 2003)).toBe(2003)
+    expect(pickedYear({ key: 'estados|paraiba', year: 1999 }, 'estados|paraiba', years, 2003)).toBe(2003)
   })
 })

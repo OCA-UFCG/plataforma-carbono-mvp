@@ -71,15 +71,35 @@ export const LAND_USE_LINE_COLORS = {
 } as const
 
 /**
- * Years with fire 1985-2023, lightest to darkest, in the recurrence chart and
- * on the map. The map leaves "never" transparent: the frequency is masked
+ * Years with fire 1985-2023, lightest to darkest, as the Fogo frames draw
+ * them (Figma 19591:12454): the recurrence bars, the swatches of their table
+ * and the map. The map leaves "never" transparent: the frequency is masked
  * where nothing ever burned.
  */
 export const FIRE_COLORS = {
-  never:     '#bfcace',
-  once:      '#e0a46b',
-  twoToFour: '#c0612b',
-  fivePlus:  '#7a2e12',
+  never:     '#e6eaeb',
+  once:      '#f2b36b',
+  twoToFour: '#d9702b',
+  fivePlus:  '#8f2d0f',
+} as const
+
+/**
+ * The bars of the yearly burned share and their legend's swatch, the
+ * handoff's "Fogo #d9702b" (19591:17345): 3.3:1 on the surface, no outline.
+ * The tab's #c2561f reads 4.47:1, enough only for its title, its icon and
+ * the big figures; small text in the fire family, which the frames do not
+ * draw yet, would take the handoff's "texto #9a4a12".
+ */
+export const FIRE_YEAR_COLOR = '#d9702b'
+
+/**
+ * The Fogo tab's big figures (Figma 19591:12454, 19591:13358): the
+ * territory's in the tab's color, the Caatinga's in the anchor green, as the
+ * frames draw them. The biome alone takes the territory's.
+ */
+export const FIRE_FIGURE_COLORS = {
+  here:  '#c2561f',
+  biome: '#587c22',
 } as const
 
 /** GFW net flux, two classes on the map. */

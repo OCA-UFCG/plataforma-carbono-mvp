@@ -165,82 +165,111 @@
   box-shadow: 0 0 0 2px var(--bg-fundo, #fefefb);
 }
 
-/* LevelsBar */
+/* LevelsBar (Figma 19591:12454): a row per region, its name in Inter Medium
+   13/20 and 12 from the bar; the bar 22 high inside a 1 px outline, its
+   levels side by side, a level of any share at least 2 wide. Rows 10 apart;
+   the bar runs to the column's edge, as the Campina Grande frame draws it. */
 
-.tg-levels-rows {
+.tg-levels {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
-  gap: 8px 12px;
+  gap: 10px 12px;
   align-items: center;
+}
+
+.tg-levels-row {
+  display: contents;
+}
+
+.tg-levels-name {
+  min-width: 64px;
+  font-family: var(--font-ui, 'Inter'), sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--bg-texto-primario, #001d27);
 }
 
 .tg-levels-bar {
   display: flex;
-  gap: 2px;
-  height: 28px;
+  box-sizing: border-box;
+  height: 22px;
   min-width: 0;
+  border: 1px solid var(--bg-borda, #526f78);
+  border-radius: 6px;
+  overflow: hidden;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
 }
 
-.tg-levels-bar--empty {
-  border: 1px dashed var(--am-400, #526f78);
-  border-radius: 4px;
-}
-
-.tg-seg {
-  container: tg-seg / inline-size;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 1;
-  flex-basis: 0;
+.tg-levels-seg {
+  flex: 1 1 0;
   min-width: 2px;
-  color: var(--bg-texto-primario, #001d27);
 }
 
-.tg-seg:last-child {
-  border-radius: 0 4px 4px 0;
-}
+/* The report's table (Figma 19591:12454, 19591:12689): the head in Inter
+   Medium 12/16 over a 1 px #bfcace rule, rows 37 high over 1 px #e6eaeb
+   rules, a 14 × 14 swatch 8 before each name, the figures in Rubik Bold
+   16/20 against their column's right edge, as the frames align them. The
+   Estoque tab's composition shares it. */
 
-.tg-seg-label {
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-/* A share is written inside its segment only where "100,0%" fits; the legend
- * always carries it. */
-@container tg-seg (max-width: 51.9px) {
-  .tg-seg-label {
-    display: none;
-  }
-}
-
-.tg-levels-legend {
-  display: grid;
-  gap: 4px 16px;
-  align-items: center;
-  margin-top: 16px;
+.territorios-tabela {
+  width: 100%;
+  border-collapse: collapse;
   font-size: 14px;
   line-height: 20px;
+  color: var(--foreground, #292829);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
 }
 
-.tg-levels-head {
+.territorios-tabela th,
+.territorios-tabela td {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--am-100, #e6eaeb);
+  vertical-align: middle;
+}
+
+.territorios-tabela thead th,
+.territorios-tabela thead td {
+  border-bottom-color: var(--am-200, #bfcace);
+}
+
+.territorios-tabela thead th {
+  font-family: var(--font-ui, 'Inter'), sans-serif;
   font-size: 12px;
+  font-weight: 500;
   line-height: 16px;
   text-align: right;
   color: var(--am-400, #526f78);
 }
 
-.tg-levels-value {
-  text-align: right;
+.territorios-tabela tbody th {
+  font-weight: 400;
+  text-align: left;
 }
 
-.tg-legend-name {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
+/* 170 of the column's 754, as wide as on a phone the names still fit. */
+.territorios-tabela tbody td {
+  width: 22.5%;
+  padding-left: 16px;
+  font-size: 16px;
+  font-weight: 700;
+  text-align: right;
+  white-space: nowrap;
+  color: var(--bg-texto-primario, #001d27);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.territorios-tabela-amostra {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  margin-right: 8px;
+  border: 1px solid var(--bg-borda, #526f78);
+  border-radius: 3px;
+  vertical-align: -2px;
 }
 
 /* The redesigned tabs' charts (Figma 19591:12116): each under its question,
@@ -674,111 +703,72 @@
   height: 2px;
 }
 
-/* YearBars */
+/* A forced-colors (high-contrast) theme paints every background in its own
+   Canvas, which would wipe the bars, the dots, the keys and the swatches
+   out, and drops the gradients the dashed lines are drawn with. The marks
+   whose color is the data keep it; the selection, its pointer and rule take
+   the theme's Highlight, and the mean, the map's years and the mean's key
+   its CanvasText, so every mark stays in sight. The faint grid falls away,
+   as the theme draws it; the axis keeps its labels. */
+@media (forced-colors: active) {
+  .tg-ybar-fill,
+  .tg-ylines-svg,
+  .tg-yline-dot,
+  .tg-ylines-mark-dot,
+  .tg-line-key,
+  .tg-swatch,
+  .territorios-tabela-amostra {
+    forced-color-adjust: none;
+  }
 
-/* The plot with its percent axis on the left, the years under it and the
-   axis name turned along the left edge. */
-.tg-yearbars-frame {
-  display: grid;
-  grid-template-columns: 16px 32px minmax(0, 1fr);
-  grid-template-rows: 120px auto;
-  column-gap: 4px;
-  margin-top: 4px;
-}
+  .tg-ybar--selected .tg-ybar-fill,
+  .tg-ybar:focus-visible .tg-ybar-fill,
+  .tg-ybar--empty.tg-ybar--selected::before,
+  .tg-ybar--empty:focus-visible::before,
+  .tg-yline:focus-visible {
+    outline-color: Highlight;
+  }
 
-.tg-yearbars-unit {
-  grid-column: 1;
-  grid-row: 1;
-  align-self: center;
-  justify-self: center;
-  writing-mode: vertical-rl;
-  transform: rotate(180deg);
-  font-size: 12px;
-  line-height: 16px;
-  white-space: nowrap;
-  color: var(--am-400, #526f78);
-}
+  .tg-ybar-pointer {
+    forced-color-adjust: none;
+    border-top-color: Highlight;
+  }
 
-.tg-yearbars-axis {
-  position: relative;
-  grid-column: 2;
-  grid-row: 1;
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--am-400, #526f78);
-}
+  .tg-yline-rule {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
 
-.tg-yearbars-axis span {
-  position: absolute;
-  right: 0;
-  transform: translateY(50%);
-}
+  /* The dot's ring parts it from the line, in the page's color as drawn. */
+  .tg-yline-dot {
+    border-color: Canvas;
+  }
 
-.tg-yearbars-years {
-  position: relative;
-  grid-column: 3;
-  grid-row: 2;
-  height: 20px;
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--am-400, #526f78);
-}
+  .tg-ylines-mark-dot {
+    background: Canvas;
+  }
 
-.tg-yearbars-years span {
-  position: absolute;
-  top: 4px;
-  transform: translateX(-50%);
-}
+  .territorios-tabela-amostra {
+    border-color: CanvasText;
+  }
 
-.tg-yearbars-plot {
-  position: relative;
-  grid-column: 3;
-  grid-row: 1;
-  display: flex;
-  align-items: flex-end;
-  gap: 2px;
-  border-left: 1px solid var(--am-400, #526f78);
-  border-bottom: 1px solid var(--am-400, #526f78);
-}
+  .tg-ybars-mean,
+  .tg-ylines-mark,
+  .tg-ybars-legend-mean {
+    forced-color-adjust: none;
+  }
 
-.tg-yearbars-col {
-  display: flex;
-  align-items: flex-end;
-  flex: 1 1 0;
-  min-width: 0;
-  height: 100%;
-}
+  .tg-ybars-mean {
+    background: repeating-linear-gradient(to right, CanvasText 0 5px, transparent 5px 9px);
+  }
 
-.tg-yearbars-bar {
-  width: 100%;
-  min-height: 1px;
-  border-radius: 1px 1px 0 0;
-}
+  .tg-ylines-mark {
+    background: repeating-linear-gradient(to bottom, CanvasText 0 3px, transparent 3px 6px);
+  }
 
-.tg-yearbars-ref {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: clamp(0px, calc(var(--at) - 1px), calc(100% - 2px));
-  height: 2px;
-  box-shadow: 0 0 0 1px var(--bg-fundo, #fefefb);
-  pointer-events: none;
-}
-
-.tg-yearbars-ref-label {
-  position: absolute;
-  right: 0;
-  bottom: 4px;
-  padding: 0 4px;
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--bg-texto-primario, #001d27);
-  background: var(--bg-fundo, #fefefb);
-}
-
-.tg-yearbars-ref--high .tg-yearbars-ref-label {
-  bottom: auto;
-  top: 4px;
+  .tg-ybars-legend-mean {
+    background: CanvasText;
+  }
 }
 
 /* Rain class bar (RainClassBar, Figma 19591:12116): the three classes named

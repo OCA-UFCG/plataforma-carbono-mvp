@@ -3,16 +3,15 @@ import { createElement, type ComponentType } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import ComparisonBar, { type ComparisonBarProps } from '@/components/territorios/charts/ComparisonBar'
 import LevelsBar, { type Level, type LevelsBarProps } from '@/components/territorios/charts/LevelsBar'
+import RecurrenceTable, { type RecurrenceTableProps } from '@/components/territorios/charts/RecurrenceTable'
 import RainClassBar, { rainClassPct } from '@/components/territorios/charts/RainClassBar'
 import StepFigure from '@/components/territorios/charts/StepFigure'
-import YearBars, { type YearBarsProps } from '@/components/territorios/charts/YearBars'
-import YearLineChart, { LineKey, linePath, type YearLineChartProps } from '@/components/territorios/charts/YearLineChart'
+import YearLineChart, { LineKey, linePath, valueIn, type YearLineChartProps } from '@/components/territorios/charts/YearLineChart'
 import YearBarChart, { type YearBar, type YearBarChartProps } from '@/components/territorios/charts/YearBarChart'
 import YearSummary, { SummaryEntry } from '@/components/territorios/charts/YearSummary'
+import { useYearSelection, type YearSelectionOptions } from '@/components/territorios/charts/useYearSelection'
 import ClassTag from '@/components/territorios/kpi/ClassTag'
-import { inkOn } from '@/components/territorios/charts/ChartFigure'
 import { FIRE_COLORS, LAND_USE_LINE_COLORS, RAIN_COLORS, STEP_COLORS } from '@/config/territorios/palette'
-import { contrast } from '@/lib/color'
 import type { RainYearKind } from '@/types/territorios'
 
 // Values of Campina Grande (PB) and of the whole Caatinga as the API returned
@@ -54,11 +53,6 @@ const CG_RECURRENCE = {
   never: 100 - (1_863.17 / CG_REGION_HA) * 100,
 }
 const BIOME_RECURRENCE = { never: 87.96, once: 7.37, twoToFour: 4.11, fivePlus: 0.55 }
-
-const CG_FIRE_YEARS = [
-  20, 3, 85, 64, 16, 50, 166, 9, 60, 49, 70, 162, 47, 27, 330, 97, 174, 51, 31, 232,
-  136, 47, 11, 307, 135, 20, 7, 57, 9, 4, 16, 15, 11, 5, 0, 6, 22, 78, 48,
-].map((ha, i) => ({ year: 1985 + i, sharePct: (ha / CG_REGION_HA) * 100 }))
 
 /** Campina Grande's rain, 1985 to 2025, as the API returned it on 2026-11-27. */
 const CG_RAIN_MM = [
@@ -127,27 +121,24 @@ describe('LevelsBar', () => {
   const props: LevelsBarProps = {
     levels: FIRE_LEVELS,
     rows: [
-      { label: 'Aqui', shares: CG_RECURRENCE },
+      { label: 'Campina Grande', shares: CG_RECURRENCE },
       { label: 'Caatinga', shares: BIOME_RECURRENCE },
     ],
-    description: 'Parte da área por número de anos com fogo.',
   }
 
-  it('stacks the fire classes in order and lists every class with its share', () => {
+  // Figma 19591:13358: a bar a row, named on its left, the classes in order
+  // inside a 1 px outline; the table under it carries the shares.
+  it('draws a bar a row, named on its left, its classes in order and as wide as their shares', () => {
     const markup = html(LevelsBar, props)
-    const at = FIRE_LEVELS.map((l) => markup.indexOf(`</span>${l.name}</span>`))
-    expect(at.every((i) => i > 0)).toBe(true)
-    expect([...at].sort((a, b) => a - b)).toEqual(at)
-    // Campina Grande: 96,9% never burned, 2,5% once, 0,6% two to four times, 0,08% five or more.
-    for (const share of ['97%', '2,5%', '0,6%', '&lt; 0,1%', '88%', '7,4%', '4,1%']) expect(markup).toContain(`>${share}<`)
-    expect(markup.match(/class="tg-seg"/g)).toHaveLength(4 + 4)
+    expect(markup).toMatch(/^<div class="tg-levels tg-graphic" aria-hidden="true">/)
+    expect([...markup.matchAll(/<span class="tg-levels-name">([^<]+)<\/span>/g)].map((m) => m[1])).toEqual(['Campina Grande', 'Caatinga'])
+    const fills = [...markup.matchAll(/class="tg-levels-seg" style="background:(#[0-9a-f]{6});flex-grow:([\d.]+)"/g)].map((m) => [m[1], Number(m[2])])
+    expect(fills.map(([color]) => color)).toEqual([...FIRE_LEVELS.map((l) => l.color), ...FIRE_LEVELS.map((l) => l.color)])
+    expect(fills[4]).toEqual([FIRE_COLORS.never, 87.96])
+    expect(fills[7]).toEqual([FIRE_COLORS.fivePlus, 0.55])
+    // Only the table says the shares.
+    expect(markup).not.toContain('%<')
     expectSound(markup)
-  })
-
-  it('outlines the light classes and writes on every class at 4.5:1', () => {
-    const markup = html(LevelsBar, props)
-    expect(markup).toContain(`background:${FIRE_COLORS.never};box-shadow:inset 0 0 0 1px`)
-    for (const l of FIRE_LEVELS) expect(contrast(inkOn(l.color), l.color), l.key).toBeGreaterThanOrEqual(4.5)
   })
 
   it('draws no segment for a class without area, and an empty bar for a row without shares', () => {
@@ -155,52 +146,42 @@ describe('LevelsBar', () => {
       ...props,
       rows: [{ label: 'Aqui', shares: { never: 100, once: 0, twoToFour: 0, fivePlus: 0 } }, { label: 'Caatinga', shares: {} }],
     })
-    expect(markup.match(/class="tg-seg"/g)).toHaveLength(1)
-    expect(markup).toContain('tg-levels-bar--empty')
+    expect(markup.match(/class="tg-levels-seg"/g)).toHaveLength(1)
+    expect(markup.match(/class="tg-levels-bar"/g)).toHaveLength(2)
     expectSound(markup)
   })
 })
 
-describe('YearBars', () => {
-  const props: YearBarsProps = {
-    years: CG_FIRE_YEARS,
-    peakYear: 1999,
-    reference: 0.559,
-    color: STEP_COLORS.fogo,
-    axisLabel: 'Área queimada (%)',
-    description: 'Parte da área queimada em cada ano, de 1985 a 2023.',
-  }
+describe('RecurrenceTable', () => {
+  const rows = (reference: boolean): RecurrenceTableProps['rows'] => FIRE_LEVELS.map((l) => ({
+    label:     l.name,
+    color:     l.color,
+    here:      CG_RECURRENCE[l.key as keyof typeof CG_RECURRENCE],
+    reference: reference ? BIOME_RECURRENCE[l.key as keyof typeof BIOME_RECURRENCE] : null,
+  }))
+  const cells = (markup: string) => [...markup.matchAll(/<tr>(.*?)<\/tr>/g)].map((m) => m[1].replace(/<[^>]+>/g, '|').split('|').filter(Boolean))
 
-  it('draws one bar per burned year of Campina Grande on a percent axis, every fifth year named', () => {
-    const markup = html(YearBars, props)
-    expect(markup.match(/class="tg-yearbars-col"/g)).toHaveLength(39)
-    // 2019 burned nothing: no bar in its column.
-    expect(markup.match(/class="tg-yearbars-bar"/g)).toHaveLength(38)
-    expect(markup).toContain('1999: <b class="tg-num">0,6%</b>')
-    const named = [...markup.matchAll(/<span style="left:[\d.]+%">(\d{4})<\/span>/g)].map((m) => m[1])
-    // 2020 would touch 2023, the last year, and stays unnamed.
-    expect(named).toEqual(['1985', '1990', '1995', '2000', '2005', '2010', '2015', '2023'])
-    // The 0,8 scale in quarters, and the axis named along its edge.
-    expect([...markup.matchAll(/<span style="bottom:[\d.]+%">([\d,]+)<\/span>/g)].map((m) => m[1]))
-      .toEqual(['0,0', '0,2', '0,4', '0,6', '0,8'])
-    expect(markup).toContain('>Área queimada (%)</span>')
-    expect(markup).toContain('>Caatinga</span>')
-    // The peak (0,56%) and the Caatinga mean (0,56%) end a 0,8 scale.
-    expect(markup).toContain('--at:69.88%')
-    expectSound(markup)
+  it('lists each class with its swatch, the territory\'s share and the Caatinga\'s (Figma 19591:13358)', () => {
+    const markup = html(RecurrenceTable, { rows: rows(true), hereLabel: 'Campina Grande', labelledBy: 'fogo-vezes' })
+    expect(markup).toMatch(/^<table class="territorios-tabela" aria-labelledby="fogo-vezes">/)
+    expect(cells(markup)).toEqual([
+      ['Campina Grande', 'Caatinga'],
+      ['Nunca queimou', '97%', '88%'],
+      ['1 vez', '2,5%', '7,4%'],
+      ['2 a 4 vezes', '0,6%', '4,1%'],
+      ['5 vezes ou mais', '&lt; 0,1%', '0,6%'],
+    ])
+    // The corner is a plain cell, so no header is left without a name.
+    expect(markup).toContain('<thead><tr><td></td><th scope="col">Campina Grande</th><th scope="col">Caatinga</th></tr></thead>')
+    expect(markup).toContain(`<th scope="row"><span class="territorios-tabela-amostra" style="background:${FIRE_COLORS.never}"></span>Nunca queimou</th>`)
+    expect(markup.match(/<th scope="row">/g)).toHaveLength(4)
   })
 
-  it('draws a territory where nothing burned with no bar, no callout and no NaN', () => {
-    const markup = html(YearBars, { ...props, years: CG_FIRE_YEARS.map((y) => ({ ...y, sharePct: 0 })), peakYear: null })
-    expect(markup).not.toContain('tg-yearbars-bar"')
-    expect(markup).not.toContain('<b class="tg-num">')
-    expectSound(markup)
-  })
-
-  it('leaves the Caatinga line out on the biome itself', () => {
-    const markup = html(YearBars, { ...props, reference: null })
-    expect(markup).not.toContain('Caatinga')
-    expectSound(markup)
+  it('leaves the Caatinga\'s column out when no row has its share', () => {
+    const markup = html(RecurrenceTable, { rows: rows(false), hereLabel: 'Caatinga' })
+    expect(cells(markup)[0]).toEqual(['Caatinga'])
+    expect(cells(markup)[1]).toEqual(['Nunca queimou', '97%'])
+    expect(markup).not.toContain('aria-labelledby')
   })
 })
 
@@ -344,6 +325,16 @@ describe('YearLineChart', () => {
     expect(html(LineKey, { color: '#526f78', dashed: true }))
       .toBe('<span class="tg-line-key tg-line-key--thin" style="background:#526f78" aria-hidden="true"></span>')
   })
+
+  it('reads a line\'s value in a year, and null for a year without one or off the line', () => {
+    const line = { label: 'Campina Grande', color: LAND_USE_LINE_COLORS.here, points: [
+      { year: 2000, value: 40 }, { year: 2001, value: null }, { year: 2002, value: Number.NaN },
+    ] }
+    expect(valueIn(line, 2000)).toBe(40)
+    expect(valueIn(line, 2001)).toBeNull()
+    expect(valueIn(line, 2002)).toBeNull()
+    expect(valueIn(line, 1999)).toBeNull()
+  })
 })
 
 describe('YearBarChart', () => {
@@ -436,6 +427,21 @@ describe('YearBarChart', () => {
     expect(markup.match(/tabindex="0"/g)).toHaveLength(1)
     expect(markup).toMatch(/aria-label="1985: [^"]*" tabindex="0"/)
     expect(markup).not.toContain('tg-ybar--selected')
+  })
+
+  // A click selects the year without moving the focus to it, so a mouse user
+  // never ends in the keyboard's state, where leaving keeps the year: the
+  // pointer leaving always gives back the default (handoff 19591:17345).
+  it('keeps the focus where it was when the mouse presses a year', () => {
+    let handlers: ReturnType<typeof useYearSelection>['groupHandlers'] | null = null
+    function Probe(options: YearSelectionOptions) {
+      handlers = useYearSelection(options).groupHandlers
+      return null
+    }
+    html(Probe, { years: [1985, 1986], selected: 1985, onSelect: () => {}, onLeave: () => {} })
+    let prevented = false
+    handlers!.onMouseDown({ preventDefault: () => { prevented = true } } as never)
+    expect(prevented).toBe(true)
   })
 })
 

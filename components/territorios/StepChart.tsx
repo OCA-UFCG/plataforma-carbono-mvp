@@ -2,20 +2,22 @@
 // storyValues.ts with the labels of CHART_SCRIPT. On the biome itself there is
 // nothing to compare with, so the single row is the Caatinga.
 
-import { useId, useState, type ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import ComparisonBar from './charts/ComparisonBar'
 import LevelsBar, { type Level } from './charts/LevelsBar'
 import PairBars from './charts/PairBars'
 import RainClassBar from './charts/RainClassBar'
+import RecurrenceTable from './charts/RecurrenceTable'
 import YearBarChart, { type YearBar } from './charts/YearBarChart'
-import YearBars from './charts/YearBars'
-import YearLineChart, { LineKey, type YearLine } from './charts/YearLineChart'
+import YearLineChart, { LineKey, valueIn, type YearLine } from './charts/YearLineChart'
 import YearSummary, { SummaryEntry } from './charts/YearSummary'
 import { formatShare, outlineOf } from './charts/ChartFigure'
+import { usePickedYear } from './charts/usePickedYear'
 import ClassTag from './kpi/ClassTag'
 import {
   CLASS_TAG_COLORS,
   FIRE_COLORS,
+  FIRE_YEAR_COLOR,
   FLUX_COLORS,
   LAND_USE_LINE_COLORS,
   PAIR_REFERENCE_COLOR,
@@ -24,7 +26,8 @@ import {
 } from '@/config/territorios/palette'
 import { LAND_USE_LAST_YEAR, type TerritoryType } from '@/config/territorios/story'
 import { CHART_SCRIPT, RAIN_KIND_LABELS } from '@/config/territorios/storyScript'
-import { niceTicks } from '@/lib/territorios/chartScale'
+import { numero } from '@/lib/mapa/format'
+import { niceTicks, tickDecimals } from '@/lib/territorios/chartScale'
 import { COMPARATOR_YEARS } from '@/lib/territorios/comparator'
 import {
   chartMax,
@@ -33,18 +36,20 @@ import {
   fluxMetrics,
   formatNumber,
   formatPercent,
+  hasBurned,
   landUseChart,
   rainChart,
   rainComparison,
   rainCounts,
   rainPeriod,
   rainiestYear,
+  printedReading,
   stockChart,
 } from '@/lib/territorios/storyValues'
 import { measuredInsideBiome, territoryNames, type TerritoryNames } from '@/lib/territorios/territoryNames'
 import type {
   Comparison,
-  FireRecurrenceShares,
+  FireChart,
   LandUseChart,
   NativeShareYear,
   RainChartData,
@@ -108,16 +113,6 @@ function Bar({ value, label, format, color, max, alone }: {
       description={CHART_SCRIPT.compare(label, format(value.here), reference === null ? null : format(reference))}
     />
   )
-}
-
-const FIRE_LEVELS: Level[] = (['never', 'once', 'twoToFour', 'fivePlus'] as const).map((key) => ({
-  key, name: CHART_SCRIPT.fogo.levels[key], color: FIRE_COLORS[key],
-}))
-
-function recurrenceText(shares: FireRecurrenceShares): string {
-  return FIRE_LEVELS
-    .map((l) => `${l.name.toLowerCase()} ${formatPercent(shares[l.key as keyof FireRecurrenceShares])}`)
-    .join(', ')
 }
 
 /**
@@ -207,11 +202,10 @@ function RainYears({ data, counts, territoryKey, names, inBiome, level }: {
 }) {
   const t = CHART_SCRIPT.chuva
   const headingId = useId()
-  const [picked, setPicked] = useState<{ key: string; year: number } | null>(null)
   const { first, last } = rainPeriod(data)
   const years = data.years.filter((y) => y.year >= first && y.year <= last)
   const fallback = rainiestYear(data)
-  const selected = picked && picked.key === territoryKey && years.some((y) => y.year === picked.year) ? picked.year : fallback
+  const { selected, pick, reset } = usePickedYear(territoryKey, years.map((y) => y.year), fallback)
   const point = years.find((y) => y.year === selected)
 
   const bars: YearBar[] = years.map((y) => ({
@@ -243,8 +237,8 @@ function RainYears({ data, counts, territoryKey, names, inBiome, level }: {
       <YearBarChart
         bars={bars}
         selected={selected}
-        onSelect={(year) => setPicked({ key: territoryKey, year })}
-        onLeave={() => setPicked(null)}
+        onSelect={pick}
+        onLeave={reset}
         ticks={niceTicks(maxMm)}
         formatTick={formatNumber}
         mean={data.meanMm}
@@ -278,12 +272,6 @@ interface LandUseRegion {
 
 const toPoints = (series: NativeShareYear[]) => series.map((p) => ({ year: p.year, value: p.sharePct }))
 
-/** A line's value in a year; null where it has none. */
-function valueIn(line: YearLine, year: number): number | null {
-  const value = line.points.find((p) => p.year === year)?.value
-  return value === undefined || value === null || !Number.isFinite(value) ? null : value
-}
-
 /**
  * The native vegetation year by year (Figma 19591:12316, 19591:13217): the
  * selected year's summary over the chart and the legend of the two changes
@@ -307,7 +295,6 @@ function LandUseYears({ chart, here, territoryKey, names, alone, level, mapYears
 }) {
   const t = CHART_SCRIPT.uso
   const headingId = useId()
-  const [picked, setPicked] = useState<{ key: string; year: number } | null>(null)
 
   const regions: LandUseRegion[] = [
     { line: { label: names.name, color: LAND_USE_LINE_COLORS.here, points: toPoints(here) }, change: chart.here },
@@ -323,7 +310,7 @@ function LandUseYears({ chart, here, territoryKey, names, alone, level, mapYears
   const right = mapYears[1]
   const fallback = years.includes(right) ? right
     : years.includes(LAND_USE_LAST_YEAR) ? LAND_USE_LAST_YEAR : years[years.length - 1]
-  const selected = picked && picked.key === territoryKey && years.includes(picked.year) ? picked.year : fallback
+  const { selected, pick, reset } = usePickedYear(territoryKey, years, fallback)
   const printed = (value: number | null) => (value === null ? t.noValue : formatShare(value))
   const spoken = (value: number | null) => (value === null ? t.noValue : formatPercent(value))
 
@@ -339,8 +326,8 @@ function LandUseYears({ chart, here, territoryKey, names, alone, level, mapYears
       <YearLineChart
         lines={lines}
         selected={selected}
-        onSelect={(year) => setPicked({ key: territoryKey, year })}
-        onLeave={() => setPicked(null)}
+        onSelect={pick}
+        onLeave={reset}
         instruction={t.instruction}
         labelledBy={headingId}
         yearLabel={(year) => t.year(year, lines.map((line) => t.value(line.label, spoken(valueIn(line, year)))))}
@@ -356,6 +343,110 @@ function LandUseYears({ chart, here, territoryKey, names, alone, level, mapYears
           </li>
         ))}
       </ul>
+    </Section>
+  )
+}
+
+const FIRE_LEVELS: Level[] = (['never', 'once', 'twoToFour', 'fivePlus'] as const).map((key) => ({
+  key, name: CHART_SCRIPT.fogo.levels[key], color: FIRE_COLORS[key],
+}))
+
+/**
+ * The burned share year by year (Figma 19591:12454, 19591:13358): the
+ * selected year's summary over the bars and the legend under them. As the
+ * rain's, the selection is kept with the territory it was made on; it opens
+ * on the year with most fire and goes back to it when the pointer or the
+ * focus leaves. The dashed line is the Caatinga's yearly mean, the biome's
+ * own on the biome, so the axis reaches it too; without it the chart has no
+ * line and the summary nothing to compare with.
+ */
+function FireYears({ chart, peakYear, territoryKey, names, level }: {
+  chart:        FireChart
+  /** chart.peakYear, a year that burned. */
+  peakYear:     number
+  territoryKey: string
+  names:        TerritoryNames
+  level:        4 | 5
+}) {
+  const t = CHART_SCRIPT.fogo
+  const headingId = useId()
+  const { selected, pick, reset } = usePickedYear(territoryKey, chart.years.map((y) => y.year), peakYear)
+  const mean = chart.referenceMeanPct
+  const point = chart.years.find((y) => y.year === selected)
+
+  const bars: YearBar[] = chart.years.map((y) => ({
+    year:      y.year,
+    value:     y.sharePct,
+    color:     FIRE_YEAR_COLOR,
+    ariaLabel: t.bar(y.year, formatShare(y.sharePct)),
+  }))
+  const ticks = niceTicks(Math.max(0, mean ?? 0, ...chart.years.map((y) => y.sharePct)))
+  const digits = tickDecimals(ticks)
+
+  return (
+    <Section level={level} title={t.yearsTitle(names.of)} text={t.yearsText} headingId={headingId}>
+      <YearSummary
+        year={selected}
+        value={point ? formatShare(point.sharePct) : t.noValue}
+        text={point ? t.summary(printedReading(point.sharePct, mean, formatShare)) : ''}
+        note={selected === peakYear ? t.peak : undefined}
+      />
+      <YearBarChart
+        bars={bars}
+        selected={selected}
+        onSelect={pick}
+        onLeave={reset}
+        ticks={ticks}
+        formatTick={(n) => `${numero(n, digits)}%`}
+        mean={mean ?? undefined}
+        instruction={t.instruction}
+        labelledBy={headingId}
+      />
+      <ul className="tg-legend tg-ybars-legend">
+        <li>
+          <span className="tg-swatch" style={{ background: FIRE_YEAR_COLOR }} />
+          <span>{t.yearLegend}</span>
+        </li>
+        {mean !== null && (
+          <li>
+            <span className="tg-ybars-legend-mean" />
+            <span><b>{t.meanLegend}</b>{` ${formatShare(mean)}`}</span>
+          </li>
+        )}
+      </ul>
+    </Section>
+  )
+}
+
+/**
+ * How many years the fire reached the area (Figma 19591:12454): a bar for
+ * the territory over the Caatinga's, each named on its left, then the table
+ * of every share, named by the section's question. The biome has one of each.
+ */
+function FireRecurrence({ chart, names, alone, level }: {
+  chart: FireChart
+  names: TerritoryNames
+  alone: boolean
+  level: 4 | 5
+}) {
+  const t = CHART_SCRIPT.fogo
+  const headingId = useId()
+  const { here } = chart.recurrence
+  const reference = alone ? null : chart.recurrence.reference
+  const bars = [{ label: names.name, shares: { ...here } }]
+  if (reference) bars.push({ label: CHART_SCRIPT.biome, shares: { ...reference } })
+
+  return (
+    <Section level={level} title={t.levelsTitle(names.the)} text={t.levelsText} headingId={headingId}>
+      <LevelsBar levels={FIRE_LEVELS} rows={bars} />
+      <RecurrenceTable
+        hereLabel={names.name}
+        labelledBy={headingId}
+        rows={FIRE_LEVELS.map((l) => {
+          const key = l.key as keyof typeof here
+          return { label: l.name, color: l.color, here: here[key], reference: reference ? reference[key] : null }
+        })}
+      />
     </Section>
   )
 }
@@ -427,39 +518,25 @@ export default function StepChart({
       )
     }
 
+    // Figma 19591:12454 and 19591:13358: the years, then the recurrence,
+    // under the tab's cards (StepContent). Where nothing burned (hasBurned),
+    // the answer says so in place of both.
     case 'fogo': {
       const data = dataOf(response, 'fogo')
       const chart = data && fireChart(data, territory)
-      if (!chart) return null
-      const peak = chart.years.find((y) => y.year === chart.peakYear)
-      const reference = alone ? null : chart.referenceMeanPct
-      const rows = [{ label: alone ? CHART_SCRIPT.biome : CHART_SCRIPT.here, shares: chart.recurrence.here }]
-      if (!alone && chart.recurrence.reference) rows.push({ label: CHART_SCRIPT.biome, shares: chart.recurrence.reference })
+      if (!chart || !hasBurned(chart)) return null
+      const names = territoryNames(territory, type)
       return (
-        <div className="territorios-graficos">
-          <Titled level={titleLevel} title={CHART_SCRIPT.titles.fogoYears}>
-          <YearBars
-            years={chart.years}
+        <>
+          <FireYears
+            chart={chart}
             peakYear={chart.peakYear}
-            reference={reference}
-            color={STEP_COLORS.fogo}
-            axisLabel={CHART_SCRIPT.fogo.axis}
-            description={CHART_SCRIPT.fogo.years(
-              peak ? CHART_SCRIPT.fogo.peak(peak.year, formatPercent(peak.sharePct)) : null,
-              reference === null ? null : formatPercent(reference),
-            )}
+            territoryKey={`${territory.recorteId}|${territory.featureId}`}
+            names={names}
+            level={titleLevel}
           />
-          </Titled>
-          <Titled level={titleLevel} title={CHART_SCRIPT.titles.fogoLevels}>
-          <LevelsBar
-            levels={FIRE_LEVELS}
-            rows={rows.map((r) => ({ label: r.label, shares: { ...r.shares } }))}
-            description={CHART_SCRIPT.fogo.recurrence(
-              rows.map((r) => CHART_SCRIPT.fogo.row(r.label, recurrenceText(r.shares))).join(' '),
-            )}
-          />
-          </Titled>
-        </div>
+          <FireRecurrence chart={chart} names={names} alone={alone} level={titleLevel} />
+        </>
       )
     }
 

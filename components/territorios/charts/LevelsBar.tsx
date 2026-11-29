@@ -1,8 +1,9 @@
-// Ordered levels as 100% bars, one per row ("Aqui", "Caatinga"), lightest
-// level first. The legend below doubles as the table of every share.
+// Ordered levels as 100% bars, one per row, each named on its left (Figma
+// 19591:12454, "Quantas vezes o fogo atingiu a Paraíba?"): the levels in
+// order, lightest first, inside a 1 px outline. The shares are printed in the
+// table under it (RecurrenceTable), which is also what a screen reader reads;
+// the bars repeat it and are hidden from one.
 
-import { Fragment } from 'react'
-import { ChartFigure, formatShare, inkOn, outlineOf } from './ChartFigure'
 import '@/app/territorios-graficos.css'
 
 export interface Level {
@@ -12,10 +13,9 @@ export interface Level {
 }
 
 export interface LevelsBarProps {
-  levels:      Level[]
+  levels: Level[]
   /** Share (0..100) of each level, by key; a missing key is 0. */
-  rows:        { label: string; shares: Record<string, number> }[]
-  description: string
+  rows:   { label: string; shares: Record<string, number> }[]
 }
 
 function shareOf(shares: Record<string, number>, key: string): number {
@@ -23,49 +23,21 @@ function shareOf(shares: Record<string, number>, key: string): number {
   return Number.isFinite(pct) && pct > 0 ? pct : 0
 }
 
-export default function LevelsBar({ levels, rows, description }: LevelsBarProps) {
-  const table = rows.map((row) => ({ label: row.label, pct: levels.map((l) => shareOf(row.shares, l.key)) }))
-
+export default function LevelsBar({ levels, rows }: LevelsBarProps) {
   return (
-    <ChartFigure description={description} className="tg-levels">
-      <div className="tg-levels-rows">
-        {table.map((row) => {
-          const total = row.pct.reduce((a, b) => a + b, 0)
-          return (
-            <Fragment key={row.label}>
-              <span className="tg-row-name">{row.label}</span>
-              <div className={total > 0 ? 'tg-levels-bar' : 'tg-levels-bar tg-levels-bar--empty'}>
-                {levels.map((level, i) => row.pct[i] > 0 && (
-                  <div
-                    key={level.key}
-                    className="tg-seg"
-                    style={{ background: level.color, boxShadow: outlineOf(level.color), flexGrow: row.pct[i], color: inkOn(level.color) }}
-                    title={`${level.name}: ${formatShare(row.pct[i])}`}
-                  >
-                    <span className="tg-seg-label tg-num">{formatShare(row.pct[i])}</span>
-                  </div>
-                ))}
-              </div>
-            </Fragment>
-          )
-        })}
-      </div>
-
-      <div className="tg-levels-legend" style={{ gridTemplateColumns: `minmax(0, 1fr) repeat(${table.length}, max-content)` }}>
-        <span />
-        {table.map((row) => <span key={row.label} className="tg-levels-head">{row.label}</span>)}
-        {levels.map((level, i) => (
-          <Fragment key={level.key}>
-            <span className="tg-legend-name">
-              <span className="tg-swatch" style={{ background: level.color, boxShadow: outlineOf(level.color) }} />
-              {level.name}
-            </span>
-            {table.map((row) => (
-              <span key={row.label} className="tg-levels-value tg-num">{formatShare(row.pct[i])}</span>
-            ))}
-          </Fragment>
-        ))}
-      </div>
-    </ChartFigure>
+    // .tg-graphic keeps the data colors in a forced-colors theme.
+    <div className="tg-levels tg-graphic" aria-hidden="true">
+      {rows.map((row) => (
+        <div key={row.label} className="tg-levels-row">
+          <span className="tg-levels-name">{row.label}</span>
+          <div className="tg-levels-bar">
+            {levels.map((level) => {
+              const pct = shareOf(row.shares, level.key)
+              return pct > 0 && <span key={level.key} className="tg-levels-seg" style={{ background: level.color, flexGrow: pct }} />
+            })}
+          </div>
+        </div>
+      ))}
+    </div>
   )
 }

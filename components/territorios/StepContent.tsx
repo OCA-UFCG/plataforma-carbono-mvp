@@ -9,12 +9,13 @@ import StepFigure from './charts/StepFigure'
 import ClassTag from './kpi/ClassTag'
 import CountCard, { type CountCardProps } from './kpi/CountCard'
 import KpiCard from './kpi/KpiCard'
+import KpiPair from './kpi/KpiPair'
 import ShareBar from './kpi/ShareBar'
 import StatTile from './kpi/StatTile'
-import { CLASS_TAG_COLORS, LAND_USE_FIGURE_COLORS, RAIN_FIGURE_COLORS, STEP_COLORS } from '@/config/territorios/palette'
+import { CLASS_TAG_COLORS, FIRE_FIGURE_COLORS, LAND_USE_FIGURE_COLORS, RAIN_FIGURE_COLORS, STEP_COLORS } from '@/config/territorios/palette'
 import { STEP_LABELS, type TerritoryType } from '@/config/territorios/story'
 import { FEMININE_TYPES, TERRITORY_SCRIPT, UI, type StoryScript } from '@/config/territorios/storyScript'
-import { landUseCards, rainCards, stepAnswer, territoryIndicators } from '@/lib/territorios/storyText'
+import { fireCards, landUseCards, rainCards, stepAnswer, territoryIndicators } from '@/lib/territorios/storyText'
 import { areaParts, formatNumber } from '@/lib/territorios/storyValues'
 import { isPartial, scopePhrase, territoryNames } from '@/lib/territorios/territoryNames'
 import type { StepId, TerritoryPayload, ThemeResponse } from '@/types/territorios'
@@ -154,20 +155,36 @@ function LandUseBody({ territory, type, response, script, mapYears }: {
 
   return (
     <>
-      <div className="territorios-kpi-linha">
-        {cards.map((card) => (
-          <KpiCard
-            key={card.key}
-            size="large"
-            label={card.label}
-            value={card.value}
-            unit={card.unit}
-            caption={card.caption}
-            color={LAND_USE_FIGURE_COLORS[card.key]}
-          />
-        ))}
-      </div>
+      <KpiPair cards={cards.map((card) => ({ ...card, color: LAND_USE_FIGURE_COLORS[card.key] }))} />
       {response && <StepChart theme="uso" response={response} territory={territory} type={type} mapYears={mapYears} />}
+    </>
+  )
+}
+
+/**
+ * The Fogo tab (Figma 19591:12454, 19591:13358): the share that burned at
+ * least once, the territory's beside the Caatinga's, then the year-by-year
+ * chart and the recurrence (StepChart), 16 under them. Where nothing burned,
+ * the cards stay and the answer says so in place of the chart and the table;
+ * without data, it says so in place of the cards too.
+ */
+function FireBody({ territory, type, response, script }: {
+  territory: TerritoryPayload
+  type:      TerritoryType
+  response:  ThemeResponse | undefined
+  script:    StoryScript
+}) {
+  const input = { territory, type, response, script }
+  const cards = fireCards(input)
+  const { sentence } = stepAnswer('fogo', input)
+  const said = sentence && <p className="territorios-resposta-frase">{sentence}</p>
+  if (!cards) return <div className="territorios-resposta">{said}</div>
+
+  return (
+    <>
+      <KpiPair cards={cards.map((card) => ({ ...card, color: FIRE_FIGURE_COLORS[card.key] }))} />
+      {said}
+      {response && <StepChart theme="fogo" response={response} territory={territory} type={type} />}
     </>
   )
 }
@@ -223,6 +240,8 @@ export default function StepContent({
     body = <RainBody territory={territory} type={type} response={response} script={script} />
   } else if (step === 'uso') {
     body = <LandUseBody territory={territory} type={type} response={response} script={script} mapYears={mapYears} />
+  } else if (step === 'fogo') {
+    body = <FireBody territory={territory} type={type} response={response} script={script} />
   } else {
     const answer = stepAnswer(step, { territory, type, response, script })
     body = (

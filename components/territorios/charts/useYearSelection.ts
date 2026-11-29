@@ -9,7 +9,10 @@
 // find the year an event happened on by its `data-index`. Only the selected
 // year is in the Tab order (roving tabindex). While a year holds the focus,
 // the focus and the selection stay one: the pointer moves the focus with it,
-// and the mouse leaving does not reset the year the keyboard is on.
+// and the mouse leaving does not reset the year the keyboard is on. A click
+// selects without taking the focus, so the mouse alone never leaves a year
+// focused: leaving the chart always gives back the default (handoff
+// 19591:17345, "Ao sair com o mouse, volta ao ano padrão").
 
 import {
   useRef,
@@ -61,6 +64,12 @@ export function useYearSelection({ years, selected, onSelect, onLeave }: YearSel
     else if (years[at] !== selected) onSelect(years[at])
   }
 
+  // Pressing a year does not focus it: hover and click select, and focus
+  // stays the keyboard's.
+  function onMouseDown(event: MouseEvent<HTMLDivElement>) {
+    event.preventDefault()
+  }
+
   // The mouse leaving gives the year back, unless the keyboard is on it.
   function onMouseLeave(event: MouseEvent<HTMLDivElement>) {
     if (!holdsFocus(event.currentTarget)) onLeave()
@@ -91,6 +100,7 @@ export function useYearSelection({ years, selected, onSelect, onLeave }: YearSel
     /** The handlers of the chart's group. */
     groupHandlers: {
       onKeyDown,
+      onMouseDown,
       onMouseOver,
       onClick:  select,
       onFocus:  select,

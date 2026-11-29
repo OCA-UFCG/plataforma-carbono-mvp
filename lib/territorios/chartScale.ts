@@ -1,6 +1,7 @@
 // The scale and the keys of the report's year-by-year charts (spec, "Charts"):
-// the ticks of the value axis, and how the arrows move the selected year.
-// Pure, so the rules are under a unit test (tests/lib/territoriosChartScale.test.ts).
+// the ticks of the value axis, how the arrows move the selected year, and
+// which year a chart shows once the visitor picked one. Pure, so the rules
+// are under a unit test (tests/lib/territoriosChartScale.test.ts).
 
 /** Steps of an axis, times a power of ten. */
 const STEPS = [1, 2, 2.5, 3, 5, 10]
@@ -24,6 +25,33 @@ export function niceTicks(max: number): number[] {
   const step = clean(STEPS.find((s) => s * power >= target * (1 - 1e-9))! * power)
   const count = Math.ceil(max / step - 1e-9)
   return Array.from({ length: count + 1 }, (_, i) => clean(i * step))
+}
+
+/**
+ * The decimals the ticks need to print exactly, the same for all of them and
+ * at most 3: 1 for an axis by 0,3 ("0,0%" to "1,5%"), 0 for whole steps.
+ */
+export function tickDecimals(ticks: number[]): number {
+  let digits = 0
+  for (const tick of ticks) {
+    while (digits < 3 && Math.abs(clean(tick * 10 ** digits) - Math.round(tick * 10 ** digits)) > 1e-9) digits++
+  }
+  return digits
+}
+
+/** A year picked on a chart, with the territory it was picked on. */
+export interface PickedYear {
+  key:  string
+  year: number
+}
+
+/**
+ * The year a chart shows: the one picked on it while the territory is the
+ * one it was picked on and the chart draws that year, else the chart's
+ * default. A year picked on one territory never shows on the next.
+ */
+export function pickedYear(picked: PickedYear | null, territoryKey: string, years: readonly number[], fallback: number): number {
+  return picked && picked.key === territoryKey && years.includes(picked.year) ? picked.year : fallback
 }
 
 /**

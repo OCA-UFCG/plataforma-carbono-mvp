@@ -247,8 +247,6 @@ export const CHART_SCRIPT = {
   titles: {
     estoque:      'Como o território se compara à Caatinga?',
     uso:          'Quanto a vegetação nativa mudou?',
-    fogoYears:    'Quanto do território queimou ao longo do tempo?',
-    fogoLevels:   'Quantas vezes o fogo atingiu o território?',
     chuvaClass:   'Como esse ano é classificado?',
     chuvaYears:   'Como foi a chuva ano a ano?',
   },
@@ -281,17 +279,37 @@ export const CHART_SCRIPT = {
     legendName:   (name: string) => `${name}:`,
     legendChange: (from: string, to: string) => `de ${from} para ${to}`,
   },
+  /**
+   * The Fogo tab (Figma 19591:12454, 19591:13358): the Caatinga's card, the
+   * yearly chart and the recurrence bars and table. The territory's card
+   * takes its caption from the copy (answers.fogo.unit). `of` and `the` name
+   * the territory ("da Paraíba", "a Paraíba"), as the charts' titles do.
+   */
   fogo: {
-    share:   'Área que já queimou',
-    axis:    'Área queimada (%)',
-    years:   (peak: string | null, biome: string | null) => joinNonEmpty(
-      `Parte da área queimada em cada ano, de ${FIRE_FIRST_YEAR} a ${FIRE_LAST_YEAR}.`,
-      peak ?? 'Nenhum ano com fogo.',
-      biome && `Média anual da Caatinga: ${biome}.`,
-    ),
-    peak:    (year: number, pct: string) => `Mais fogo em ${year}: ${pct}.`,
-    recurrence: (rows: string) => `Parte da área por número de anos com fogo, de ${FIRE_FIRST_YEAR} a ${FIRE_LAST_YEAR}. ${rows}`,
-    row:     (name: string, parts: string) => `${name}: ${parts}.`,
+    /** Under the Caatinga's figure, beside the territory's. */
+    biomeCaption: 'da área queimou ao menos uma vez no mesmo período',
+    yearsTitle:   (of: string) => `Quanto ${of} queimou ao longo do tempo?`,
+    yearsText:    `Cada barra é um ano, de ${FIRE_FIRST_YEAR} a ${FIRE_LAST_YEAR}. É a parte da área que queimou naquele ano.`,
+    /** A bar as a screen reader reads it: "2003: 1,3%". */
+    bar:          (year: number, share: string) => `${year}: ${share}`,
+    /**
+     * After the selected year's share: "da área queimou, acima da média anual
+     * da Caatinga"; "igual à" only where the year and the mean print the same
+     * (printedReading), and nothing to compare with without the mean.
+     */
+    summary:      (reading: Reading | null) => (reading === null
+      ? 'da área queimou'
+      : `da área queimou, ${{ acima: 'acima da', abaixo: 'abaixo da', perto: 'igual à' }[reading]} média anual da Caatinga`),
+    /** The summary of a year off the chart. */
+    noValue:      NO_VALUE,
+    /** Beside the default year's summary, uppercase on screen. */
+    peak:         'Ano com mais fogo',
+    instruction:  YEAR_KEYS,
+    /** The legend under the chart: the bars, then the mean's line, its label in bold. */
+    yearLegend:   'Área queimada no ano',
+    meanLegend:   'Média anual da Caatinga:',
+    levelsTitle:  (the: string) => `Quantas vezes o fogo atingiu ${the}?`,
+    levelsText:   `Parte da área por número de anos com fogo, de ${FIRE_FIRST_YEAR} a ${FIRE_LAST_YEAR}.`,
     levels: {
       never:     'Nunca queimou',
       once:      '1 vez',
@@ -475,9 +493,11 @@ export function storyScript(copy: TerritoriosCopy) {
       uso: {
         noData: uso.respostaSemDado,
       },
+      // The tab's figures are its cards (CHART_SCRIPT.fogo); the answer only
+      // says when there is nothing to show.
       fogo: {
+        /** Under the territory's figure: "da área queimou ao menos uma vez entre 1985 e 2023". */
         unit:    fill(fogo.unidade, { anoInicial: FIRE_FIRST_YEAR, anoFinal: FIRE_LAST_YEAR }),
-        compare: (biome: string) => fill(fogo.respostaComparacao, { percentualCaatinga: biome }),
         none:    fill(fogo.respostaNenhum, { anoInicial: FIRE_FIRST_YEAR, anoFinal: FIRE_LAST_YEAR }),
         noData:  fogo.respostaSemDado,
       },

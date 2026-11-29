@@ -352,6 +352,18 @@ export function readingOf(here: number, reference: number | null): Reading | nul
   return here > reference ? 'acima' : 'abaixo'
 }
 
+/**
+ * Where a value stands against a reference as both are printed: "perto" only
+ * where they print the same ("0,6%" and "0,6%"), so a sentence never says
+ * "igual à" beside two different figures; else above or below. Null without
+ * a reference.
+ */
+export function printedReading(here: number, reference: number | null, format: (n: number) => string): Reading | null {
+  if (reference === null || !Number.isFinite(reference) || !Number.isFinite(here)) return null
+  if (format(here) === format(reference)) return 'perto'
+  return here > reference ? 'acima' : 'abaixo'
+}
+
 /** Null when the inventory has no stock over the territory. */
 export function stockChart(report: StockReport, territory: TerritoryPayload): StockChart | null {
   const here = stockDensity(report)
@@ -417,6 +429,14 @@ export function fireChart(data: FireThemeData, territory: TerritoryPayload): Fir
     referenceMeanPct: biome.fireAnnualMeanSharePct,
     recurrence:       { here: recurrence, reference: biome.fireRecurrenceSharesPct },
   }
+}
+
+/**
+ * Whether any year of the fire period burned. Where none did, the Fogo tab
+ * keeps its cards and its answer says so, in place of its chart and its table.
+ */
+export function hasBurned(chart: FireChart): chart is FireChart & { peakYear: number } {
+  return chart.peakYear !== null
 }
 
 /** A year by the terciles of the territory's own years: the driest third, the middle one or the rainiest. */
