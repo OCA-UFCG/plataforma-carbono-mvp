@@ -1,13 +1,17 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+/* eslint-disable @next/next/no-img-element -- fixed-size icons */
+import { useCallback, useEffect, useRef, useState, type FocusEvent } from 'react'
+import { createPortal } from 'react-dom'
 import maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import '@/app/territorios-mapa.css'
 import type { MultiPolygon, Polygon } from 'geojson'
+import MapLegend, { type LegendMarker } from './MapLegend'
 import { STORY_BASEMAP } from '@/config/territorios/basemap'
+import { UI_ICONS } from '@/config/territorios/icons'
 import { MARK_OUTLINE_COLOR, STEP_COLORS } from '@/config/territorios/palette'
-import { LAND_USE_YEARS, STORY_THEMES } from '@/config/territorios/story'
+import { STORY_THEMES } from '@/config/territorios/story'
 import { MAP_LOCALE, UI } from '@/config/territorios/storyScript'
 import { vectorDataUrl } from '@/lib/mapa/vectorDataUrl'
 import { interiorPoint } from '@/lib/territorios/interiorPoint'
@@ -20,22 +24,16 @@ import {
   themeLegend,
   themeRaster,
   tileRequestKey,
-  type Legend,
   type TileRequest,
 } from '@/lib/territorios/mapStyle'
 import { outsideMask } from '@/lib/outsideMask'
 import type { StepId, TerritoryPayload, ThemeId } from '@/types/territorios'
 
-export type LandUseYear = (typeof LAND_USE_YEARS)[number]
-
 export interface StoryMapProps {
   territory: TerritoryPayload
   step:      StepId
-  /** Year of the land use map; the switch lives in the step on a computer. */
-  landUseYear:   LandUseYear
-  onLandUseYear: (year: LandUseYear) => void
-  /** The switch over the map, for the phone's sheet, which covers the step. */
-  yearSwitch?:   boolean
+  /** The territory's own value on the legend's ramp, as a tick with its words under it. */
+  legendMarker?: LegendMarker | null
   /**
    * False where the page does not scroll past the map (the phone's sheet): one
    * finger then pans the map instead of asking for two.
@@ -231,6 +229,37 @@ function needsMarker(map: maplibregl.Map, bbox: Bbox): boolean {
   return camera?.zoom !== undefined && bboxSpanPx(bbox, camera.zoom) < MARKER_BELOW_PX
 }
 
+const ATTRIBUTION_SHOWN = 'maplibregl-compact-show'
+
+/**
+ * Keeps MapLibre's attribution folded into its (i) button unless the visitor
+ * opened it. MapLibre opens it whenever it fills the text in and at other
+ * points of its own, and on the 570 px panel the open text lies over the
+ * frames' legend card. Returns the cleanup.
+ */
+function keepAttributionFolded(attribution: HTMLElement): () => void {
+  let wantOpen = false
+  // Capture runs before MapLibre's own toggle on the (i) button, so the class
+  // change that follows is the visitor's and the observer lets it through.
+  const onClick = (e: MouseEvent) => {
+    if (e.target instanceof Element && e.target.closest('.maplibregl-ctrl-attrib-button')) {
+      wantOpen = !attribution.classList.contains(ATTRIBUTION_SHOWN)
+    }
+  }
+  const fold = () => {
+    if (!attribution.classList.contains(ATTRIBUTION_SHOWN)) wantOpen = false
+    else if (!wantOpen) attribution.classList.remove(ATTRIBUTION_SHOWN)
+  }
+  const observer = new MutationObserver(fold)
+  observer.observe(attribution, { attributes: true, attributeFilter: ['class'] })
+  attribution.addEventListener('click', onClick, true)
+  fold()
+  return () => {
+    observer.disconnect()
+    attribution.removeEventListener('click', onClick, true)
+  }
+}
+
 function setVisible(map: maplibregl.Map, layerId: string, visible: boolean) {
   if (map.getLayer(layerId)) map.setLayoutProperty(layerId, 'visibility', visible ? 'visible' : 'none')
 }
@@ -243,67 +272,32 @@ function paintStep(map: maplibregl.Map, step: StepId, bbox: Bbox) {
   setVisible(map, MARKER_SOURCE, overview && needsMarker(map, bbox))
 }
 
-function Swatch({ color, outlined }: { color: string; outlined: boolean }) {
-  return (
-    <span
-      className="territorios-mapa-cor"
-      style={{
-        background: color,
-        boxShadow: outlined ? `inset 0 0 0 1px ${MARK_OUTLINE_COLOR}` : undefined,
-      }}
-    />
-  )
-}
-
-function MapLegend({ legend }: { legend: Legend }) {
-  const [open, setOpen] = useState(true)
-
-  return (
-    <div className={open ? 'territorios-mapa-legenda' : 'territorios-mapa-legenda territorios-mapa-legenda--fechada'}>
-      <button
-        type="button"
-        className="territorios-mapa-legenda-botao"
-        aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
-      >
-        Legenda
-      </button>
-      <div className="territorios-mapa-legenda-corpo">
-        {legend.kind === 'classes' ? (
-          <ul className="territorios-mapa-classes">
-            {legend.items.map((item) => (
-              <li key={item.label}>
-                <Swatch color={item.color} outlined={item.outlined} />
-                {item.label}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <>
-            <p className="territorios-mapa-rampa-titulo">{legend.title}</p>
-            <span
-              className="territorios-mapa-rampa"
-              style={{ background: `linear-gradient(to right, ${legend.palette.join(', ')})` }}
-            />
-            <span className="territorios-mapa-rampa-extremos">
-              <span>{legend.min}</span>
-              <span>{legend.max}</span>
-            </span>
-          </>
-        )}
-      </div>
-    </div>
-  )
-}
-
+/**
+ * The report's map panel: one MapLibre map for every tab, its zoom buttons and
+ * the fullscreen one top right (Figma "Controles do mapa", 19591:12098), the
+ * legend bottom left. Fullscreen lays the panel over the whole page, with
+ * "Voltar" top left; Voltar and Esc leave it and give the focus back to the
+ * fullscreen button.
+ */
 export default function StoryMap({
-  territory, step, landUseYear, onLandUseYear, yearSwitch = false, cooperative = true, onUnauthorized,
+  territory, step, legendMarker = null, cooperative = true, onUnauthorized,
 }: StoryMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const mapRef = useRef<maplibregl.Map | null>(null)
   const [ready, setReady] = useState(false)
   const [failedKey, setFailedKey] = useState<string | null>(null)
   const [tileAttempt, setTileAttempt] = useState(0)
+  const [fullscreen, setFullscreen] = useState(false)
+  // MapLibre stacks this under its zoom buttons, and the fullscreen button
+  // renders into it, so the three share one column and the tab order.
+  // StoryMap renders on the client only (TerritoriosApp loads it with ssr: false).
+  const [controlSlot] = useState(() => {
+    const slot = document.createElement('div')
+    slot.className = 'maplibregl-ctrl'
+    return slot
+  })
+  const fullscreenButtonRef = useRef<HTMLButtonElement | null>(null)
+  const returnFocusRef = useRef(false)
 
   const territoryRef = useRef(territory)
   const stepRef = useRef(step)
@@ -398,6 +392,11 @@ export default function StoryMap({
     })
     map.touchZoomRotate.disableRotation()
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right')
+    map.addControl({ onAdd: () => controlSlot, onRemove: () => controlSlot.remove() }, 'top-right')
+    // The frames' legend card spans most of the panel: the attribution opens
+    // over it (territorios-mapa.css) only when the visitor asks.
+    const attribution = container.querySelector<HTMLElement>('.maplibregl-ctrl-attrib')
+    const stopFoldingAttribution = attribution ? keepAttributionFolded(attribution) : () => {}
 
     map.on('resize', () => {
       if (!pendingMoveRef.current) return
@@ -438,17 +437,53 @@ export default function StoryMap({
 
     mapRef.current = map
     return () => {
+      stopFoldingAttribution()
       mapRef.current = null
       map.remove()
     }
-  }, [])
+  }, [controlSlot])
 
+  // In fullscreen nothing scrolls past the map, so the wheel zooms it rather
+  // than scrolling the page hidden under it.
   useEffect(() => {
     const map = mapRef.current
     if (!map) return
-    if (cooperative) map.cooperativeGestures.enable()
+    if (cooperative && !fullscreen) map.cooperativeGestures.enable()
     else map.cooperativeGestures.disable()
-  }, [cooperative])
+    if (fullscreen) map.scrollZoom.enable()
+    else map.scrollZoom.disable()
+  }, [cooperative, fullscreen])
+
+  const leaveFullscreen = useCallback(() => {
+    returnFocusRef.current = true
+    setFullscreen(false)
+  }, [])
+
+  // The panel covers the page without trapping the focus: Tab past its last
+  // control, or Shift+Tab from "Voltar", leaves fullscreen so the control that
+  // takes the focus shows, and the focus stays there.
+  function onBlur(e: FocusEvent<HTMLDivElement>) {
+    const next = e.relatedTarget
+    if (fullscreen && next instanceof Node && !e.currentTarget.contains(next)) setFullscreen(false)
+  }
+
+  // After the panel changed size: the map takes the new one, and on the way out
+  // the focus goes back to the button that opened it.
+  useEffect(() => {
+    mapRef.current?.resize()
+    if (fullscreen || !returnFocusRef.current) return
+    returnFocusRef.current = false
+    fullscreenButtonRef.current?.focus()
+  }, [fullscreen])
+
+  useEffect(() => {
+    if (!fullscreen) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') leaveFullscreen()
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [fullscreen, leaveFullscreen])
 
   useEffect(() => {
     const map = mapRef.current
@@ -478,10 +513,10 @@ export default function StoryMap({
     pendingMoveRef.current = !moveTo(map, frameBbox(frameOf(step), territory.bbox), animate)
   }, [ready, step, territory])
 
-  const themeId = themeOf(step)
   // lib/territorios/storyTiles.ts lists the requests this can produce, the only
-  // ones /api/gee/tile serves without a session: a new year or theme goes there too.
-  const year = themeId === 'uso' ? landUseYear : undefined
+  // ones /api/gee/tile serves without a session: a new year or theme goes there
+  // too. Land use shows its last year until the year comparator.
+  const themeId = themeOf(step)
 
   useEffect(() => {
     const map = mapRef.current
@@ -494,7 +529,7 @@ export default function StoryMap({
       return
     }
 
-    const { request, opacity, resampling } = themeRaster(themeId, year)
+    const { request, opacity, resampling } = themeRaster(themeId)
     const key = tileRequestKey(request)
     activeKeyRef.current = key
     const controller = new AbortController()
@@ -529,24 +564,34 @@ export default function StoryMap({
       controller.abort()
       clearTimeout(retryTimer)
     }
-  }, [ready, themeId, year, tileAttempt])
+  }, [ready, themeId, tileAttempt])
 
-  const unavailable = themeId !== null && failedKey === tileRequestKey(themeRaster(themeId, year).request)
+  const unavailable = themeId !== null && failedKey === tileRequestKey(themeRaster(themeId).request)
 
   return (
-    <div className="territorios-mapa">
-      <div ref={containerRef} className="territorios-mapa-canvas" />
-      {themeId === 'uso' && yearSwitch && (
-        <div className="territorios-mapa-anos" role="group" aria-label={UI.mapYear}>
-          {LAND_USE_YEARS.map((y) => (
-            <button key={y} type="button" aria-pressed={y === landUseYear} onClick={() => onLandUseYear(y)}>
-              {y}
-            </button>
-          ))}
-        </div>
+    <div className={fullscreen ? 'territorios-mapa territorios-mapa--tela-cheia' : 'territorios-mapa'} onBlur={onBlur}>
+      {fullscreen && (
+        <button type="button" className="territorios-mapa-voltar" onClick={leaveFullscreen}>
+          {UI.mapBack}
+        </button>
       )}
-      {themeId && !unavailable && <MapLegend legend={themeLegend(themeId)} />}
+      <div ref={containerRef} className="territorios-mapa-canvas" />
+      {themeId && !unavailable && <MapLegend legend={themeLegend(themeId)} marker={legendMarker} />}
       {unavailable && <p className="territorios-mapa-aviso" role="status">{UI.mapUnavailable}</p>}
+      {createPortal(
+        <button
+          ref={fullscreenButtonRef}
+          type="button"
+          className="territorios-mapa-tela-cheia"
+          aria-pressed={fullscreen}
+          aria-label={UI.mapFullscreen}
+          title={fullscreen ? UI.mapFullscreenExit : UI.mapFullscreen}
+          onClick={fullscreen ? leaveFullscreen : () => setFullscreen(true)}
+        >
+          <img src={fullscreen ? UI_ICONS.fullscreenExit : UI_ICONS.fullscreen} alt="" width={18} height={18} />
+        </button>,
+        controlSlot,
+      )}
     </div>
   )
 }

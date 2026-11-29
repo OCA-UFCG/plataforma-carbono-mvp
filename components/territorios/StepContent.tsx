@@ -2,43 +2,39 @@
 
 /* eslint-disable @next/next/no-img-element -- fixed-size icons */
 import type { ReactNode } from 'react'
+import CaatingaInterativa from './CaatingaInterativa'
 import StepChart from './StepChart'
 import { useStoryScript } from './StoryScriptContext'
 import type { ThemeLoad } from './ThemeStep'
-import WhyBox from './WhyBox'
 import StepFigure from './charts/StepFigure'
 import { UI_ICONS } from '@/config/territorios/icons'
 import { STEP_COLORS } from '@/config/territorios/palette'
-import { STEP_LABELS, storyTheme, type TerritoryType } from '@/config/territorios/story'
+import { STEP_LABELS, type TerritoryType } from '@/config/territorios/story'
 import { CHART_SCRIPT, FEMININE_TYPES, TERRITORY_SCRIPT, UI } from '@/config/territorios/storyScript'
 import { stepAnswer, territoryIndicators } from '@/lib/territorios/storyText'
 import { formatPercent } from '@/lib/territorios/storyValues'
+import { territoryNames } from '@/lib/territorios/territoryNames'
 import type { StepId, TerritoryPayload } from '@/types/territorios'
 
 export interface StepContentProps {
-  step:      Exclude<StepId, 'resumo'>
+  step:      StepId
   territory: TerritoryPayload
   type:      TerritoryType
   /** Ignored on the territory step, which needs no theme request. */
   load:      ThemeLoad
   expired:   boolean
   onRetry:   () => void
-  /** Level of the headings inside: 4 under a tab's title, 5 under a step of the summary. */
-  level:     4 | 5
-  /** Between the answer and "Por que importa?": the land use step's year switch. */
-  children?: ReactNode
 }
 
 /**
  * What a step shows under its question: the answer and its charts, or the
- * territory's cards, then why the theme matters. The tab and the summary both
- * show it, so the summary repeats each step as the visitor saw it.
+ * territory's cards, then the Caatinga Interativa box and the source of the
+ * data. Its headings sit under the tab's title, at level 4.
  */
 export default function StepContent({
-  step, territory, type, load, expired, onRetry, level, children,
+  step, territory, type, load, expired, onRetry,
 }: StepContentProps) {
   const script = useStoryScript()
-  const Heading = level === 4 ? 'h4' : 'h5'
   const color = STEP_COLORS[step]
   const theme = step === 'territorio' ? null : load
   const response = theme?.kind === 'ready' ? theme.response : undefined
@@ -57,7 +53,6 @@ export default function StepContent({
             type="button"
             className="territorios-btn territorios-btn--contorno territorios-no-print"
             onClick={onRetry}
-            // The summary can hold several; each names its theme.
             aria-label={`${UI.retry}: ${STEP_LABELS[step]}`}
           >
             {UI.retry}
@@ -68,7 +63,7 @@ export default function StepContent({
   } else if (step === 'territorio') {
     body = (
       <div className="territorios-grafico">
-        <Heading className="territorios-grafico-titulo">{CHART_SCRIPT.titles.territorio}</Heading>
+        <h4 className="territorios-grafico-titulo">{CHART_SCRIPT.titles.territorio}</h4>
         <div className="territorios-cartao">
           <span className="territorios-cartao-icone">
             <img src={UI_ICONS.area} alt="" width={24} height={24} />
@@ -111,20 +106,15 @@ export default function StepContent({
           {answer.headline && <StepFigure value={answer.headline.value} unit={answer.headline.unit} color={color} />}
           {answer.sentence && <p className="territorios-resposta-frase">{answer.sentence}</p>}
         </div>
-        {response && <StepChart theme={step} response={response} territory={territory} type={type} titleLevel={level} />}
+        {response && <StepChart theme={step} response={response} territory={territory} type={type} />}
       </>
     )
   }
 
-  const why = step === 'territorio' ? null : script.why[step]
-
   return (
     <>
       <div className="territorios-passo-texto">{body}</div>
-      {children}
-      {why && step !== 'territorio' && (
-        <WhyBox title={why.title} text={why.text} source={why.source} glossarySlug={storyTheme(step).glossarySlug} level={level} />
-      )}
+      <CaatingaInterativa step={step} names={territoryNames(territory, type)} />
     </>
   )
 }

@@ -3,14 +3,8 @@ import precomputedJson from '@/config/territorios/precomputed.json'
 import { TERRITORY_TYPES, type TerritoryType } from '@/config/territorios/story'
 import { SHIPPED_STORY_SCRIPT, storyScript } from '@/config/territorios/storyScript'
 import { territoriosCopyDefaults } from '@/lib/content/territorios'
-import {
-  aboutItems,
-  stepAnswer,
-  territoryIndicators,
-  type SummaryInput,
-} from '@/lib/territorios/storyText'
+import { stepAnswer, territoryIndicators } from '@/lib/territorios/storyText'
 import type {
-  AboutItem,
   BiomeReference,
   NativeShareYear,
   PrecomputedFile,
@@ -194,19 +188,10 @@ const STEPS = ['territorio', 'estoque', 'fluxo', 'uso', 'fogo', 'chuva'] as cons
 type Step = typeof STEPS[number]
 
 const answers: StepAnswer[] = []
-const abouts: AboutItem[][] = []
-
-type Input = Omit<SummaryInput, 'script'>
 
 function step(s: Step, territory: TerritoryPayload, type: TerritoryType, response?: ThemeResponse): StepAnswer {
   const out = stepAnswer(s, { territory, type, response, script: SHIPPED_STORY_SCRIPT })
   answers.push(out)
-  return out
-}
-
-function about(input: Input): AboutItem[] {
-  const out = aboutItems({ ...input, script: SHIPPED_STORY_SCRIPT })
-  abouts.push(out)
   return out
 }
 
@@ -220,12 +205,12 @@ describe('stepAnswer', () => {
   it('tells the story of Campina Grande', () => {
     expect(story(CG, municipio, CG_ANSWERS)).toEqual({
       territorio: {
-        question: 'Que território estamos conhecendo?',
+        question: 'Onde fica e qual é o tamanho?',
         headline: { value: '596', unit: 'km²' },
         sentence: 'Campina Grande é um município localizado na Paraíba.',
       },
       estoque: {
-        question: 'Quanto carbono a vegetação original e o solo guardariam aqui?',
+        question: 'Quanto carbono haveria na vegetação e no solo se a área mantivesse sua cobertura natural?',
         headline: { value: '2,7 milhões', unit: 'de toneladas de carbono' },
         sentence: '',
       },
@@ -240,12 +225,12 @@ describe('stepAnswer', () => {
         sentence: 'Entre 1985 e 2025, a área com vegetação nativa no território diminuiu 1,8 pontos percentuais (p.p.). Esse valor é inferior à redução que houve na Caatinga, de 11 p.p.',
       },
       fogo: {
-        question: 'Como o fogo afetou o território ao longo do tempo?',
+        question: 'Como o fogo afetou Campina Grande ao longo do tempo?',
         headline: { value: '3,1%', unit: 'da área queimou ao menos uma vez entre 1985 e 2023' },
         sentence: 'Para esse mesmo período, 12% da Caatinga queimou ao menos uma vez.',
       },
       chuva: {
-        question: 'Como foi a chuva em 2025?',
+        question: '2025 foi um ano seco ou chuvoso aqui?',
         headline: { value: '512', unit: 'mm de chuva' },
         sentence: 'A chuva ficou próxima da média do território (573 mm), sendo considerado um ano normal. Essa média é inferior à da Caatinga (701 mm).',
       },
@@ -286,15 +271,6 @@ describe('stepAnswer', () => {
     expect(out.territorio.headline).toEqual({ value: '866.174', unit: 'km²' })
     expect(out.fluxo.headline).toEqual({ value: '1,6', unit: 'bilhão de t de CO₂e' })
     expect(out.fogo.headline).toEqual({ value: '12%', unit: 'da área queimou ao menos uma vez entre 1985 e 2023' })
-
-    const items = about({ responses, territory: caatingaItself, type: bioma })
-    expect(items.map((i) => i.title)).not.toContain('Comparação com a Caatinga')
-    // The biome's flux, land use and fire were reduced at 100 m.
-    for (const title of ['Fluxo', 'Uso da terra', 'Fogo']) {
-      expect(items.find((i) => i.title === title)?.text, title).toMatch(/Aqui, calculado a 100 m\.$/)
-    }
-    // The inventory has pixels over 87% of the biome (75,5 of 86,6 Mha).
-    expect(items.find((i) => i.title === 'Estoque')?.text).toMatch(/O inventário cobre 87% desta área; o total vale só para essa parte\.$/)
   })
 
   it('names the territory, its kind and its state', () => {
@@ -330,21 +306,14 @@ describe('stepAnswer', () => {
 
   it('leaves the answer empty while a theme loads or after it fails', () => {
     expect(step('estoque', CG, municipio)).toEqual({
-      question: 'Quanto carbono a vegetação original e o solo guardariam aqui?', headline: null, sentence: '',
+      question: 'Quanto carbono haveria na vegetação e no solo se a área mantivesse sua cobertura natural?', headline: null, sentence: '',
     })
     expect(step('chuva', CG, municipio, answer(null, { theme: 'chuva', status: 'unavailable', origin: null })).sentence).toBe('')
   })
 
-  it('says "sem dado" where the inventory has no pixel, and names the part it covers', () => {
-    const responses = { ...CG_ANSWERS, estoque: answer(null, { theme: 'estoque' }) }
-    expect(step('estoque', CG, municipio, responses.estoque)).toMatchObject({ headline: null, sentence: 'Sem dado de carbono para esta área.' })
-
-    const stockText = (territory: TerritoryPayload) =>
-      about({ responses: CG_ANSWERS, territory, type: municipio }).find((i) => i.title === 'Estoque')?.text
-    // Feira de Santana: pixels over 40.583 of 53.486 ha.
-    expect(stockText(payload({ areaHa: 59_297.56568703722 / 0.759 }))).toMatch(/O inventário cobre 76% desta área/)
-    // Campina Grande's report covers 99,6% of the area: a whole cover.
-    expect(stockText(CG)).not.toContain('O inventário cobre')
+  it('says "sem dado" where the inventory has no pixel', () => {
+    expect(step('estoque', CG, municipio, answer(null, { theme: 'estoque' })))
+      .toMatchObject({ headline: null, sentence: 'Sem dado de carbono para esta área.' })
   })
 
   it('answers 0% for a territory where nothing burned, without a comparison', () => {
@@ -385,67 +354,31 @@ describe('stepAnswer', () => {
   })
   it('reads its words from the script it is given', () => {
     const shipped = SHIPPED_STORY_SCRIPT
-    const questions = { ...shipped.questions, estoque: 'Quanto carbono há aqui?' }
-    expect(stepAnswer('estoque', { territory: CG, type: municipio, script: { ...shipped, questions } }).question)
-      .toBe('Quanto carbono há aqui?')
+    const question = (s: Step, names: { of: string }) => (s === 'estoque' ? `Quanto carbono há ${names.of}?` : '')
+    expect(stepAnswer('estoque', { territory: CG, type: municipio, script: { ...shipped, question } }).question)
+      .toBe('Quanto carbono há de Campina Grande?')
 
     // An answer edited in Contentful, with its placeholder, reaches the sentence.
     const copy = territoriosCopyDefaults()
     const edited = storyScript({ ...copy, fogo: { ...copy.fogo, respostaComparacao: 'Na Caatinga, {percentualCaatinga}.' } })
     expect(stepAnswer('fogo', { territory: CG, type: municipio, response: CG_ANSWERS.fogo, script: edited }).sentence)
       .toBe('Na Caatinga, 12%.')
-
-    const aboutScript = { ...shipped.about, units: { title: 'Unidades de medida', text: 'Toneladas.' } }
-    expect(aboutItems({ responses: CG_ANSWERS, territory: CG, type: municipio, script: { ...shipped, about: aboutScript } }).at(-2))
-      .toEqual({ title: 'Unidades de medida', text: 'Toneladas.' })
   })
 })
 
-describe('aboutItems', () => {
-  it('lists the sources of Campina Grande in the order of the story', () => {
-    const items = about({ responses: CG_ANSWERS, territory: CG, type: municipio })
-    expect(items.map((i) => i.title)).toEqual([
-      'Território', 'Estoque', 'Fluxo', 'Uso da terra', 'Fogo', 'Chuva', 'Unidades', 'Comparação com a Caatinga',
-    ])
-    expect(items.find((i) => i.title === 'Fogo')?.text).toBe(
-      'MapBiomas Fogo, coleção 3, 30 m, 1985 a 2023. Frequência: número de anos com cicatriz de fogo. Área queimada anual: área com cicatriz de fogo no ano.',
-    )
-  })
-
-  it('gives a municipality the source of its whole outline, and a territory the biome limit', () => {
-    const territorio = (type: TerritoryType) => about({ responses: CG_ANSWERS, territory: CG, type }).find((i) => i.title === 'Território')?.text
-    expect(territorio(municipio)).toBe('Município inteiro, segundo o IBGE (2022), inclusive fora da Caatinga.')
-    expect(territorio(assentamento)).toBe('Área dentro do limite da Caatinga, segundo o IBGE (2019).')
-  })
-
-  it('stays within 250 words with every conditional sentence in', () => {
-    const pointRain = answer({ theme: 'chuva', series: annual([500, 600]) }, { origin: 'point' })
-    const coarse = (r: ThemeResponse) => ({ ...r, coarseScaleM: 100 })
-    const west = payload({ areaHa: 100_000 })
-    const responses = {
-      ...CG_ANSWERS, chuva: pointRain, fluxo: coarse(CG_ANSWERS.fluxo), uso: coarse(CG_ANSWERS.uso), fogo: coarse(CG_ANSWERS.fogo),
-    }
-
-    const items = about({ responses, territory: west, type: municipio })
-    expect(items.find((i) => i.title === 'Fogo')?.text).toMatch(/Aqui, calculado a 100 m\.$/)
-    expect(words(items.map((i) => `${i.title} ${i.text}`).join(' '))).toBeLessThanOrEqual(250)
-  })
-})
-
-describe('every answer, line and item', () => {
-  it('keeps questions within 10 words, answers with their figure within 40, and nothing unfilled', () => {
+describe('every answer', () => {
+  // The longest question is the stock one of the report's frames (Figma
+  // 19591:12689), at 15 words.
+  it('keeps questions within 15 words, answers with their figure within 40, and nothing unfilled', () => {
     expect(answers.length).toBeGreaterThan(20)
     for (const a of answers) {
-      expect(words(a.question), a.question).toBeLessThanOrEqual(10)
+      expect(words(a.question), a.question).toBeLessThanOrEqual(15)
       // The big figure is part of the answer the visitor reads.
       const said = [a.headline?.value, a.headline?.unit, a.sentence].filter(Boolean).join(' ')
       expect(words(said), said).toBeLessThanOrEqual(40)
     }
 
-    const lines = [
-      ...answers.flatMap((a) => [a.question, a.sentence, a.headline?.value ?? '', a.headline?.unit ?? '']),
-      ...abouts.flat().flatMap((i) => [i.title, i.text]),
-    ]
+    const lines = answers.flatMap((a) => [a.question, a.sentence, a.headline?.value ?? '', a.headline?.unit ?? ''])
     for (const line of lines) expect(line).not.toMatch(/[{}]|undefined|NaN/)
   })
 })

@@ -4,31 +4,31 @@
 // storyScript(), at the end of this file, turns that copy into the templates
 // lib/territorios/storyText.ts fills, with the years of each series from
 // config/territorios/story.ts. What stays here is what the copy leaves in
-// code: interface labels, the chart descriptions read by screen readers, the
-// summary's badges and the grammar tables.
+// code: interface labels, the chart descriptions read by screen readers and
+// the grammar tables.
 //
 // Templates receive values already formatted by lib/territorios/storyValues.ts;
 // lib/territorios/storyText.ts picks the variant.
 //
-// A step is titled by a question of at most ten words, shows a big figure and
-// an answer of at most forty, and compares the territory with the whole
-// Caatinga. Its box "Por que importa?" names the source; periods, definitions and caveats wait in "Sobre
-// os dados", at the end.
+// A step is titled by its tab's name over a question of at most fifteen
+// words, shows a big figure and an answer of at most forty, and compares the
+// territory with the whole Caatinga. It closes with the "Caatinga Interativa"
+// box, whose button opens the tab's term in the Glossário, and the source of
+// its data.
 
 import { fillPlaceholders as fill } from '@/lib/content/site/model'
 import { territoriosCopyDefaults, type TerritoriosCopy } from '@/lib/content/territorios'
 import { numero } from '@/lib/mapa/format'
 import { displayName } from '@/lib/territorios/featureIds'
+import type { TerritoryNames } from '@/lib/territorios/territoryNames'
 import {
   FIRE_FIRST_YEAR,
   FIRE_LAST_YEAR,
-  FLUX_FIRST_YEAR,
-  FLUX_LAST_YEAR,
   LAND_USE_YEARS,
   RAIN_FIRST_YEAR,
   RAIN_LAST_YEAR,
 } from '@/config/territorios/story'
-import type { RainYearKind, Reading, StepId, TerritoryTypeId, ThemeId } from '@/types/territorios'
+import type { RainYearKind, Reading, StepId, TerritoryTypeId } from '@/types/territorios'
 
 export const UI = {
   loading:       'Carregando os dados',
@@ -39,23 +39,36 @@ export const UI = {
   sessionExpired: 'Sua sessão expirou.',
   signIn:         'Entrar novamente',
 
-  stepsLabel:       'Etapas',
+  stepsLabel:       'Etapas do recorte',
+  /** Over the territory's name in the report's band (Figma 19591:12020). */
+  eyebrow:          'Território',
+  /** Read before the tab named by each button between tabs; the design shows only the name. */
+  previousTab:      'Anterior: ',
+  nextTab:          'Próxima: ',
   changeTerritory:  'Trocar território',
-  mapYear:          'Mostrar no mapa:',
-  exploreTitle:     'Explore no mapa',
-  exploreText:      `Veja a cobertura vegetal do território em ${LAND_USE_YEARS[0]} e em ${LAND_USE_YEARS[1]}.`,
   areaLabel:        'Área do território',
   biomeShareLabel:  'Área na Caatinga',
   sourceLabel:      'Fonte dos dados:',
-  newTab:           'abre em nova aba',
+  /** Over the box that closes each tab (Figma 19591:12088), uppercase on screen. */
+  interactive:      'Caatinga Interativa',
+  /** Read after the box's button, which opens the Glossário in a new tab. */
+  interactiveNewTab: '(abre a Caatinga Interativa em nova aba)',
 
-  summaryUnavailable: 'Indisponível no momento.',
   share:            'Compartilhar',
   linkCopied:       'Link copiado',
   copyFailed:       'Não foi possível copiar o link.',
 
-  generatedAt:    (date: string) => `Gerado em ${date}.`,
   mapUnavailable: 'Mapa indisponível',
+  /** The map's column beside the report (spec, "Map panel"). */
+  mapPanel:          'Mapa do território',
+  /**
+   * The fullscreen button's name, the same in both states, since aria-pressed
+   * says which one it is; the handoff's (19591:17345) second label is its
+   * tooltip in fullscreen.
+   */
+  mapFullscreen:     'Mapa em tela cheia',
+  mapFullscreenExit: 'Sair da tela cheia',
+  mapBack:           'Voltar',
 } as const
 
 const TWO_FINGERS = 'Use dois dedos para mover o mapa'
@@ -85,6 +98,23 @@ export const TERRITORY_SCRIPT = {
   rankValue: (position: number, feminine: boolean) => `${numero(position, 0)}${feminine ? 'ª' : 'º'}`,
   rankText:  (total: number, plural: string, feminine: boolean) =>
     `maior entre ${feminine ? 'as' : 'os'} ${numero(total, 0)} ${plural}`,
+  /** The bioma's own names, in place of its feature's "Bioma Caatinga". */
+  biome: { name: 'Caatinga', the: 'a Caatinga', of: 'da Caatinga' },
+  /** Where a figure was measured: the part of the territory inside the biome, or all of it ("no município"). */
+  scope: {
+    partial: 'na parte analisada',
+    whole:   (unit: string, feminine: boolean) => `${feminine ? 'na' : 'no'} ${unit}`,
+  },
+  /** Under the territory's name in the report's band (spec, "Band, tabs, navigation"). */
+  band: {
+    state:  (demonym: string) => `Recorte ${demonym} dentro da Caatinga`,
+    /** For a state the table does not know. */
+    anyState: 'Recorte dentro da Caatinga',
+    /** "inteiro dentro da Caatinga", "60% dentro da Caatinga". */
+    inside: (share: string) => `${share} dentro da Caatinga`,
+    whole:  (feminine: boolean) => (feminine ? 'inteira' : 'inteiro'),
+    biome:  'A Caatinga inteira, em nove estados.',
+  },
 }
 
 /** Types whose unit is feminine in Portuguese: "a 3ª maior terra indígena". */
@@ -106,6 +136,51 @@ export const STATE_LOCATIVE: Record<string, string> = {
   PI: 'no Piauí',
   RN: 'no Rio Grande do Norte',
   SE: 'em Sergipe',
+}
+
+/**
+ * The states as their names take an article, keyed by UF: "a Paraíba", "o
+ * Ceará", "Pernambuco". A state's own payload names it by `featureName`,
+ * which STATE_NAMES turns back into its UF.
+ */
+export const STATE_NAMES: Record<string, string> = {
+  AL: 'Alagoas',
+  BA: 'Bahia',
+  CE: 'Ceará',
+  MA: 'Maranhão',
+  MG: 'Minas Gerais',
+  PB: 'Paraíba',
+  PE: 'Pernambuco',
+  PI: 'Piauí',
+  RN: 'Rio Grande do Norte',
+  SE: 'Sergipe',
+}
+
+export const STATE_ARTICLE: Record<string, 'a' | 'o' | null> = {
+  AL: null,
+  BA: 'a',
+  CE: 'o',
+  MA: 'o',
+  MG: null,
+  PB: 'a',
+  PE: null,
+  PI: 'o',
+  RN: 'o',
+  SE: null,
+}
+
+/** "Recorte paraibano dentro da Caatinga". */
+export const STATE_DEMONYM: Record<string, string> = {
+  AL: 'alagoano',
+  BA: 'baiano',
+  CE: 'cearense',
+  MA: 'maranhense',
+  MG: 'mineiro',
+  PB: 'paraibano',
+  PE: 'pernambucano',
+  PI: 'piauiense',
+  RN: 'potiguar',
+  SE: 'sergipano',
 }
 
 /** Years of the rain strip. */
@@ -190,12 +265,26 @@ export const CHART_SCRIPT = {
   },
 }
 
-/** A text around its one linked word: `{termo}` marks where the word goes. */
+/** A text around its one term: `{termo}` marks where the word goes. */
 export interface LinkedText {
   before: string
-  /** Null when the text names no `{termo}`: it then reads without a link. */
+  /** Null when the text names no `{termo}`: it then reads without it. */
   term:   string | null
   after:  string
+}
+
+/**
+ * The "Caatinga Interativa" box that closes a tab: why the theme matters, the
+ * glossary term its button opens, and the source of the tab's data, shown
+ * under the box. `text` may still name `{doTerritorio}`; drawerText() fills it.
+ */
+export interface GlossaryDrawer {
+  title:     string
+  text:      LinkedText
+  termTitle: string
+  termText:  string
+  button:    string
+  source:    string
 }
 
 function linkedText(template: string, term: string): LinkedText {
@@ -211,27 +300,45 @@ function linkedText(template: string, term: string): LinkedText {
  * (components/territorios/StoryScriptContext.tsx).
  */
 export function storyScript(copy: TerritoriosCopy) {
-  const { apresentacao, territorio, estoque, fluxo, uso, fogo, chuva, sobre } = copy
-  const why = (tab: typeof chuva | typeof uso | typeof fogo | typeof estoque | typeof fluxo) => ({
-    title:  tab.porqueTitulo,
-    text:   linkedText(tab.porqueTexto, tab.porqueTermo),
-    source: tab.fonte,
+  const { apresentacao, territorio, estoque, fluxo, uso, fogo, chuva } = copy
+  const drawerOf = (tab: TerritoriosCopy[StepId]): GlossaryDrawer => ({
+    title:     tab.porqueTitulo,
+    text:      linkedText(tab.porqueTexto, tab.porqueTermo),
+    termTitle: tab.termoTitulo,
+    termText:  tab.termoTexto,
+    button:    tab.termoBotao,
+    source:    tab.fonte,
   })
+  const drawer: Record<StepId, GlossaryDrawer> = {
+    territorio: drawerOf(territorio),
+    chuva:      drawerOf(chuva),
+    uso:        drawerOf(uso),
+    fogo:       drawerOf(fogo),
+    estoque:    drawerOf(estoque),
+    fluxo:      drawerOf(fluxo),
+  }
   return {
     intro: {
       title:     apresentacao.titulo,
       lead:      apresentacao.chamada,
       chooseCut: apresentacao.recortesTitulo,
     },
-    /** Shown as soon as the step opens, before its data arrives. */
-    questions: {
-      territorio: territorio.pergunta,
-      estoque:    estoque.pergunta,
-      fluxo:      fluxo.pergunta,
-      uso:        uso.pergunta,
-      fogo:       fogo.pergunta,
-      chuva:      fill(chuva.pergunta, { anoFinal: RAIN_LAST_YEAR }),
-    } satisfies Record<Exclude<StepId, 'resumo'>, string>,
+    /**
+     * The question under a tab's name, shown as soon as the tab opens, before
+     * its data arrives; it may name the territory, as `{territorio}` ("a
+     * Paraíba") or `{doTerritorio}` ("da Paraíba").
+     */
+    question: (step: StepId, names: TerritoryNames): string => {
+      const questions: Record<StepId, string> = {
+        territorio: territorio.pergunta,
+        estoque:    estoque.pergunta,
+        fluxo:      fluxo.pergunta,
+        uso:        uso.pergunta,
+        fogo:       fogo.pergunta,
+        chuva:      fill(chuva.pergunta, { anoFinal: RAIN_LAST_YEAR }),
+      }
+      return fill(questions[step], { territorio: names.the, doTerritorio: names.of })
+    },
     territory: {
       biomeShare: TERRITORY_SCRIPT.biomeShare,
       rankText:   TERRITORY_SCRIPT.rankText,
@@ -298,42 +405,16 @@ export function storyScript(copy: TerritoriosCopy) {
         noData:   chuva.respostaSemDado,
       },
     },
-    /** The box under each theme's answer: why it matters, and its source. */
-    why: {
-      chuva:   why(chuva),
-      uso:     why(uso),
-      fogo:    why(fogo),
-      estoque: why(estoque),
-      fluxo:   why(fluxo),
-    } satisfies Record<ThemeId, unknown>,
+    /** The "Caatinga Interativa" box that closes each tab, the território one included. */
+    drawer,
     /**
-     * "Sobre os dados", at the end: everything the steps leave out. At most 250
-     * words with every conditional sentence in (tests/lib/territoriosStoryText.test.ts).
+     * The box's text as it reads: its term plain, since the button carries the
+     * link, and the territory named where it says `{doTerritorio}` ("da Paraíba").
      */
-    about: {
-      title: sobre.titulo,
-      territorio: {
-        title: territorio.sobreTitulo,
-        text:  territorio.sobreTexto,
-        /** In place of `text` for a recorte kept whole past the biome edge. */
-        whole: territorio.sobreTextoMunicipios,
-      },
-      estoque: {
-        title: estoque.sobreTitulo,
-        text:  estoque.sobreTexto,
-        /** Where the inventory has no pixel, the total leaves that part out. */
-        coverage: (pct: string) => fill(estoque.sobreCobertura, { percentual: pct }),
-      },
-      fluxo: { title: fluxo.sobreTitulo, text: fill(fluxo.sobreTexto, { anoInicial: FLUX_FIRST_YEAR, anoFinal: FLUX_LAST_YEAR }) },
-      uso:   { title: uso.sobreTitulo, text: fill(uso.sobreTexto, { anoInicial: LAND_USE_FIRST, anoFinal: LAND_USE_LAST }) },
-      fogo:  { title: fogo.sobreTitulo, text: fill(fogo.sobreTexto, { anoInicial: FIRE_FIRST_YEAR, anoFinal: FIRE_LAST_YEAR }) },
-      chuva: { title: chuva.sobreTitulo, text: fill(chuva.sobreTexto, { anoInicial: RAIN_FIRST_YEAR, anoFinal: RAIN_LAST_YEAR }) },
-      units:      { title: sobre.unidadesTitulo, text: sobre.unidadesTexto },
-      comparison: { title: sobre.comparacaoTitulo, text: sobre.comparacaoTexto },
-      /** Appended to a theme computed at the pixel under an interior point. */
-      point:  sobre.ponto,
-      /** Appended to a theme reduced coarser than the layer's own scale. */
-      coarse: (m: number) => fill(sobre.escala, { metros: numero(m, 0) }),
+    drawerText: (step: StepId, names: TerritoryNames): string => {
+      const { before, term, after } = drawer[step].text
+      const named = (part: string) => fill(part, { doTerritorio: names.of })
+      return `${named(before)}${term ?? ''}${named(after)}`
     },
   }
 }

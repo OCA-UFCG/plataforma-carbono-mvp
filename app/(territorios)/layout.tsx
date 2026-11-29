@@ -9,9 +9,9 @@ import { HEADER_NAMESPACES, clientMessages } from '@/i18n/clientMessages'
 import { Announcer } from '@/components/a11y/Announcer'
 import { Analytics } from '@/components/Analytics'
 
-// Fifth sibling root layout. The story scrolls like the landing page and prints
-// its summary, so it cannot share (mapa)'s locked viewport; being a sibling
-// root, its CSS loads only here.
+// Fifth sibling root layout. The story scrolls like the landing page and
+// prints, so it cannot share (mapa)'s locked viewport; being a sibling root,
+// its CSS loads only here.
 //
 // globals.css comes first so the tokens, type classes and SiteHeader match the
 // home by construction; territorios.css then overrides the few base rules the

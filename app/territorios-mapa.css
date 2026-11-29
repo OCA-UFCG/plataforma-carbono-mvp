@@ -1,18 +1,28 @@
 /*
- * Story map of the Territórios experiment: the frame, the land use year switch,
+ * Story map of the Territórios report: the panel, its controls, fullscreen,
  * the legend and the notice. Imported by components/territorios/StoryMap.tsx,
  * so it loads only with the story. Tokens of app/globals.css, with their value
- * as fallback while the route does not load that file.
+ * as fallback while the route does not load that file. The report's columns,
+ * which keep the panel beside the content, are in territorios-relatorio.css.
  */
 
+/* The map panel (Figma "Mapa", 19591:12096): #e6eaeb under the map while its
+   tiles load. */
 .territorios-mapa {
   position: relative;
   height: 100%;
-  background: var(--am-050, #f2f4f5);
-  border: 1px solid var(--am-100, #e6eaeb);
-  border-radius: var(--radius, 8px);
   overflow: hidden;
+  background: var(--am-100, #e6eaeb);
   color: var(--bg-texto-primario, #001d27);
+}
+
+/* Fullscreen: the panel over the whole page, the site's header included (its
+   z-index is 50 too, and the panel comes after it). */
+.territorios-mapa--tela-cheia {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  height: auto;
 }
 
 /* Sized by width and height, not by absolute positioning: maplibre-gl.css loads
@@ -23,109 +33,206 @@
   height: 100%;
 }
 
-/* Land use, 1985 | 2024 */
-.territorios-mapa-anos {
-  position: absolute;
-  top: 8px;
-  left: 8px;
-  display: inline-flex;
-  gap: 2px;
-  padding: 2px;
-  background: var(--bg-fundo, #fefefb);
-  border-radius: var(--radius-interno, 6px);
-  box-shadow: var(--shadow, 0 1px 3px #0000001a, 0 1px 2px -1px #0000001a);
+/* The zoom buttons and the fullscreen one (Figma "Controles do mapa",
+   19591:12098): 36 px squares on the page's white, 6 apart, 12 from the top
+   and the right. Three classes deep or more, since maplibre-gl.css loads after
+   this file. */
+.territorios-mapa .maplibregl-ctrl-top-right {
+  top: 12px;
+  right: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
 }
 
-.territorios-mapa-anos button {
-  min-width: 56px;
-  min-height: 36px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 4px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-size: 14px;
-  font-weight: 500;
-  font-variant-numeric: lining-nums tabular-nums;
+.territorios-mapa .maplibregl-ctrl-top-right .maplibregl-ctrl {
+  float: none;
+  margin: 0;
+}
+
+.territorios-mapa .maplibregl-ctrl.maplibregl-ctrl-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* Border 1 px #d1cec8 and radius 6, as the frame draws them; "Voltar" takes
+   the same look, top left, in fullscreen. */
+.territorios-mapa .maplibregl-ctrl-group button,
+.territorios-mapa .territorios-mapa-tela-cheia,
+.territorios-mapa-voltar {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid #d1cec8;
+  border-radius: 6px;
+  background: var(--bg-fundo, #fefefb);
+  color: var(--bg-texto-primario, #001d27);
   cursor: pointer;
 }
 
-.territorios-mapa-anos button[aria-pressed='true'] {
-  background: var(--bg-texto-primario, #001d27);
-  color: var(--bg-fundo, #fefefb);
+/* MapLibre squares the corners of a focused button at the ends of its group. */
+.territorios-mapa .maplibregl-ctrl-group button:focus:is(:first-child, :last-child) {
+  border-radius: 6px;
 }
 
-.territorios-mapa-anos button:focus-visible,
-.territorios-mapa-legenda-botao:focus-visible {
-  outline: 2px solid var(--role-marca-ancora-foco, #587c22);
-  outline-offset: 2px;
+/* No hover in the frame; MapLibre's own would turn the button see-through. */
+.territorios-mapa .maplibregl-ctrl button:not(:disabled):hover,
+.territorios-mapa .maplibregl-ctrl button:not(:disabled):active,
+.territorios-mapa-voltar:hover {
+  background: var(--am-050, #f2f4f5);
 }
 
-/* Legend: the chart's classes and colors, bottom left. */
+/* "+" and "−" as the frame writes them, Inter Medium 20/24, in place of
+   MapLibre's drawn icons. */
+.territorios-mapa .territorios-mapa-canvas .maplibregl-ctrl button:is(.maplibregl-ctrl-zoom-in, .maplibregl-ctrl-zoom-out) .maplibregl-ctrl-icon {
+  display: grid;
+  place-items: center;
+  background-image: none;
+  font-family: var(--font-ui), sans-serif;
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 24px;
+  color: var(--bg-texto-primario, #001d27);
+}
+
+.territorios-mapa .maplibregl-ctrl-zoom-in .maplibregl-ctrl-icon::before {
+  content: '+';
+}
+
+.territorios-mapa .maplibregl-ctrl-zoom-out .maplibregl-ctrl-icon::before {
+  content: '\2212';
+}
+
+.territorios-mapa-voltar {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 3;
+  width: auto;
+  padding: 0 13px;
+  font-family: var(--font-ui), sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+/* Legend (Figma "Legenda do mapa", 19591:12106 and its siblings): a card on
+   the page's white, 12 from the bottom left, border 1 px #bfcace, radius 8,
+   padding 10/12, its rows 6 apart, Rubik 13/18. A ramp spans the card, which
+   is 464 wide, as the rain and stock frames draw it. */
 .territorios-mapa-legenda {
   position: absolute;
-  left: 8px;
-  bottom: 8px;
-  max-width: min(220px, calc(100% - 16px));
-  padding: 8px 10px;
+  left: 12px;
+  bottom: 12px;
+  z-index: 2;
+  max-width: calc(100% - 24px);
+  padding: 9px 11px;
+  border: 1px solid #bfcace;
+  border-radius: 8px;
   background: var(--bg-fundo, #fefefb);
-  border-radius: var(--radius-interno, 6px);
-  box-shadow: var(--shadow, 0 1px 3px #0000001a, 0 1px 2px -1px #0000001a);
-  font-size: 12px;
-  line-height: 1.3;
+  font-size: 13px;
+  line-height: 18px;
+  color: #002b39;
+}
+
+.territorios-mapa-legenda--rampa {
+  width: min(464px, calc(100% - 24px));
 }
 
 .territorios-mapa-legenda-botao {
   display: none;
 }
 
+.territorios-mapa-legenda-botao:focus-visible {
+  outline: 2px solid var(--role-marca-ancora-foco, #587c22);
+  outline-offset: 2px;
+}
+
+.territorios-mapa-legenda-corpo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 .territorios-mapa-classes {
   display: grid;
-  gap: 4px;
+  gap: 6px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+/* A 16 px swatch, radius 4, outlined in #526f78 whatever its color, 8 from
+   its label. */
 .territorios-mapa-classes li {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .territorios-mapa-cor {
   flex: none;
-  width: 12px;
-  height: 12px;
-  border-radius: 2px;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--am-400, #526f78);
+  border-radius: 4px;
 }
 
+/* The ramp's title, Rubik Medium 13/18. */
 .territorios-mapa-rampa-titulo {
-  margin: 0 0 4px;
+  margin: 0;
   font-weight: 500;
+  color: var(--bg-texto-primario, #001d27);
 }
 
+/* 12 high, radius 6, outlined in #526f78. */
 .territorios-mapa-rampa {
+  position: relative;
   display: block;
-  width: 160px;
-  max-width: 100%;
-  height: 8px;
-  border-radius: 2px;
+  width: 100%;
+  height: 12px;
+  border: 1px solid var(--am-400, #526f78);
+  border-radius: 6px;
 }
 
+/* The marker: a 2 px tick, 20 high, centered on its value and standing 4 past
+   the ramp above and below; MapLegend sets its left. */
+.territorios-mapa-traco {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--bg-texto-primario, #001d27);
+}
+
+/* The ends and the marker's words: Rubik 12/18. */
 .territorios-mapa-rampa-extremos {
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  margin-top: 2px;
+  font-size: 12px;
+  color: var(--am-400, #526f78);
   font-variant-numeric: lining-nums tabular-nums;
+}
+
+.territorios-mapa-traco-rotulo {
+  margin: 0;
+  font-size: 12px;
 }
 
 .territorios-mapa-aviso {
   position: absolute;
-  left: 8px;
-  bottom: 8px;
+  left: 12px;
+  bottom: 12px;
   margin: 0;
   padding: 8px 16px;
   border-radius: 999px;
@@ -136,9 +243,10 @@
   pointer-events: none;
 }
 
-/* Narrow screens: a smaller legend, which folds into a "Legenda" chip. At
-   390 px wide it stays within a quarter of the map. */
-@media (max-width: 899px) {
+/* Below 860 px, where the map is a strip above the report: a smaller legend,
+   which folds into a "Legenda" chip. No design for this width yet; it only
+   keeps the map readable. */
+@media (max-width: 859px) {
   /* Above MapLibre's attribution, which opens across the bottom of a narrow map. */
   .territorios-mapa-legenda,
   .territorios-mapa-aviso {
@@ -149,6 +257,10 @@
     max-width: 46%;
     padding: 4px 8px 8px;
     font-size: 12px;
+  }
+
+  .territorios-mapa-legenda--rampa {
+    width: auto;
   }
 
   .territorios-mapa-legenda-botao {
@@ -186,33 +298,32 @@
     display: none;
   }
 
+  .territorios-mapa-legenda-corpo,
   .territorios-mapa-classes {
     gap: 2px;
   }
 
   .territorios-mapa-cor {
-    width: 10px;
-    height: 10px;
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
   }
 
   .territorios-mapa-rampa {
     width: 120px;
   }
-
-  .territorios-mapa-anos button {
-    min-width: 52px;
-  }
 }
 
-/* MapLibre's zoom buttons are 29 px, and on a touch screen, where one finger
-   scrolls the page, they are the quickest way to zoom. */
+/* On a touch screen, where one finger scrolls the page, the map's buttons are
+   the quickest way to zoom: 44 px targets. */
 @media (pointer: coarse) {
-  .territorios-mapa .maplibregl-ctrl-group button {
+  .territorios-mapa .maplibregl-ctrl-group button,
+  .territorios-mapa .territorios-mapa-tela-cheia {
     width: 44px;
     height: 44px;
   }
 
-  .territorios-mapa-anos button,
+  .territorios-mapa-voltar,
   .territorios-mapa-legenda-botao {
     min-height: 44px;
   }
@@ -223,6 +334,12 @@
     position: absolute;
     inset: -10px;
   }
+}
+
+/* The attribution, folded into its (i) button beside the legend
+   (StoryMap.tsx), opens over the legend card. */
+.territorios-mapa .maplibregl-ctrl-bottom-right {
+  z-index: 3;
 }
 
 /* The home's typeface and focus ring on MapLibre's controls; three classes

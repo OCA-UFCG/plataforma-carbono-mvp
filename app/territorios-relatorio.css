@@ -1,12 +1,13 @@
 /*
  * Building blocks of the Territórios report (Figma 19254:37412 and its
- * siblings): the actions of the title band, its badges, the tab bar, the tab
- * icons and the buttons at the foot of a panel. Imported by the components
- * that draw them; territorios.css holds the band itself and the panels.
+ * siblings, restyled by 19591:12020): the actions of the title band, its
+ * badges, the tab bar, the tab icons, the report's two columns and the
+ * buttons at the foot of a panel. Imported by the components that draw them;
+ * territorios.css holds the band itself and the panels.
  */
 
-/* Title and actions on one row, bottom-aligned (19254:37414): 40 + 36 + 16,
-   the design's 110 px less its eyebrow and the 4 px under it. */
+/* Titles and actions on one row, bottom-aligned, 40 px above and 16 below
+   (19591:12020). */
 .territorios-secao-faixa--acoes .territorios-secao-faixa-conteudo {
   flex-direction: row;
   flex-wrap: wrap;
@@ -124,28 +125,6 @@ button.territorios-selo:focus-visible {
   color: var(--role-neutro-texto-desabilitado);
 }
 
-.territorios-acao[aria-busy='true'] {
-  cursor: progress;
-}
-
-/* While "Baixar" waits for the summary's last themes: a turning ring in place
-   of its icon, in the label's color. Still, but drawn, under reduced motion. */
-.territorios-acao-girando {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  border: 2px solid currentColor;
-  border-right-color: transparent;
-  border-radius: 50%;
-  animation: territorios-girar 0.8s linear infinite;
-}
-
-@keyframes territorios-girar {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 /* "Link copiado", under the buttons. */
 .territorios-aviso-link {
   flex-basis: 100%;
@@ -159,7 +138,8 @@ button.territorios-selo:focus-visible {
   display: none;
 }
 
-/* Tab bar (19254:37436): Inter Medium 14, the open tab olive and underlined. */
+/* Tab bar "Etapas do recorte" (19591:12020): items 52 px high, Inter Medium
+   14/20, the open tab in the anchor color and underlined. */
 .territorios-abas {
   background: var(--bg-fundo);
   border-bottom: 1px solid var(--role-neutro-texto-desabilitado);
@@ -227,58 +207,11 @@ button.territorios-selo:focus-visible {
   display: block;
 }
 
-/* Buttons at the foot of a panel (19254:37462): two halves, or the way back
-   alone at 220 px on the summary (19254:37515). */
+/* The buttons at the foot of the chooser's column (19254:37407): two halves. */
 .territorios-painel-nav {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 24px;
-}
-
-.territorios-painel-nav--voltar {
-  grid-template-columns: minmax(0, 220px);
-}
-
-/* Under the panel and the map, across both columns: the way back at the panel's
-   side, the way on filling the rest with the next tab's name and question. */
-.territorios-relatorio > .territorios-painel-nav--largo {
-  grid-column: 1 / -1;
-}
-
-.territorios-painel-nav--largo {
-  grid-template-columns: minmax(0, 240px) minmax(0, 1fr);
-}
-
-.territorios-painel-nav--largo .territorios-navegar:not(.territorios-navegar--voltar) {
-  justify-content: space-between;
-  padding-inline: 24px;
-}
-
-.territorios-navegar-texto {
-  display: inline-flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0 8px;
-  flex: 1;
-  min-width: 0;
-}
-
-.territorios-navegar-texto b {
-  font-weight: 600;
-}
-
-.territorios-navegar-detalhe {
-  font-weight: 400;
-  color: var(--am-400);
-}
-
-/* A phone has no room for the two side by side: one under the other, the way
-   back first, each across the column. */
-@media (max-width: 767px) {
-  .territorios-painel-nav--largo {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-  }
 }
 
 .territorios-navegar {
@@ -321,6 +254,173 @@ button.territorios-selo:focus-visible {
 
 .territorios-navegar img {
   flex: none;
+}
+
+/* The report (19591:12020; spec, call 1): one page scroll, the content column
+   beside the map column. The map column is clamp(320px, 42%, 640px) of the
+   row less its left gutter, which gives the frames' 570 at 1436 and leaves the
+   content its 754. The gutter is the band's: clamp(16px, 5.6vw, 80px), and on
+   a screen wider than the band's container, the container's left edge. */
+.territorios-relatorio {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(320px, 42%, 640px);
+  padding-left: max(clamp(16px, 5.6vw, 80px), calc((100% - var(--container-max)) / 2));
+  /* A change of tab brings the report's top under the site's sticky header. */
+  scroll-margin-top: var(--topo-fixo);
+}
+
+/* "Coluna de conteúdo": 40 above, 32 before the map, 24 under the buttons
+   between tabs, its parts 12 apart and at most 754 wide. */
+.territorios-relatorio-conteudo {
+  display: grid;
+  grid-template-columns: minmax(0, 754px);
+  align-content: start;
+  gap: 12px;
+  min-width: 0;
+  padding: 40px 32px 24px 0;
+}
+
+/* The map column on #e6eaeb, from the tabs down to the footer, at least a
+   screen high so the page keeps its height while the map is in fullscreen. */
+.territorios-relatorio-mapa {
+  min-width: 0;
+  min-height: calc(100vh - var(--topo-fixo));
+  background: var(--am-100);
+}
+
+/* The map stays in view while the content column scrolls past it, under the
+   site's sticky header (spec, call 1). Fullscreen lifts it out
+   (territorios-mapa.css). */
+.territorios-relatorio-mapa > .territorios-mapa:not(.territorios-mapa--tela-cheia) {
+  position: sticky;
+  top: var(--topo-fixo);
+  height: calc(100vh - var(--topo-fixo));
+}
+
+/* The buttons between the report's tabs (19591:11979; spec, "Band, tabs,
+   navigation"): the way back and the way on at 1fr and 1.8fr, 12 apart, under
+   a #e6eaeb rule, 12 above them and 16 under. Stuck to the bottom of the
+   screen while the content column scrolls, over it on the page's white. */
+.territorios-abas-nav {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr);
+  align-items: start;
+  gap: 12px;
+  padding: 12px 0 16px;
+  border-top: 1px solid var(--am-100);
+  background: var(--bg-fundo);
+}
+
+/* A control reached with Tab stops above the buttons stuck over the column,
+   not under them. */
+@media (min-width: 860px) {
+  html:has(.territorios-abas-nav) {
+    scroll-padding-bottom: 120px;
+  }
+}
+
+/* Below 860 px: one column, the map above the report, a strip a third of the
+   screen high, and nothing sticky. No design for this width yet; it only keeps
+   the report readable. */
+@media (max-width: 859px) {
+  .territorios-relatorio {
+    grid-template-columns: minmax(0, 1fr);
+    padding-left: 0;
+  }
+
+  .territorios-relatorio-conteudo {
+    padding: 24px clamp(16px, 5.6vw, 80px);
+  }
+
+  .territorios-relatorio-mapa {
+    order: -1;
+    min-height: 0;
+    height: clamp(190px, 34vh, 300px);
+  }
+
+  .territorios-relatorio-mapa > .territorios-mapa:not(.territorios-mapa--tela-cheia) {
+    position: relative;
+    top: auto;
+    height: 100%;
+  }
+
+  .territorios-abas-nav {
+    position: static;
+  }
+}
+
+/* Until "Baixar" builds its sheets, the browser prints the open tab alone. */
+@media print {
+  .territorios-relatorio {
+    display: block;
+    padding: 0;
+  }
+
+  .territorios-relatorio-conteudo {
+    padding: 0;
+  }
+}
+
+/* Border 1 px, radius 8, padding 10/14 (here less the border, as the badges
+   draw it), at least 56 high; the arrow 20 px, 12 from the words. */
+.territorios-aba-botao {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 56px;
+  padding: 9px 13px;
+  border: 1px solid var(--role-marca-ancora-padrao);
+  border-radius: var(--radius);
+  background: var(--bg-fundo);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.18s ease;
+}
+
+/* The handoff's hover, with no token of its own; the focus ring is the site's
+   (globals.css). */
+.territorios-aba-botao:hover {
+  background: #eef3e4;
+}
+
+.territorios-aba-botao img {
+  flex: none;
+}
+
+.territorios-aba-botao-textos {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The tab's name: Inter Medium 14/20 in the anchor color. */
+.territorios-aba-botao-rotulo {
+  display: block;
+  font-family: var(--font-ui), sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--role-marca-ancora-padrao);
+}
+
+/* The next tab's question: Rubik 14/20. */
+.territorios-aba-botao-pergunta {
+  display: block;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--bg-texto-primario);
+}
+
+/* A phone has no room for the two side by side: one under the other, the way
+   back first, each across the column. */
+@media (max-width: 767px) {
+  .territorios-abas-nav {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
 }
 
 /* The territory's cards (19254:37459): its share of the biome at 172 px, its
@@ -369,4 +469,105 @@ button.territorios-selo:focus-visible {
   font-size: 14px;
   line-height: 24px;
   color: var(--bg-texto-secundario);
+}
+
+/* The "Caatinga Interativa" box that closes every tab (19591:12088; spec,
+   "Content column") and the source of the tab's data 12 under it. */
+.territorios-interativa-bloco {
+  display: grid;
+  gap: 12px;
+}
+
+/* On --am-100, radius 12, padding 20, its parts 12 apart. */
+.territorios-interativa {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 20px;
+  border-radius: 12px;
+  background: var(--am-100);
+}
+
+/* The leaf 18 px, 8 from Inter Bold 12, tracking 0.04em, uppercase. The
+   handoff draws it in the anchor color, 4.0:1 on --am-100; its hover tone
+   holds 5.5:1. */
+.territorios-interativa-rotulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-ui), sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 20px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--role-marca-ancora-hover);
+}
+
+.territorios-interativa-rotulo img {
+  flex: none;
+}
+
+/* The question and the term's name: Rubik Medium 16/24. */
+.territorios-interativa-pergunta,
+.territorios-interativa-termo-titulo {
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 24px;
+  color: var(--bg-texto-primario);
+}
+
+/* Rubik 14/24; the text at most 75 characters wide. */
+.territorios-interativa-texto,
+.territorios-interativa-termo-texto {
+  font-size: 14px;
+  line-height: 24px;
+  color: var(--bg-texto-secundario);
+}
+
+.territorios-interativa-texto {
+  max-width: 75ch;
+}
+
+.territorios-interativa-termo {
+  display: grid;
+  gap: 4px;
+}
+
+/* "Entender …": outlined in the anchor color on the page's white, Inter
+   Medium 14/24, padding 8/16 inside the 1 px border, the external icon 16 px,
+   8 from the words; the focus ring is the site's (globals.css). */
+.territorios-interativa-botao {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border: 1px solid var(--role-marca-ancora-padrao);
+  border-radius: var(--radius-interno);
+  background: var(--bg-fundo);
+  font-family: var(--font-ui), sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 24px;
+  color: var(--role-marca-ancora-padrao);
+  text-decoration: none;
+  transition: color 0.18s ease, border-color 0.18s ease;
+}
+
+/* The handoff's hover, #47651b. */
+.territorios-interativa-botao:hover {
+  border-color: var(--role-marca-ancora-hover);
+  color: var(--role-marca-ancora-hover);
+}
+
+.territorios-interativa-botao img {
+  flex: none;
+}
+
+/* "Fonte dos dados: …": Rubik 13/20 in the design's --foreground. */
+.territorios-fonte {
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--foreground);
 }
