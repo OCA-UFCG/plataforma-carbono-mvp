@@ -51,6 +51,26 @@ export const LAND_USE_COLORS = {
 } as const
 
 /**
+ * The Uso da terra tab's big figures (Figma 19591:12316, 19591:13217): the
+ * territory's in the stock green, the Caatinga's in the anchor green, as the
+ * frames draw them. The biome alone takes the territory's.
+ */
+export const LAND_USE_FIGURE_COLORS = {
+  here:  '#27725b',
+  biome: '#587c22',
+} as const
+
+/**
+ * The lines of its year-by-year chart (spec, "Charts"): the territory's in
+ * the stock green, 3 px, and the Caatinga's dashed in --bg-borda, 2 px. The
+ * map and its legend keep LAND_USE_COLORS.nativa.
+ */
+export const LAND_USE_LINE_COLORS = {
+  here:  '#27725b',
+  biome: '#526f78',
+} as const
+
+/**
  * Years with fire 1985-2023, lightest to darkest, in the recurrence chart and
  * on the map. The map leaves "never" transparent: the frequency is masked
  * where nothing ever burned.

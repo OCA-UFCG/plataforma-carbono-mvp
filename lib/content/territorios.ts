@@ -15,7 +15,9 @@ import { copyDefaults, defineCopy, line, paragraph, type Copy, type CopyType } f
 // unread since the tab shows its cards instead (Figma 19591:12020), and so are
 // the Chuva tab's two "Número · …" fields and five of its "Resposta · …"
 // ones (all but "Sem dado do ano" and "Sem dado"), whose figures its cards
-// now give (Figma 19591:12116). They stay declared because
+// now give (Figma 19591:12116), and the Uso da terra tab's "Número ·
+// Unidade" and every "Resposta · …" field but "Sem dado", for the same reason
+// (Figma 19591:12316). They stay declared because
 // `npm run contentful:provision -- --apply` puts the whole content type, and
 // Contentful refuses to drop a field that was not omitted first (see
 // GLOSSARIO_PAGINA in lib/content/paginas.ts).
@@ -181,9 +183,14 @@ export const TERRITORIOS_FLUXO = defineCopy({
 export const TERRITORIOS_USO = defineCopy({
   id: 'territoriosUso',
   name: 'Territórios · Uso da terra',
-  description: tabDescription('Uso da terra'),
+  description: tabDescription(
+    'Uso da terra',
+    '"Número · Unidade", "Resposta · …" (exceto "Sem dado"), "Resumo · Título do cartão" e "Sobre os dados · …"',
+  ),
   fields: {
     pergunta: line('Pergunta', 'Como estava a cobertura vegetal nativa?'),
+    // LEGACY, see the note at the top: "Número · Unidade" and every
+    // "Resposta · …" field but "Sem dado", still read.
     unidade: line('Número · Unidade', 'do território com vegetação nativa'),
     respostaDiminuiu: line(
       'Resposta · Perda',

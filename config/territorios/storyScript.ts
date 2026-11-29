@@ -21,12 +21,7 @@ import { territoriosCopyDefaults, type TerritoriosCopy } from '@/lib/content/ter
 import { numero } from '@/lib/mapa/format'
 import { displayName } from '@/lib/territorios/featureIds'
 import type { TerritoryNames } from '@/lib/territorios/territoryNames'
-import {
-  FIRE_FIRST_YEAR,
-  FIRE_LAST_YEAR,
-  LAND_USE_YEARS,
-  RAIN_LAST_YEAR,
-} from '@/config/territorios/story'
+import { FIRE_FIRST_YEAR, FIRE_LAST_YEAR, RAIN_LAST_YEAR } from '@/config/territorios/story'
 import type { RainYearKind, Reading, StepId, TerritoryTypeId } from '@/types/territorios'
 
 export const UI = {
@@ -150,8 +145,6 @@ export const TERRITORY_SCRIPT = {
 /** Types whose unit is feminine in Portuguese: "a 3ª maior terra indígena". */
 export const FEMININE_TYPES: ReadonlySet<TerritoryTypeId> = new Set<TerritoryTypeId>(['terra_indigena'])
 
-const [LAND_USE_FIRST, LAND_USE_LAST] = LAND_USE_YEARS
-
 /**
  * States the Caatinga spans, as "na Paraíba" takes them. A context the table
  * does not know leaves the state out of the sentence.
@@ -220,11 +213,12 @@ export const RAIN_KIND_LABELS: Record<RainYearKind, string> = {
   chuvoso: 'Chuvoso',
 }
 
-/** The territory against the biome, as the answers word it. */
-const VALUE_READING: Record<Reading, string> = { acima: 'superior', abaixo: 'inferior', perto: 'próximo' }
+/** Read after a year-by-year chart's name, on the group of its years. */
+const YEAR_KEYS =
+  'Use as setas para a esquerda e para a direita para passar de um ano a outro; Home e End vão ao primeiro e ao último ano.'
 
-/** Which way a share moved between the first and the last year. */
-export type Change = 'down' | 'up' | 'none'
+/** A year without data, in a chart's summary and as a screen reader reads the year. */
+const NO_VALUE = 'sem dado'
 
 function joinNonEmpty(...parts: (string | null)[]): string {
   return parts.filter(Boolean).join(' ')
@@ -252,11 +246,28 @@ export const CHART_SCRIPT = {
   estoquePerHa: 't/ha',
   fluxoShare: 'Parte da área com árvores',
   fluxoPerHa: 't de CO₂e por hectare com árvores',
+  /**
+   * The Uso da terra tab (Figma 19591:12316, 19591:13217): its cards and the
+   * year-by-year chart. `of` names the territory after "de" ("da Paraíba").
+   */
   uso: {
-    description: (rows: string) => `Parte da área com vegetação nativa em cada ano, de ${LAND_USE_FIRST} a ${LAND_USE_LAST}. ${rows}`,
-    row:         (name: string, from: string, to: string) => `${name}: de ${from} para ${to}.`,
-    share:       `Vegetação nativa em ${LAND_USE_LAST}`,
-    axis:        'Vegetação nativa (%)',
+    /** A card's label, uppercase on screen: "Paraíba em 2025". */
+    cardLabel:    (name: string, year: number) => `${name} em ${year}`,
+    /** "da Paraíba com vegetação nativa". */
+    cardCaption:  (of: string) => `${of} com vegetação nativa`,
+    biomeCaption: 'do bioma com vegetação nativa',
+    /** Under "Quanto a vegetação nativa mudou?". */
+    yearsText:    (of: string, first: number, last: number) => `Parte ${of} com vegetação nativa em cada ano, de ${first} a ${last}.`,
+    /** A year as a screen reader reads it: "2025: Paraíba 57%, Caatinga 63%". */
+    year:         (year: number, values: string[]) => `${year}: ${values.join(', ')}`,
+    value:        (name: string, value: string) => `${name} ${value}`,
+    noValue:      NO_VALUE,
+    /** Beside the summary while its year is the one the map draws, uppercase on screen. */
+    onMap:        'No mapa',
+    instruction:  YEAR_KEYS,
+    /** The legend under the chart, the name in bold: "Paraíba: de 69% para 57%". */
+    legendName:   (name: string) => `${name}:`,
+    legendChange: (from: string, to: string) => `de ${from} para ${to}`,
   },
   fogo: {
     share:   'Área que já queimou',
@@ -333,12 +344,11 @@ export const CHART_SCRIPT = {
     bar:       (year: number, mm: string, kind: string) => `${year}: ${mm} mm, ${kind}`,
     noBar:     (year: number) => `${year}: sem dado`,
     /** The summary of a year without data. */
-    noValue:   'sem dado',
+    noValue:   NO_VALUE,
     /** Beside the default year's summary, uppercase on screen. */
     peak:      'Ano mais chuvoso',
     /** Read after the chart's name, on the group of its bars. */
-    instruction:
-      'Use as setas para a esquerda e para a direita para passar de um ano a outro; Home e End vão ao primeiro e ao último ano.',
+    instruction: YEAR_KEYS,
     /** The legend under the chart: the mean's line, then each class, the label in bold. */
     meanLegend: (of: string, inBiome: boolean) => `Média histórica ${of}${inBiome ? ' na Caatinga' : ''}:`,
     kindCount:  (n: number) => (n === 1 ? '1 ano' : `${numero(n, 0)} anos`),
@@ -448,20 +458,9 @@ export function storyScript(copy: TerritoriosCopy) {
         shareOnly: (pct: string) => fill(fluxo.respostaParteSemCaatinga, { percentual: pct }),
         noForest:  fluxo.respostaSemArvores,
       },
+      // The tab's figures are its cards (CHART_SCRIPT.uso); the answer only
+      // says when there is nothing to show.
       uso: {
-        unit:   uso.unidade,
-        change: (change: Change, points: string) => {
-          const years = { anoInicial: LAND_USE_FIRST, anoFinal: LAND_USE_LAST }
-          if (change === 'none') return fill(uso.respostaEstavel, years)
-          return fill(change === 'down' ? uso.respostaDiminuiu : uso.respostaAumentou, { ...years, variacao: points })
-        },
-        /** The biome's change beside the territory's; compared only when both went the same way. */
-        compare: (here: Change, biome: Change, reading: Reading, biomePoints: string) => {
-          if (biome === 'none') return null
-          const values = { comparacao: VALUE_READING[reading], variacaoCaatinga: biomePoints }
-          if (here === biome) return fill(biome === 'down' ? uso.respostaComparacaoPerda : uso.respostaComparacaoGanho, values)
-          return fill(biome === 'down' ? uso.respostaCaatingaPerda : uso.respostaCaatingaGanho, values)
-        },
         noData: uso.respostaSemDado,
       },
       fogo: {

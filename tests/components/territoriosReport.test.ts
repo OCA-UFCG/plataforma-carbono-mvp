@@ -314,6 +314,54 @@ const RAIN_BIOME: BiomeReference = { ...NO_BIOME, rainMeanMm: 767.26 }
 const PARAIBA_RAIN_PAYLOAD: TerritoryPayload = { ...PARAIBA, biome: RAIN_BIOME }
 const CAMPINA_GRANDE_RAIN_PAYLOAD: TerritoryPayload = { ...CAMPINA_GRANDE, biome: RAIN_BIOME }
 
+/** One native vegetation share a year from 1985, as the API's land use series. */
+const yearly = (values: number[]) => values.map((sharePct, i) => ({ year: 1985 + i, sharePct }))
+
+// Native vegetation, 1985 to 2025 (Figma 19591:12316, 19591:13217).
+// Paraíba's two ends are the API's of 2026-11-27 (68,9% and 57,4%); its
+// yearly reduction failed that day, so the years between follow the line the
+// frame draws. Campina Grande as the API returned it on 2026-11-22, the
+// Caatinga from precomputed.json.
+const PB_NATIVE = yearly([
+  68.92, 69, 69.05, 68.4, 67.6, 66.9, 66.4, 66, 65.6, 65.3, 65, 64.6, 64.3, 64, 64.2, 64.9,
+  65.3, 65.4, 65.4, 65.5, 65.5, 65.6, 65.6, 65.6, 65.5, 65.4, 65.2, 64.9, 64.7, 64.6, 64.4, 64.2,
+  64, 63.8, 63.6, 63.3, 62.8, 61.9, 60.4, 58.9, 57.38,
+])
+const CG_NATIVE = yearly([
+  34.04, 34.32, 34.33, 32.65, 29.44, 28.42, 28.03, 27.08, 26.43, 26.47, 26.03, 25.1, 24.54, 24.26, 24.36, 25.8,
+  28.71, 29.54, 30.36, 31.26, 31.84, 32.19, 32.34, 32.27, 31.38, 32.07, 32.54, 32.62, 32.51, 32.74, 32.94, 33.24,
+  33.42, 33.46, 33.22, 33.03, 32.62, 31.87, 32.08, 31.81, 32.25,
+])
+const BIOME_NATIVE = yearly([
+  74.06, 74.07, 73.89, 73.4, 72.8, 72.17, 71.64, 71.12, 70.62, 70.11, 69.79, 69.57, 69.45, 69.12, 69.14, 69.06,
+  68.81, 68.63, 68.39, 68.09, 68.01, 67.93, 67.84, 67.66, 67.52, 67.35, 67.12, 66.72, 66.44, 66.32, 66.13, 66.08,
+  66.06, 66.03, 65.92, 65.74, 65.38, 64.75, 63.97, 63.39, 62.6,
+])
+
+/** The Caatinga's native vegetation (precomputed.json). */
+const LAND_USE_BIOME: BiomeReference = {
+  ...NO_BIOME, nativeSharePct: { '1985': 74.06124587380222, '2025': 62.59887178552211 }, nativeSeries: BIOME_NATIVE,
+}
+const PARAIBA_LAND_USE_PAYLOAD: TerritoryPayload = { ...PARAIBA, biome: LAND_USE_BIOME }
+const CAMPINA_GRANDE_LAND_USE_PAYLOAD: TerritoryPayload = { ...CAMPINA_GRANDE, biome: LAND_USE_BIOME }
+
+/**
+ * A land use answer whose two years' classes give the series' ends: native
+ * vegetation (class 3) and pasture (15). `series` is null where its
+ * reduction failed.
+ */
+function landUse(native: { year: number; sharePct: number }[], series: typeof native | null = native): ThemeResponse {
+  const share = (year: number) => native.find((p) => p.year === year)!.sharePct
+  return {
+    recorteId: 'estados', featureId: 'paraiba', theme: 'uso', status: 'available', origin: 'zonal', coarseScaleM: null,
+    data: {
+      theme: 'uso',
+      areas: { '1985': { 3: share(1985), 15: 100 - share(1985) }, '2025': { 3: share(2025), 15: 100 - share(2025) } },
+      series,
+    },
+  }
+}
+
 /** The text as read, tags dropped without a break: "<b>14 anos</b> foram secos" reads "14 anos foram secos". */
 const plainText = (markup: string) => markup.replace(/<[^>]+>/g, '')
 
@@ -567,25 +615,94 @@ describe('ThemeStep', () => {
     expect(plainText(markup)).toContain('Média histórica da Caatinga: 787 mm')
   })
 
-  it('keeps the land use answer when the yearly series failed, without its chart', () => {
-    // 60% native in 1985 (class 3), 45% in 2025.
-    const landUse = (series: { year: number; sharePct: number | null }[] | null): ThemeResponse => ({
-      recorteId: 'municipios', featureId: 'juazeiro', theme: 'uso', status: 'available', origin: 'zonal', coarseScaleM: null,
-      data: { theme: 'uso', areas: { '1985': { 3: 60, 15: 40 }, '2025': { 3: 45, 15: 55 } }, series },
+  it('lays out the land use of Paraíba as Figma 19591:12316 draws it', () => {
+    const markup = html(ThemeStep, {
+      ...STEP, territory: PARAIBA_LAND_USE_PAYLOAD, type: typeOf('estado'), step: 'uso', load: { kind: 'ready', response: landUse(PB_NATIVE) },
     })
-    const step = (series: { year: number; sharePct: number | null }[] | null) =>
-      html(ThemeStep, { ...STEP, step: 'uso', load: { kind: 'ready', response: landUse(series) } })
+    expectInOrder(markup, [
+      'Como estava a cobertura vegetal nativa?',
+      'Paraíba em 2025', '57', '%', 'da Paraíba com vegetação nativa',
+      'Caatinga em 2025', '63', '%', 'do bioma com vegetação nativa',
+      'Quanto a vegetação nativa mudou?', 'Parte da Paraíba com vegetação nativa em cada ano, de 1985 a 2025.',
+      '2025', '57%', 'Paraíba', '63%', 'Caatinga', 'No mapa',
+      'Paraíba:', 'de 69% para 57%', 'Caatinga:', 'de 74% para 63%',
+      'Por que o uso da terra importa?',
+    ])
+    const shown = plainText(markup)
+    expect(shown).toContain('Paraíba: de 69% para 57%')
+    expect(shown).toContain('Caatinga: de 74% para 63%')
+    // The territory's figure in the stock green, the Caatinga's in the anchor green, as drawn; read in words.
+    expect(markup).toContain('style="color:#27725b" role="img" aria-label="57 por cento"')
+    expect(markup).toContain('style="color:#587c22" role="img" aria-label="63 por cento"')
+    // 2025, the year the map draws, is the chart's default: marked, read with both values, and the one Tab reaches.
+    expect(markup).toMatch(/class="tg-yline tg-yline--selected"[^>]*aria-label="2025: Paraíba 57%, Caatinga 63%" tabindex="0"/)
+    expect(markup).toContain('aria-label="1985: Paraíba 69%, Caatinga 74%"')
+    expect(markup.match(/role="img" aria-label="\d{4}: /g)).toHaveLength(41)
+    expect(markup.match(/class="tg-ylines-path[^"]*"/g)).toHaveLength(2)
+    // The years' group is named by its question, the keys read after it.
+    const labelledBy = /<div role="group" aria-labelledby="([^"]+)"/.exec(markup)![1]
+    expect(markup).toContain(`<h4 id="${labelledBy}" class="tg-section-title">Quanto a vegetação nativa mudou?</h4>`)
+    // The old figure, sentence and chart are not drawn in the frames.
+    expect(markup).not.toContain('pontos percentuais')
+    expect(markup).not.toContain('tg-step-figure')
+    expect(markup).not.toContain('tg-lines')
+    expect(markup).not.toMatch(/NaN|undefined|Infinity/)
+  })
 
-    const withChart = step([{ year: 1985, sharePct: 60 }, { year: 2025, sharePct: 45 }])
-    expect(withChart).toContain('tg-lines')
+  it('lays out the land use of Campina Grande as Figma 19591:13217 draws it', () => {
+    const markup = html(ThemeStep, {
+      ...STEP, territory: CAMPINA_GRANDE_LAND_USE_PAYLOAD, step: 'uso', load: { kind: 'ready', response: landUse(CG_NATIVE) },
+    })
+    expectInOrder(markup, [
+      'Campina Grande em 2025', '32', '%', 'de Campina Grande com vegetação nativa',
+      'Caatinga em 2025', '63', '%', 'do bioma com vegetação nativa',
+      'Quanto a vegetação nativa mudou?', 'Parte de Campina Grande com vegetação nativa em cada ano, de 1985 a 2025.',
+      '2025', '32%', 'Campina Grande', '63%', 'Caatinga', 'No mapa',
+    ])
+    expect(plainText(markup)).toContain('Campina Grande: de 34% para 32%')
+    expect(plainText(markup)).toContain('Caatinga: de 74% para 63%')
+  })
 
-    const without = step(null)
-    expect(without).toContain('>45%<')
-    expect(without).toContain('diminuiu 15 pontos percentuais (p.p.)')
-    expect(without).not.toContain('tg-lines')
-    expect(without).not.toContain('Quanto a vegetação nativa mudou?')
+  it('keeps the cards without the chart when the yearly series failed', () => {
+    const markup = html(ThemeStep, {
+      ...STEP, territory: PARAIBA_LAND_USE_PAYLOAD, type: typeOf('estado'), step: 'uso', load: { kind: 'ready', response: landUse(PB_NATIVE, null) },
+    })
+    expectInOrder(markup, ['Paraíba em 2025', '57', 'Caatinga em 2025', '63', 'Por que o uso da terra importa?'])
+    expect(markup).not.toContain('Quanto a vegetação nativa mudou?')
+    expect(markup).not.toContain('role="group"')
+    expect(markup).not.toContain('tg-ylines')
+    expect(markup).not.toMatch(/NaN|undefined|Infinity/)
+  })
+
+  it('says "sem dado" where MapBiomas has no pixel, with no card and no chart', () => {
+    const none: ThemeResponse = { ...landUse(PB_NATIVE), status: 'no_pixels', data: null }
+    const markup = html(ThemeStep, { ...STEP, territory: PARAIBA_LAND_USE_PAYLOAD, type: typeOf('estado'), step: 'uso', load: { kind: 'ready', response: none } })
+    expect(markup).toContain('Sem dado de uso da terra aqui.')
+    expect(markup).not.toContain('territorios-kpi')
+    expect(markup).not.toContain('role="group"')
+    expect(markup).not.toContain('Quanto a vegetação nativa mudou?')
+    expect(markup).toContain('Fonte dos dados: MapBiomas, coleção 11')
+  })
+
+  it('gives the biome one card and one line, never the Caatinga against itself', () => {
+    const markup = html(ThemeStep, {
+      ...STEP, territory: { ...BIOMA, biome: LAND_USE_BIOME }, type: typeOf('bioma'), step: 'uso', load: { kind: 'ready', response: landUse(BIOME_NATIVE) },
+    })
+    expectInOrder(markup, [
+      'Caatinga em 2025', '63', '%', 'da Caatinga com vegetação nativa',
+      'Parte da Caatinga com vegetação nativa em cada ano, de 1985 a 2025.',
+      '2025', '63%', 'Caatinga', 'No mapa',
+    ])
+    expect(markup.match(/class="territorios-kpi territorios-kpi--large"/g)).toHaveLength(1)
+    expect(markup).toContain('style="color:#27725b" role="img" aria-label="63 por cento"')
+    expect(markup.match(/class="tg-ylines-path[^"]*"/g)).toHaveLength(1)
+    expect(markup).not.toContain('tg-ylines-path--dashed')
+    expect(markup).toContain('aria-label="2025: Caatinga 63%"')
+    expect(plainText(markup).match(/Caatinga: de 74% para 63%/g)).toHaveLength(1)
+    expect(markup).not.toContain('do bioma com vegetação nativa')
   })
 })
+
 
 describe('TerritoryChooser', () => {
   it('ends its column with the way back and "Ver relatório", disabled until a territory is proposed', () => {

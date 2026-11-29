@@ -243,119 +243,6 @@
   min-width: 0;
 }
 
-/* YearLines */
-
-/* As YearBars: the axis name turned along the left edge, the percent axis,
-   the plot and the years under it; the last values sit right of the plot.
-   LABEL_GAP in YearLines.tsx assumes the 160 px plot. */
-.tg-lines-frame {
-  display: grid;
-  grid-template-columns: 16px 32px minmax(0, 1fr) 48px;
-  grid-template-rows: 160px auto;
-  column-gap: 4px;
-  margin-top: 4px;
-}
-
-.tg-lines-unit {
-  grid-column: 1;
-  grid-row: 1;
-  align-self: center;
-  justify-self: center;
-  writing-mode: vertical-rl;
-  transform: rotate(180deg);
-  font-size: 12px;
-  line-height: 16px;
-  white-space: nowrap;
-  color: var(--am-400, #526f78);
-}
-
-.tg-lines-axis {
-  position: relative;
-  grid-column: 2;
-  grid-row: 1;
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--am-400, #526f78);
-}
-
-.tg-lines-axis span {
-  position: absolute;
-  right: 0;
-  transform: translateY(50%);
-}
-
-.tg-lines-plot {
-  grid-column: 3;
-  grid-row: 1;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  border-left: 1px solid var(--am-400, #526f78);
-  border-bottom: 1px solid var(--am-400, #526f78);
-}
-
-.tg-lines-grid {
-  stroke: var(--am-200, #bfcace);
-  stroke-width: 1;
-  vector-effect: non-scaling-stroke;
-}
-
-.tg-lines-path {
-  fill: none;
-  stroke-width: 2.5;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-  vector-effect: non-scaling-stroke;
-}
-
-.tg-lines-path--dashed {
-  stroke-dasharray: 6 4;
-  stroke-linecap: butt;
-}
-
-.tg-lines-ends {
-  position: relative;
-  grid-column: 4;
-  grid-row: 1;
-  font-size: 14px;
-  line-height: 20px;
-}
-
-.tg-lines-ends b {
-  position: absolute;
-  left: 0;
-  font-weight: 700;
-  white-space: nowrap;
-  transform: translateY(-50%);
-}
-
-.tg-lines-years {
-  position: relative;
-  grid-column: 3;
-  grid-row: 2;
-  height: 20px;
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--am-400, #526f78);
-}
-
-.tg-lines-years span {
-  position: absolute;
-  top: 4px;
-  transform: translateX(-50%);
-}
-
-.tg-lines-key {
-  flex: none;
-  width: 20px;
-  margin-top: 9px;
-  border-top: 3px solid var(--c);
-}
-
-.tg-lines-key--dashed {
-  border-top-style: dashed;
-}
-
 /* The redesigned tabs' charts (Figma 19591:12116): each under its question,
    Rubik Medium 16/24, and the line that says how to read it, 14/20. The
    parts of a chart sit 8 apart; the class bar 4 under its text. */
@@ -388,7 +275,9 @@
 }
 
 /* YearSummary: the selected year over its chart, one row 48 high, the note
-   pushed to the right end. Numbers in the figures face, as the cards'. */
+   pushed to the right end. Numbers in the figures face, as the cards'. A
+   chart of several regions sets a value, a name and a line's key for each,
+   8 apart (Figma 19591:12316). */
 
 .tg-summary {
   display: flex;
@@ -411,10 +300,17 @@
   color: var(--bg-texto-primario, #001d27);
 }
 
-.tg-summary-text {
+.tg-summary-text,
+.tg-summary-name {
   font-size: 14px;
   line-height: 20px;
   color: var(--foreground, #292829);
+}
+
+.tg-summary-entry {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .tg-summary-note {
@@ -446,27 +342,31 @@
   print-color-adjust: exact;
 }
 
-.tg-ybars-axis {
+.tg-ybars-axis,
+.tg-ylines-axis {
   position: relative;
   grid-column: 1;
   grid-row: 1;
 }
 
-.tg-ybars-axis span {
+.tg-ybars-axis span,
+.tg-ylines-axis span {
   position: absolute;
   right: 0;
   transform: translateY(50%);
   white-space: nowrap;
 }
 
-.tg-ybars-plot {
+.tg-ybars-plot,
+.tg-ylines-plot {
   position: relative;
   grid-column: 2;
   grid-row: 1;
   border-bottom: 1px solid var(--am-400, #526f78);
 }
 
-.tg-ybars-grid {
+.tg-ybars-grid,
+.tg-ylines-grid {
   position: absolute;
   left: 0;
   right: 0;
@@ -553,21 +453,24 @@
   pointer-events: none;
 }
 
-/* Every fifth year under its bar, with a 4 px tick. */
-.tg-ybars-years {
+/* Every fifth year under its bar or its point, with a 4 px tick. */
+.tg-ybars-years,
+.tg-ylines-years {
   position: relative;
   grid-column: 2;
   grid-row: 2;
 }
 
-.tg-ybars-years span {
+.tg-ybars-years span,
+.tg-ylines-years span {
   position: absolute;
   top: 7px;
   transform: translateX(-50%);
   white-space: nowrap;
 }
 
-.tg-ybars-years span::before {
+.tg-ybars-years span::before,
+.tg-ylines-years span::before {
   content: '';
   position: absolute;
   top: -7px;
@@ -577,19 +480,23 @@
   background: var(--am-400, #526f78);
 }
 
-/* The legend under the chart: the mean's line and the three classes, each
-   label Medium in the ink and the rest Regular. */
-.tg-ybars-legend {
+/* The legend under the chart: the mean's line and the three classes, or
+   each region's line and change, each label Medium in the ink and the rest
+   Regular. */
+.tg-ybars-legend,
+.tg-ylines-legend {
   gap: 8px 20px;
   margin: 0;
   color: var(--foreground, #292829);
 }
 
-.tg-ybars-legend li {
+.tg-ybars-legend li,
+.tg-ylines-legend li {
   align-items: center;
 }
 
-.tg-ybars-legend b {
+.tg-ybars-legend b,
+.tg-ylines-legend b {
   font-weight: 500;
   color: var(--bg-texto-primario, #001d27);
 }
@@ -606,6 +513,120 @@
   width: 20px;
   height: 2px;
   background: var(--bg-texto-primario, #001d27);
+}
+
+/* YearLineChart: as YearBarChart, the value axis 34 wide and 8 from the
+   plot, the plot 192 high under 28, the years 30 under it and 10 to its
+   right (Figma 19591:12316, "gráfico", 754 × 250). The axis, the grid and
+   the years share YearBarChart's rules above. */
+
+.tg-ylines {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  grid-template-rows: 192px 30px;
+  column-gap: 8px;
+  padding: 28px 10px 0 0;
+  font-family: var(--font-ui, 'Inter'), sans-serif;
+  font-size: 11px;
+  line-height: 13px;
+  color: var(--am-400, #526f78);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+/* The lines over the plot's box, which stretches with the column; their
+   strokes and dashes keep their size in pixels. */
+.tg-ylines-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.tg-ylines-path {
+  fill: none;
+  stroke-width: 3;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+/* The Caatinga's: 2 px, dashes of 5 with gaps of 4. */
+.tg-ylines-path--dashed {
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+  stroke-linecap: butt;
+}
+
+/* The years' columns over the lines, each one year wide around its point,
+   the first and the last half outside the plot. */
+.tg-ylines-cols {
+  position: absolute;
+  inset: 0;
+}
+
+.tg-yline {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  cursor: pointer;
+}
+
+.tg-yline:focus {
+  outline: none;
+}
+
+/* The keyboard's focus rings the year's column, inside its edges so the
+   first year's ring clears the axis labels; the selection, which follows
+   the focus, draws the rule and the dots. */
+.tg-yline:focus-visible {
+  outline: 2px solid var(--bg-texto-primario, #001d27);
+  outline-offset: -2px;
+  border-radius: 3px;
+}
+
+/* The selected year: a 1,5 px rule the plot's height ... */
+.tg-yline-rule {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1.5px;
+  background: var(--bg-texto-primario, #001d27);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+/* ... and a dot on each line, ringed 2 px in the surface: 8 across for the
+   territory, 7 for the Caatinga. */
+.tg-yline-dot {
+  position: absolute;
+  left: 50%;
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--bg-fundo, #fefefb);
+  border-radius: 50%;
+  transform: translate(-50%, 50%);
+  pointer-events: none;
+}
+
+.tg-yline-dot--dashed {
+  width: 11px;
+  height: 11px;
+}
+
+/* A line's key in the summary and the legend, as thick as the line. */
+.tg-line-key {
+  flex: none;
+  width: 20px;
+  height: 3px;
+}
+
+.tg-line-key--thin {
+  height: 2px;
 }
 
 /* YearBars */
