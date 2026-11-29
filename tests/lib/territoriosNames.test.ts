@@ -28,6 +28,7 @@ function payload(over: Partial<TerritoryPayload>): TerritoryPayload {
     geometry: { type: 'Polygon', coordinates: [] },
     biome: NO_BIOME,
     areaRank: { position: 5, total: 9 },
+    communities: null,
     ...over,
   }
 }

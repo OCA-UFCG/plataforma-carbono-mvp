@@ -157,6 +157,16 @@ export interface AreaRank {
   total:    number
 }
 
+/**
+ * Indigenous lands, quilombola territories and settlements whose interior
+ * point lies inside a territory (spec, "Calls made by the plan" 5).
+ */
+export interface Communities {
+  indigenous: number
+  quilombola: number
+  settlement: number
+}
+
 /** A card under the territory's area: a figure and the words after it. */
 export interface Indicator {
   value: string
@@ -184,6 +194,11 @@ export interface TerritoryPayload {
   caatingaSharePct: number | null
   /** Its place among the territories of its type by area; null for the biome. */
   areaRank:    AreaRank | null
+  /**
+   * The communities inside it, for the bioma, a state and a municipality;
+   * null for an indigenous land, a quilombola territory and a settlement.
+   */
+  communities: Communities | null
   bbox:        [number, number, number, number]
   boundary:    'full' | 'simplified'
   geometry:    Geometry

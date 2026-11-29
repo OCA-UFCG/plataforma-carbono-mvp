@@ -423,54 +423,6 @@ button.territorios-selo:focus-visible {
   }
 }
 
-/* The territory's cards (19254:37459): its share of the biome at 172 px, its
-   rank in the rest; D-DIN Bold 24 over Rubik 14. A territory under 0,1% of
-   the biome keeps the rank alone, at its own width; the bioma has none, and
-   its empty list takes no room. */
-.territorios-indicadores {
-  display: grid;
-  grid-template-columns: 172px minmax(0, 1fr);
-  gap: 16px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.territorios-indicadores:empty {
-  display: none;
-}
-
-/* Alone, the rank keeps the size of its words, as the territory step draws it. */
-.territorios-indicador:only-child {
-  grid-column: 1 / -1;
-  justify-self: start;
-  min-width: 172px;
-}
-
-.territorios-indicador {
-  display: grid;
-  align-content: center;
-  gap: 8px;
-  padding: 16px;
-  background: var(--am-100);
-  border-radius: var(--radius);
-}
-
-.territorios-indicador-valor {
-  font-family: var(--font-figures, var(--font-display)), sans-serif;
-  font-size: 24px;
-  font-weight: 700;
-  line-height: 36px;
-  letter-spacing: -0.18px;
-  color: var(--bg-texto-primario);
-}
-
-.territorios-indicador-texto {
-  font-size: 14px;
-  line-height: 24px;
-  color: var(--bg-texto-secundario);
-}
-
 /* The "Caatinga Interativa" box that closes every tab (19591:12088; spec,
    "Content column") and the source of the tab's data 12 under it. */
 .territorios-interativa-bloco {

@@ -58,7 +58,7 @@ export function joinParts(parts: Parts): string {
 }
 
 /** Rounded to the precision `formatNumber` prints. */
-function printedValue(n: number): number {
+export function printedValue(n: number): number {
   return n >= 10 ? Math.round(n) : Math.round(n * 10) / 10
 }
 

@@ -9,6 +9,7 @@ import type {
   NativeShareYear,
   PrecomputedFile,
   StepAnswer,
+  StepId,
   TerritoryPayload,
   TerritoryTypeId,
   ThemeData,
@@ -62,6 +63,7 @@ function payload(over: Partial<TerritoryPayload>): TerritoryPayload {
     geometry: { type: 'Polygon', coordinates: [] },
     biome: BIOME,
     areaRank: null,
+    communities: null,
     ...over,
   }
 }
@@ -184,7 +186,7 @@ const PA_ANSWERS: Record<ThemeId, ThemeResponse> = {
   }),
 }
 
-const STEPS = ['territorio', 'estoque', 'fluxo', 'uso', 'fogo', 'chuva'] as const
+const STEPS = ['estoque', 'fluxo', 'uso', 'fogo', 'chuva'] as const
 type Step = typeof STEPS[number]
 
 const answers: StepAnswer[] = []
@@ -196,7 +198,7 @@ function step(s: Step, territory: TerritoryPayload, type: TerritoryType, respons
 }
 
 function story(territory: TerritoryPayload, type: TerritoryType, responses: Partial<Record<ThemeId, ThemeResponse>>) {
-  return Object.fromEntries(STEPS.map((s) => [s, step(s, territory, type, s === 'territorio' ? undefined : responses[s])]))
+  return Object.fromEntries(STEPS.map((s) => [s, step(s, territory, type, responses[s])]))
 }
 
 const words = (text: string) => text.split(/\s+/).filter(Boolean).length
@@ -204,11 +206,6 @@ const words = (text: string) => text.split(/\s+/).filter(Boolean).length
 describe('stepAnswer', () => {
   it('tells the story of Campina Grande', () => {
     expect(story(CG, municipio, CG_ANSWERS)).toEqual({
-      territorio: {
-        question: 'Onde fica e qual é o tamanho?',
-        headline: { value: '596', unit: 'km²' },
-        sentence: 'Campina Grande é um município localizado na Paraíba.',
-      },
       estoque: {
         question: 'Quanto carbono haveria na vegetação e no solo se a área mantivesse sua cobertura natural?',
         headline: { value: '2,7 milhões', unit: 'de toneladas de carbono' },
@@ -240,14 +237,12 @@ describe('stepAnswer', () => {
   it('tells the story of a settlement', () => {
     const out = story(PA, assentamento, PA_ANSWERS)
     expect(Object.fromEntries(STEPS.map((s) => [s, out[s].sentence]))).toEqual({
-      territorio: 'Serra do Monte é um assentamento localizado na Paraíba.',
       estoque:    '',
       fluxo:      'Tiraram mais carbono do que lançaram. Cobrem 30% da área, acima dos 27% da Caatinga.',
       uso:        'Entre 1985 e 2025, a área com vegetação nativa no território diminuiu 4,5 pontos percentuais (p.p.). Esse valor é inferior à redução que houve na Caatinga, de 11 p.p.',
       fogo:       'Para esse mesmo período, 12% da Caatinga queimou ao menos uma vez.',
       chuva:      'A chuva ficou 22% abaixo da média do território (385 mm), sendo considerado um ano seco. Essa média é inferior à da Caatinga (701 mm).',
     })
-    expect(out.territorio.headline).toEqual({ value: '52', unit: 'km²' })
     expect(out.fogo.headline).toEqual({ value: '1,8%', unit: 'da área queimou ao menos uma vez entre 1985 e 2023' })
   })
 
@@ -261,32 +256,14 @@ describe('stepAnswer', () => {
     const out = story(caatingaItself, bioma, responses)
 
     expect(Object.fromEntries(STEPS.map((s) => [s, out[s].sentence]))).toEqual({
-      territorio: 'A Caatinga inteira, em nove estados.',
       estoque:    '',
       fluxo:      'Tiraram mais carbono do que lançaram. Cobrem 27% da área.',
       uso:        'Entre 1985 e 2025, a área com vegetação nativa no território diminuiu 11 pontos percentuais (p.p.).',
       fogo:       '',
       chuva:      'A chuva ficou 20% abaixo da média do território (767 mm), sendo considerado um ano seco.',
     })
-    expect(out.territorio.headline).toEqual({ value: '866.174', unit: 'km²' })
     expect(out.fluxo.headline).toEqual({ value: '1,6', unit: 'bilhão de t de CO₂e' })
     expect(out.fogo.headline).toEqual({ value: '12%', unit: 'da área queimou ao menos uma vez entre 1985 e 2023' })
-  })
-
-  it('names the territory, its kind and its state', () => {
-    expect(step('territorio', payload({ context: 'BA' }), municipio).sentence).toBe('Campina Grande é um município localizado na Bahia.')
-    expect(step('territorio', payload({ context: 'XX' }), municipio).sentence).toBe('Campina Grande é um município.')
-    expect(step('territorio', payload({ context: 'PE' }), typeOf('terra_indigena')).sentence)
-      .toBe('Campina Grande é uma terra indígena localizada em Pernambuco.')
-  })
-
-  it('places the territory in its states, or in the biome for a state', () => {
-    expect(step('territorio', payload({ context: 'SE/BA' }), assentamento).sentence)
-      .toBe('Campina Grande é um assentamento localizado em Sergipe e na Bahia.')
-    expect(step('territorio', payload({ context: 'XX' }), assentamento).sentence).toBe('Campina Grande é um assentamento.')
-    expect(step('territorio', payload({ recorteId: 'estados', areaHa: 5_210_000 }), typeOf('estado')).sentence)
-      .toBe('Área dentro da Caatinga, 6,0% do bioma.')
-    expect(step('territorio', payload({ areaHa: 0.4 }), municipio).headline).toEqual({ value: 'menos de 1', unit: 'ha' })
   })
 
   it('says "sem dado" for each theme with nothing over the territory, never a zero', () => {
@@ -354,7 +331,7 @@ describe('stepAnswer', () => {
   })
   it('reads its words from the script it is given', () => {
     const shipped = SHIPPED_STORY_SCRIPT
-    const question = (s: Step, names: { of: string }) => (s === 'estoque' ? `Quanto carbono há ${names.of}?` : '')
+    const question = (s: StepId, names: { of: string }) => (s === 'estoque' ? `Quanto carbono há ${names.of}?` : '')
     expect(stepAnswer('estoque', { territory: CG, type: municipio, script: { ...shipped, question } }).question)
       .toBe('Quanto carbono há de Campina Grande?')
 
@@ -389,11 +366,31 @@ describe('territoryIndicators', () => {
     areaRank: { position: 40, total: 1210 },
   })
 
-  it('gives a territory its share of the biome and its rank by area (Figma 19254:37459)', () => {
+  it('gives a territory its share of the biome and its rank by area', () => {
     expect(territoryIndicators({ territory: JUAZEIRO, type: assentamento, script: SHIPPED_STORY_SCRIPT })).toEqual([
-      { value: '0,8%', text: 'da área da Caatinga' },
+      { value: '0,8%', text: 'do bioma Caatinga fica neste assentamento' },
       { value: '40º', text: 'maior entre os 1.210 assentamentos' },
     ])
+  })
+
+  it('places a state\'s share of the biome in the state, and ranks it among the states with area in the biome (Figma 19591:12020)', () => {
+    const paraiba = payload({
+      recorteId: 'estados', featureId: 'paraiba', featureName: 'Paraíba', context: undefined,
+      areaHa: 5_236_077, biomaAreaHa: 86_262_610, caatingaSharePct: 92.7, areaRank: { position: 5, total: 9 },
+    })
+    expect(territoryIndicators({ territory: paraiba, type: typeOf('estado'), script: SHIPPED_STORY_SCRIPT })).toEqual([
+      { value: '6,1%', text: 'do bioma Caatinga fica na Paraíba' },
+      { value: '5º', text: 'maior entre os 9 estados com área na Caatinga' },
+    ])
+    const pernambuco = payload({ ...paraiba, featureId: 'pernambuco', featureName: 'Pernambuco', areaHa: 7_000_000 })
+    expect(territoryIndicators({ territory: pernambuco, type: typeOf('estado'), script: SHIPPED_STORY_SCRIPT })[0].text)
+      .toBe('do bioma Caatinga fica em Pernambuco')
+  })
+
+  it('places the share of a feminine unit in it', () => {
+    const ti = payload({ recorteId: 'terras_indigenas', areaHa: 100_000 })
+    expect(territoryIndicators({ territory: ti, type: typeOf('terra_indigena'), script: SHIPPED_STORY_SCRIPT })[0].text)
+      .toBe('do bioma Caatinga fica nesta terra indígena')
   })
 
   it('gives a municipality its rank alone, since it enters whole past the biome edge', () => {
@@ -421,6 +418,6 @@ describe('territoryIndicators', () => {
 
   it('shows a share from 0,1% up', () => {
     const tenth = payload({ areaHa: 86_000, biomaAreaHa: 86_000_000 })
-    expect(territoryIndicators({ territory: tenth, type: assentamento, script: SHIPPED_STORY_SCRIPT })).toEqual([{ value: '0,1%', text: 'da área da Caatinga' }])
+    expect(territoryIndicators({ territory: tenth, type: assentamento, script: SHIPPED_STORY_SCRIPT })).toEqual([{ value: '0,1%', text: 'do bioma Caatinga fica neste assentamento' }])
   })
 })

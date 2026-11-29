@@ -261,12 +261,18 @@ input:focus-visible,
 
 /* One tab: the question as its title, the answer and its charts, then the
    boxes. The report's columns and the buttons to the other tabs are laid out
-   in territorios-relatorio.css. */
+   in territorios-relatorio.css. The content column's rhythm of Figma
+   19591:12020: the first card 12 under the question, the Caatinga Interativa
+   box 32 under the content (its 8 px spacer and two 12 px gaps). */
 .territorios-etapa-painel {
   display: grid;
   align-content: start;
-  gap: 24px;
+  gap: 12px;
   min-width: 0;
+}
+
+.territorios-etapa-painel > .territorios-interativa-bloco {
+  margin-top: 20px;
 }
 
 /* The tab's name over its question, 12 px apart (Figma 19591:12020). */
@@ -335,35 +341,6 @@ input:focus-visible,
   font-weight: 600;
   line-height: 20px;
   color: var(--bg-texto-primario);
-}
-
-/* The territory's area: its icon on a tinted square, the label over the figure. */
-.territorios-cartao {
-  display: grid;
-  grid-template-columns: 56px minmax(0, 1fr);
-  align-items: start;
-  gap: 16px;
-}
-
-.territorios-cartao-icone {
-  display: grid;
-  place-items: center;
-  width: 56px;
-  height: 56px;
-  border-radius: var(--radius-interno);
-  background: var(--am-050);
-}
-
-.territorios-cartao-conteudo {
-  display: grid;
-  gap: 4px;
-  min-width: 0;
-}
-
-.territorios-cartao-rotulo {
-  font-size: 14px;
-  line-height: 20px;
-  color: var(--am-400);
 }
 
 .territorios-estado {

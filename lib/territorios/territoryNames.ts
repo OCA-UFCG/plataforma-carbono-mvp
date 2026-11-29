@@ -8,6 +8,7 @@ import {
   FEMININE_TYPES,
   STATE_ARTICLE,
   STATE_DEMONYM,
+  STATE_LOCATIVE,
   STATE_NAMES,
   TERRITORY_SCRIPT,
 } from '@/config/territorios/storyScript'
@@ -87,6 +88,17 @@ export function isPartial(territory: TerritoryPayload, type: TerritoryType): boo
 export function scopePhrase(territory: TerritoryPayload, type: TerritoryType): string {
   if (isPartial(territory, type)) return TERRITORY_SCRIPT.scope.partial
   return TERRITORY_SCRIPT.scope.whole(type.unitLabel.toLocaleLowerCase('pt-BR'), FEMININE_TYPES.has(type.id))
+}
+
+/**
+ * Where the territory's share of the biome lies, for the tile "do bioma
+ * Caatinga fica na Paraíba": a state by name, "na Paraíba", "em Pernambuco";
+ * any other unit as "nesta terra indígena", "neste assentamento".
+ */
+export function territoryLocative(territory: TerritoryPayload, type: TerritoryType): string {
+  const uf = type.id === 'estado' ? stateUf(territory) : undefined
+  const state = uf ? STATE_LOCATIVE[uf] : undefined
+  return state ?? TERRITORY_SCRIPT.inThisUnit(type.unitLabel.toLocaleLowerCase('pt-BR'), FEMININE_TYPES.has(type.id))
 }
 
 /** "da Paraíba", "de Sergipe e da Bahia"; null for a context the table does not know. */

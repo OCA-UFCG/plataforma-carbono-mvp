@@ -43,6 +43,7 @@ const territory: TerritoryPayload = {
   geometry: { type: 'Polygon', coordinates: [] },
   biome: NO_BIOME,
   areaRank: null,
+  communities: null,
 }
 
 /** The biome reference as precomputed.json gives it on 2026-09-16 (fire on 2026-10-05). */

@@ -11,7 +11,9 @@ import { copyDefaults, defineCopy, line, paragraph, type Copy, type CopyType } f
 // unread since the summary repeated the steps under their questions; the
 // "Sobre os dados" fields (each tab's `sobre*` and the whole
 // `territoriosSobreDados` type) are unread since the summary, which closed with
-// them, was taken out. They stay declared because
+// them, was taken out; the Território tab's four "Resposta · …" fields are
+// unread since the tab shows its cards instead (Figma 19591:12020). They stay
+// declared because
 // `npm run contentful:provision -- --apply` puts the whole content type, and
 // Contentful refuses to drop a field that was not omitted first (see
 // GLOSSARIO_PAGINA in lib/content/paginas.ts).
@@ -71,9 +73,10 @@ export const TERRITORIOS_APRESENTACAO = defineCopy({
 export const TERRITORIOS_TERRITORIO = defineCopy({
   id: 'territoriosTerritorio',
   name: 'Territórios · Território',
-  description: tabDescription('Território', '"Sobre os dados · …"'),
+  description: tabDescription('Território', '"Resposta · …" e "Sobre os dados · …"'),
   fields: {
     pergunta: line('Pergunta', 'Onde fica e qual é o tamanho?'),
+    // LEGACY, see the note at the top: the four "Resposta · …" fields.
     respostaLocalizado: line('Resposta · Com o estado', '{nome} é {tipo} {localizado} {estado}.', {
       ...TIPO,
       localizado: '"localizado" ou "localizada", conforme o tipo',

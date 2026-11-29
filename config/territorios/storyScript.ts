@@ -46,8 +46,6 @@ export const UI = {
   previousTab:      'Anterior: ',
   nextTab:          'Próxima: ',
   changeTerritory:  'Trocar território',
-  areaLabel:        'Área do território',
-  biomeShareLabel:  'Área na Caatinga',
   sourceLabel:      'Fonte dos dados:',
   /** Over the box that closes each tab (Figma 19591:12088), uppercase on screen. */
   interactive:      'Caatinga Interativa',
@@ -90,14 +88,47 @@ export const MAP_LOCALE = {
 export const TERRITORY_SCRIPT = {
   /** `context` is the state; left out for a state, whose name already is one. */
   title: (name: string, context?: string) => (context ? `${displayName(name)} (${context})` : displayName(name)),
-  /** The territory's share of the biome, under its area (Figma 19254:37460). */
-  biomeShare: 'da área da Caatinga',
-  /** Beside the share of the whole territory inside the biome: "do município está na Caatinga". */
-  inBiome: (unit: string, feminine: boolean) => `${feminine ? 'da' : 'do'} ${unit.toLowerCase()} está na Caatinga`,
-  /** Its place by area among the territories of its type (19254:37461). */
+  /** The territory's share of the biome, in a tile under the cards: "do bioma Caatinga fica na Paraíba" (Figma 19591:12020). */
+  biomeShare: (where: string) => `do bioma Caatinga fica ${where}`,
+  /** Where a unit other than a state holds that share: "nesta terra indígena", "neste assentamento". */
+  inThisUnit: (unit: string, feminine: boolean) => `${feminine ? 'nesta' : 'neste'} ${unit}`,
+  /** Its place by area among the territories of its type (19591:12020, 19591:12927). */
   rankValue: (position: number, feminine: boolean) => `${numero(position, 0)}${feminine ? 'ª' : 'º'}`,
   rankText:  (total: number, plural: string, feminine: boolean) =>
     `maior entre ${feminine ? 'as' : 'os'} ${numero(total, 0)} ${plural}`,
+  /** A state's place: every state of the file has area in the biome, as it is clipped to it. */
+  stateRankText: (total: number) => `maior entre os ${numero(total, 0)} estados com área na Caatinga`,
+  /** The Território tab's two cards (Figma 19591:12020, 19591:12927); labels uppercase on screen. */
+  cards: {
+    insideLabel: 'Dentro da Caatinga',
+    /** "da Paraíba está na Caatinga". */
+    inside:      (of: string) => `${of} está na Caatinga`,
+    areaLabel:   'Área analisada',
+    /** A clipped territory with part of it outside the biome. */
+    areaPartial: (of: string) => `É a parte ${of} que está dentro da Caatinga. Só ela entra na análise das próximas abas.`,
+    /** "É o município inteiro.", "É a terra indígena inteira." */
+    areaWhole:   (unit: string, feminine: boolean) =>
+      `É ${feminine ? 'a' : 'o'} ${unit} ${feminine ? 'inteira' : 'inteiro'}. Tudo entra na análise das próximas abas.`,
+    /** Where a partial territory's communities were counted, as the frame words it. */
+    analysedArea: 'na área analisada',
+  },
+  /**
+   * The legend of the share bar under the cards. "analisada" marks the part
+   * the next tabs measure; a municipality is measured whole, so where part of
+   * it lies outside, neither part is marked.
+   */
+  share: {
+    inside:      'Dentro da Caatinga',
+    outside:     'Fora da Caatinga',
+    analysed:    (part: string) => `${part} · analisada`,
+    notAnalysed: (part: string) => `${part} · não analisada`,
+  },
+  /** The counters of communities inside the territory: label (uppercase on screen), one, many. */
+  communities: {
+    indigenous: { label: 'Indígenas',     one: 'terra indígena',        many: 'terras indígenas' },
+    quilombola: { label: 'Quilombolas',   one: 'território quilombola', many: 'territórios quilombolas' },
+    settlement: { label: 'Assentamentos', one: 'assentamento',          many: 'assentamentos' },
+  },
   /** The bioma's own names, in place of its feature's "Bioma Caatinga". */
   biome: { name: 'Caatinga', the: 'a Caatinga', of: 'da Caatinga' },
   /** Where a figure was measured: the part of the territory inside the biome, or all of it ("no município"). */
@@ -216,7 +247,6 @@ export const CHART_SCRIPT = {
     fogoLevels:   'Quantas vezes o fogo atingiu o território?',
     chuvaClass:   'Como esse ano é classificado?',
     chuvaStrip:   'Como foi a classificação ao longo do tempo?',
-    territorio:   'Quais as principais características do território?',
   },
   compare: (label: string, here: string, biome: string | null) =>
     biome === null ? `${label}: ${here}.` : `${label}: aqui ${here}; na Caatinga, ${biome}.`,
@@ -340,20 +370,12 @@ export function storyScript(copy: TerritoriosCopy) {
       return fill(questions[step], { territorio: names.the, doTerritorio: names.of })
     },
     territory: {
-      biomeShare: TERRITORY_SCRIPT.biomeShare,
-      rankText:   TERRITORY_SCRIPT.rankText,
+      biomeShare:    TERRITORY_SCRIPT.biomeShare,
+      rankText:      TERRITORY_SCRIPT.rankText,
+      stateRankText: TERRITORY_SCRIPT.stateRankText,
     },
-    /** The sentence under each step's big figure; storyText.ts picks the variant. */
+    /** The sentence under each theme's big figure; storyText.ts picks the variant. */
     answers: {
-      territorio: {
-        located: (name: string, noun: string, feminine: boolean, where: string) => fill(territorio.respostaLocalizado, {
-          nome: name, tipo: `${feminine ? 'uma' : 'um'} ${noun}`, localizado: feminine ? 'localizada' : 'localizado', estado: where,
-        }),
-        plain: (name: string, noun: string, feminine: boolean) =>
-          fill(territorio.respostaSemEstado, { nome: name, tipo: `${feminine ? 'uma' : 'um'} ${noun}` }),
-        state: (biomePct: string) => fill(territorio.respostaEstado, { parteBioma: biomePct }),
-        biome: territorio.respostaBioma,
-      },
       estoque: {
         /** Under the total: "de toneladas de carbono". */
         unit:   (tonnes: string) => fill(estoque.unidade, { toneladas: tonnes }),

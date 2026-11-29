@@ -3,17 +3,17 @@
 // (storyScript() in config/territorios/storyScript.ts) with the numbers of
 // storyValues.ts.
 //
-// The territory step's answer and a question naming `{territorio}` name the
-// feature, through displayName(), which drops the "PA " of settlements and
-// their capitals. The biome variants drop the comparisons with the biome,
-// which would compare the Caatinga with itself.
+// A question naming `{territorio}` names the feature through territoryNames(),
+// which drops the "PA " of settlements and their capitals. The biome variants
+// drop the comparisons with the biome, which would compare the Caatinga with
+// itself. The Território tab has no answer: its cards read the payload
+// (components/territorios/StepContent.tsx), with the tiles of
+// territoryIndicators() below.
 
 import { clippedToBiome, type TerritoryType } from '@/config/territorios/story'
-import { FEMININE_TYPES, STATE_LOCATIVE, TERRITORY_SCRIPT, type Change, type StoryScript } from '@/config/territorios/storyScript'
-import { displayName } from '@/lib/territorios/featureIds'
-import { territoryNames } from '@/lib/territorios/territoryNames'
+import { FEMININE_TYPES, TERRITORY_SCRIPT, type Change, type StoryScript } from '@/config/territorios/storyScript'
+import { territoryLocative, territoryNames } from '@/lib/territorios/territoryNames'
 import {
-  areaParts,
   biomeAreaSharePct,
   fireBurnedSharePct,
   firePeakYear,
@@ -35,7 +35,6 @@ import type {
   RainChartData,
   Reading,
   StepAnswer,
-  StepId,
   TerritoryPayload,
   ThemeData,
   ThemeId,
@@ -57,7 +56,7 @@ function availableData<K extends ThemeId>(
 export interface StepInput {
   territory: TerritoryPayload
   type:      TerritoryType
-  /** The theme's answer; unused on the territory step. */
+  /** The theme's answer; undefined while it loads. */
   response?: ThemeResponse
   /** The story's words, as storyScript() builds them from the copy. */
   script:    StoryScript
@@ -69,14 +68,6 @@ function joinSentences(...parts: (string | null | false)[]): string {
   return parts.filter(Boolean).join(' ')
 }
 
-/** "na Paraíba", "em Sergipe e na Bahia"; null for a context the table does not know. */
-function stateLocative(context: string | undefined): string | null {
-  if (!context) return null
-  const parts = context.split('/').map((uf) => STATE_LOCATIVE[uf.trim()])
-  if (!parts.length || parts.some((p) => p === undefined)) return null
-  return parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(', ')} e ${parts[parts.length - 1]}`
-}
-
 /** The reading against the Caatinga; null for the biome itself and without a reference. */
 function against(here: number, reference: number | null, type: TerritoryType): { reading: Reading; reference: number } | null {
   if (isBioma(type) || reference === null) return null
@@ -84,33 +75,15 @@ function against(here: number, reference: number | null, type: TerritoryType): {
   return reading ? { reading, reference } : null
 }
 
-function territoryAnswer({ territory, type, script }: StepInput): Answer {
-  const s = script.answers.territorio
-  let sentence: string
-  if (isBioma(type)) {
-    sentence = s.biome
-  } else if (type.id === 'estado') {
-    // A state is the one type whose share of the biome is not "menos de 0,1%".
-    sentence = s.state(formatPercent(biomeAreaSharePct(territory)))
-  } else {
-    const name = displayName(territory.featureName)
-    const noun = type.unitLabel.toLowerCase()
-    const feminine = FEMININE_TYPES.has(type.id)
-    const where = stateLocative(territory.context)
-    sentence = where ? s.located(name, noun, feminine, where) : s.plain(name, noun, feminine)
-  }
-  return { headline: areaParts(territory.areaHa), sentence }
-}
-
 /** Below this share of the biome the card would only say "menos de 0,1%". */
 const SHARE_CARD_MIN_PCT = 0.1
 
 /**
- * The cards under the territory's area (Figma 19254:37459): its share of the
- * biome, from 0,1% up, and its rank by area among the territories of its type.
- * None for the biome, which is the whole. A municipality enters whole, past
- * the biome edge, so its area is no share of the biome; it and every type that
- * falls under 0,1% keep the rank alone.
+ * The tiles under the Território tab's cards (Figma 19591:12020): its share
+ * of the biome, from 0,1% up, and its rank by area among the territories of
+ * its type. None for the biome, which is the whole. A municipality enters
+ * whole, past the biome edge, so its area is no share of the biome; it and
+ * every type that falls under 0,1% keep the rank alone.
  */
 export function territoryIndicators(
   { territory, type, script }: { territory: TerritoryPayload; type: TerritoryType; script: StoryScript },
@@ -118,11 +91,16 @@ export function territoryIndicators(
   if (isBioma(type)) return []
   const s = script.territory
   const share = clippedToBiome(type) ? biomeAreaSharePct(territory) : 0
-  const items: Indicator[] = share >= SHARE_CARD_MIN_PCT ? [{ value: formatPercent(share), text: s.biomeShare }] : []
+  const items: Indicator[] = share >= SHARE_CARD_MIN_PCT
+    ? [{ value: formatPercent(share), text: s.biomeShare(territoryLocative(territory, type)) }]
+    : []
   const rank = territory.areaRank
   if (rank && type.plural) {
     const feminine = FEMININE_TYPES.has(type.id)
-    items.push({ value: TERRITORY_SCRIPT.rankValue(rank.position, feminine), text: s.rankText(rank.total, type.plural, feminine) })
+    items.push({
+      value: TERRITORY_SCRIPT.rankValue(rank.position, feminine),
+      text:  type.id === 'estado' ? s.stateRankText(rank.total) : s.rankText(rank.total, type.plural, feminine),
+    })
   }
   return items
 }
@@ -256,12 +234,11 @@ function settled(theme: ThemeId, response: ThemeResponse | undefined): response 
 }
 
 /**
- * The question, the big figure and the one sentence of a step. A theme still
- * loading or failed gets the question alone; the screen shows its own state.
+ * The question, the big figure and the one sentence of a theme's tab. A theme
+ * still loading or failed gets the question alone; the screen shows its own state.
  */
-export function stepAnswer(step: StepId, input: StepInput): StepAnswer {
+export function stepAnswer(step: ThemeId, input: StepInput): StepAnswer {
   const question = input.script.question(step, territoryNames(input.territory, input.type))
-  if (step === 'territorio') return { question, ...territoryAnswer(input) }
   if (!settled(step, input.response)) return { question, headline: null, sentence: '' }
 
   switch (step) {

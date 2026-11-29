@@ -7,9 +7,8 @@
 // set (19257:5752), draw the same glyphs as those frames. The rest come from
 // 19254:37414, 19254:37407 and the type cards' arrow, I19254:37356;19175:9994;
 // baixar.svg is Material Symbols "download" (Apache 2.0), white on "Baixar".
-// area.svg and link-externo.svg are Material Symbols "crop_free" and
-// "open_in_new", and folha.svg "eco"; arvore.svg is the platform's "Nature"
-// (public/icons/mapa). aba-anterior.svg and aba-proxima.svg, the arrows of the
+// link-externo.svg is Material Symbols "open_in_new", and folha.svg "eco";
+// arvore.svg is the platform's "Nature" (public/icons/mapa). aba-anterior.svg and aba-proxima.svg, the arrows of the
 // buttons between tabs (Figma 19591:11979), are Material Icons "arrow_back"
 // and "arrow_forward" (Apache 2.0) in the anchor color. tela-cheia.svg and
 // sair-tela-cheia.svg, the map's fullscreen button (19591:12103), are Material
@@ -58,7 +57,6 @@ export const UI_ICONS = {
   forward:       `${DIR}/avancar.svg`,
   open:          `${DIR}/abrir.svg`,
   close:         `${DIR}/fechar.svg`,
-  area:          `${DIR}/area.svg`,
   tree:          `${DIR}/arvore.svg`,
   externalLink:  `${DIR}/link-externo.svg`,
   leaf:          `${DIR}/folha.svg`,

@@ -47,11 +47,18 @@ function centroid(ring: Ring): { lon: number; lat: number } | null {
   return { lon: cx / (3 * a2), lat: cy / (3 * a2) }
 }
 
+// Indexed rather than destructured: the Território tab tests some 2,100
+// community points against territories of thousands of vertices on a request,
+// and destructuring each vertex measured three to four times slower.
 function insideRing(lon: number, lat: number, ring: Ring): boolean {
   let inside = false
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const [xi, yi] = ring[i]
-    const [xj, yj] = ring[j]
+    const a = ring[i]
+    const b = ring[j]
+    const xi = a[0]
+    const yi = a[1]
+    const xj = b[0]
+    const yj = b[1]
     if ((yi > lat) !== (yj > lat) && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) {
       inside = !inside
     }

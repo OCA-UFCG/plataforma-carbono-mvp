@@ -1,14 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import { contrast, hexToRgb, rgbToHex } from '@/lib/color'
 import {
+  CLASS_TAG_COLORS,
+  COUNT_COLORS,
   FIRE_COLORS,
   FLUX_COLORS,
   LAND_USE_COLORS,
   MARK_OUTLINE_COLOR,
   RAIN_COLORS,
   REFERENCE_COLOR,
+  SHARE_OUTSIDE_COLOR,
   STEP_COLORS,
   SURFACE_COLOR,
+  ZERO_COUNT_COLOR,
 } from '@/config/territorios/palette'
 
 // The Territórios colors are read by people who never open the WebSIG, on a
@@ -124,6 +128,7 @@ const OUTLINED = new Set<string>([
   FIRE_COLORS.once,
   RAIN_COLORS.normal,
   LAND_USE_COLORS.outros,
+  SHARE_OUTSIDE_COLOR,
 ])
 
 describe('Territórios palette', () => {
@@ -150,8 +155,35 @@ describe('Territórios palette', () => {
     expect(contrast(REFERENCE_COLOR, SURFACE_COLOR)).toBeGreaterThanOrEqual(4.5)
   })
 
+  it('takes the counter, zero and class tag colors of the handoff', () => {
+    // Figma 19591:17345 and the components of 19591:11849.
+    expect(COUNT_COLORS).toEqual({ indigenous: '#27725b', quilombola: '#526f78', settlement: '#002b39' })
+    expect(ZERO_COUNT_COLOR).toBe('#94a6ac')
+    expect(CLASS_TAG_COLORS).toEqual({
+      seco:     { text: '#8f5429', fill: '#f6ece3', border: '#b8794a' },
+      normal:   { text: '#3d5560', fill: '#edf1f2', border: '#8fa3ab' },
+      chuvoso:  { text: '#1f5a6b', fill: '#e1eef1', border: '#2f6f82' },
+      removal:  { text: '#1b6464', fill: '#e0f1f1', border: '#2a8f8f' },
+      emission: { text: '#8f2a20', fill: '#f8e5e2', border: '#c0392b' },
+    })
+  })
+
+  it('reads each counter at 3:1 on the page', () => {
+    // A 36 px bold number and a 20 px icon: large text and graphics.
+    for (const [kind, color] of Object.entries(COUNT_COLORS)) {
+      expect(contrast(color, SURFACE_COLOR), `${kind} on the page`).toBeGreaterThanOrEqual(3)
+    }
+  })
+
+  it('reads each class tag at text contrast on its own fill', () => {
+    // 13 px text.
+    for (const [kind, { text, fill }] of Object.entries(CLASS_TAG_COLORS)) {
+      expect(contrast(text, fill), `${kind} tag`).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+
   it('keeps every chart mark at 3:1 on the surface, or outlines it at 3:1', () => {
-    const marks = { ...FIRE_COLORS, ...FLUX_COLORS, ...LAND_USE_COLORS, ...RAIN_COLORS }
+    const marks = { ...FIRE_COLORS, ...FLUX_COLORS, ...LAND_USE_COLORS, ...RAIN_COLORS, shareOutside: SHARE_OUTSIDE_COLOR }
     for (const [name, color] of Object.entries(marks)) {
       const ratio = contrast(color, SURFACE_COLOR)
       if (OUTLINED.has(color)) expect(ratio, `${name} ${color} is listed as outlined`).toBeLessThan(3)

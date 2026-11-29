@@ -74,3 +74,32 @@ export const RAIN_COLORS = {
   normal:  '#bfcace',
   chuvoso: '#367483',
 } as const
+
+/**
+ * The Território tab's counters (Figma 19591:12020): the number and the icon
+ * of each kind of community, 36 px and 20 px.
+ */
+export const COUNT_COLORS = {
+  indigenous: '#27725b',
+  quilombola: '#526f78',
+  settlement: '#002b39',
+} as const
+
+/**
+ * A counter at zero, number and icon (handoff 19591:17345). It reads 2.5:1 on
+ * the page, under the 3:1 WCAG asks of large text; kept as the handoff gives
+ * it, flagged for review.
+ */
+export const ZERO_COUNT_COLOR = '#94a6ac'
+
+/** The part of a territory outside the biome in the share bar and its legend, outlined. */
+export const SHARE_OUTSIDE_COLOR = '#bfcace'
+
+/** The class tags of the rain and flux cards: 13 px text on a light fill, inside a 1 px border. */
+export const CLASS_TAG_COLORS = {
+  seco:     { text: '#8f5429', fill: '#f6ece3', border: '#b8794a' },
+  normal:   { text: '#3d5560', fill: '#edf1f2', border: '#8fa3ab' },
+  chuvoso:  { text: '#1f5a6b', fill: '#e1eef1', border: '#2f6f82' },
+  removal:  { text: '#1b6464', fill: '#e0f1f1', border: '#2a8f8f' },
+  emission: { text: '#8f2a20', fill: '#f8e5e2', border: '#c0392b' },
+} as const
