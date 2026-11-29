@@ -2,9 +2,10 @@
 
 import type { ReactNode } from 'react'
 import CaatingaInterativa from './CaatingaInterativa'
-import StepChart, { Section } from './StepChart'
+import StepChart from './StepChart'
 import { useStoryScript } from './StoryScriptContext'
 import type { ThemeLoad } from './ThemeStep'
+import Section from './charts/Section'
 import StepFigure from './charts/StepFigure'
 import ClassTag from './kpi/ClassTag'
 import CountCard, { type CountCardProps } from './kpi/CountCard'

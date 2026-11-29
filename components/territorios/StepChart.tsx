@@ -2,12 +2,13 @@
 // storyValues.ts with the labels of CHART_SCRIPT. On the biome itself there is
 // nothing to compare with, so the single row is the Caatinga.
 
-import { useId, type ReactNode } from 'react'
+import { useId } from 'react'
 import ComparisonBar from './charts/ComparisonBar'
 import CompositionBar, { CompositionTable, type CompositionRow } from './charts/CompositionBar'
 import LevelsBar, { type Level } from './charts/LevelsBar'
 import RainClassBar from './charts/RainClassBar'
 import RecurrenceTable from './charts/RecurrenceTable'
+import Section from './charts/Section'
 import YearBarChart, { type YearBar } from './charts/YearBarChart'
 import YearLineChart, { LineKey, valueIn, type YearLine } from './charts/YearLineChart'
 import YearSummary, { SummaryEntry } from './charts/YearSummary'
@@ -105,32 +106,6 @@ function Bar({ value, label, format, color, max, alone }: {
       hereLabel={alone ? CHART_SCRIPT.biome : CHART_SCRIPT.here}
       description={CHART_SCRIPT.compare(label, format(value.here), reference === null ? null : format(reference))}
     />
-  )
-}
-
-/**
- * A chart of the redesigned tabs under its question and the line that says
- * how to read it (Figma 19591:12116, "Como esse ano é classificado?"). The
- * Estoque tab sets its pair of cards under one too (StepContent).
- */
-export function Section({ title, text, level, className, headingId, children }: {
-  title:      string
-  text:       string
-  level:      4 | 5
-  className?: string
-  /** For a chart that names itself by its question. */
-  headingId?: string
-  children:   ReactNode
-}) {
-  const Heading = level === 4 ? 'h4' : 'h5'
-  return (
-    <div className={className ? `tg-section ${className}` : 'tg-section'}>
-      <div className="tg-section-head">
-        <Heading id={headingId} className="tg-section-title">{title}</Heading>
-        <p className="tg-section-text">{text}</p>
-      </div>
-      {children}
-    </div>
   )
 }
 
