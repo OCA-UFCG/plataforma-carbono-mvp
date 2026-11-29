@@ -480,6 +480,47 @@ function fire(data: FireData): ThemeResponse {
   return { recorteId: 'estados', featureId: 'paraiba', theme: 'fogo', status: 'available', origin: 'zonal', coarseScaleM: null, data }
 }
 
+type StockData = Extract<ThemeData, { theme: 'estoque' }>
+
+// Paraíba and Campina Grande, as the API returned them on 2026-11-28: the
+// stock the two Estoque frames draw (Figma 19591:12689, 19591:13583). Only
+// the total, the area and the pools are read; the classes stay out.
+const PB_STOCK: StockData = {
+  theme: 'estoque',
+  report: {
+    totalTc: 235_324_530.56, areaHa: 5_126_354.82, unit: 't C', classes: [],
+    pools: [
+      { band: 'b2', label: 'Biomassa aérea', tc: 60_561_468.49 },
+      { band: 'b3', label: 'Biomassa subterrânea', tc: 33_029_373.79 },
+      { band: 'b4', label: 'Madeira morta', tc: 8_337_705.9 },
+      { band: 'b5', label: 'Serrapilheira', tc: 9_027_216.61 },
+      { band: 'b6', label: 'Carbono orgânico do solo', tc: 124_368_765.76 },
+    ],
+  },
+}
+const CG_STOCK: StockData = {
+  theme: 'estoque',
+  report: {
+    totalTc: 2_720_997.41, areaHa: 59_143.64, unit: 't C', classes: [],
+    pools: [
+      { band: 'b2', label: 'Biomassa aérea', tc: 742_206.7 },
+      { band: 'b3', label: 'Biomassa subterrânea', tc: 385_009.04 },
+      { band: 'b4', label: 'Madeira morta', tc: 94_380.75 },
+      { band: 'b5', label: 'Serrapilheira', tc: 107_008.19 },
+      { band: 'b6', label: 'Carbono orgânico do solo', tc: 1_392_392.74 },
+    ],
+  },
+}
+
+/** The Caatinga's stock (precomputed.json). */
+const STOCK_BIOME: BiomeReference = { ...NO_BIOME, stockTotalTc: 4_160_240_473.11, stockDensityTcHa: 55.098642014364884 }
+const PARAIBA_STOCK_PAYLOAD: TerritoryPayload = { ...PARAIBA, biome: STOCK_BIOME }
+const CAMPINA_GRANDE_STOCK_PAYLOAD: TerritoryPayload = { ...CAMPINA_GRANDE, biome: STOCK_BIOME }
+
+function stock(data: StockData): ThemeResponse {
+  return { recorteId: 'estados', featureId: 'paraiba', theme: 'estoque', status: 'available', origin: 'zonal', coarseScaleM: null, data }
+}
+
 /** The text as read, tags dropped without a break: "<b>14 anos</b> foram secos" reads "14 anos foram secos". */
 const plainText = (markup: string) => markup.replace(/<[^>]+>/g, '')
 
@@ -1021,6 +1062,114 @@ describe('ThemeStep', () => {
   })
 })
 
+
+describe('ThemeStep, Estoque', () => {
+  it('lays out the stock of Paraíba as Figma 19591:12689 draws it', () => {
+    const markup = html(ThemeStep, {
+      ...STEP, territory: PARAIBA_STOCK_PAYLOAD, type: typeOf('estado'), step: 'estoque', load: { kind: 'ready', response: stock(PB_STOCK) },
+    })
+    expectInOrder(markup, [
+      'Quanto carbono haveria na vegetação e no solo se a área mantivesse sua cobertura natural?',
+      'Estoque total da Paraíba', '235', 'milhões', 'de toneladas de carbono',
+      'Como a Paraíba se compara à Caatinga?', 'Toneladas de carbono por hectare.',
+      'Paraíba', '46', 't/ha', 'de carbono em cada hectare',
+      'Caatinga', '55', 't/ha', 'de carbono em cada hectare',
+      'Onde está o carbono?', 'Como o estoque se divide entre o solo e as partes da vegetação.',
+      'Do estoque', 'Toneladas',
+      'Carbono orgânico do solo', '53%', '124 milhões',
+      'Biomassa aérea', '26%', '60,6 milhões',
+      'Biomassa subterrânea', '14%', '33,0 milhões',
+      'Serrapilheira', '4%', '9,0 milhões',
+      'Madeira morta', '3%', '8,3 milhões',
+      'Por que o estoque de carbono importa?',
+    ])
+    // The total and the territory's figure in the tab's color, the Caatinga's in the anchor green, as drawn; read in words.
+    expect(markup).toContain('style="color:#27725b" role="img" aria-label="235 milhões"')
+    expect(markup).toContain('style="color:#27725b" role="img" aria-label="46 toneladas por hectare"')
+    expect(markup).toContain('style="color:#587c22" role="img" aria-label="55 toneladas por hectare"')
+    expect(markup.match(/class="territorios-kpi territorios-kpi--large"/g)).toHaveLength(3)
+    // The pair under its question, a heading of the tab.
+    expect(markup).toContain('<h4 class="tg-section-title">Como a Paraíba se compara à Caatinga?</h4>')
+    // One segment per pool, in the table's order, hidden from a screen reader, which reads the table.
+    expect([...markup.matchAll(/class="tg-composition-seg" style="background:(#[0-9a-f]{6})/g)].map((m) => m[1]))
+      .toEqual(['#7a5230', '#2e7554', '#8cc084', '#d9b36c', '#b0623a'])
+    expect(markup).toContain('<div class="tg-composition-bar tg-graphic" aria-hidden="true">')
+    // The table is named by its question.
+    const tableBy = /<table class="territorios-tabela territorios-tabela--composicao" aria-labelledby="([^"]+)"/.exec(markup)![1]
+    expect(markup).toContain(`<h4 id="${tableBy}" class="tg-section-title">Onde está o carbono?</h4>`)
+    expect(markup).toContain('Fonte dos dados: Quarto Inventário Nacional (MCTI, 2020)')
+    // The old figure, its bars and their title are not drawn in the frames.
+    expect(markup).not.toContain('tg-step-figure')
+    expect(markup).not.toContain('tg-pair')
+    expect(markup).not.toContain('Como o território se compara à Caatinga?')
+    expect(markup).not.toMatch(/NaN|undefined|Infinity/)
+  })
+
+  it('lays out the stock of Campina Grande as Figma 19591:13583 draws it', () => {
+    const markup = html(ThemeStep, {
+      ...STEP, territory: CAMPINA_GRANDE_STOCK_PAYLOAD, step: 'estoque', load: { kind: 'ready', response: stock(CG_STOCK) },
+    })
+    expectInOrder(markup, [
+      'Estoque total de Campina Grande', '2,7', 'milhões', 'de toneladas de carbono',
+      'Como Campina Grande se compara à Caatinga?', 'Toneladas de carbono por hectare.',
+      'Campina Grande (PB)', '46', 't/ha', 'de carbono em cada hectare',
+      'Caatinga', '55', 't/ha',
+      'Onde está o carbono?',
+      'Carbono orgânico do solo', '51%', '1,4 milhão',
+      'Biomassa aérea', '27%', '742 mil',
+      'Biomassa subterrânea', '14%', '385 mil',
+      'Serrapilheira', '4%', '107 mil',
+      'Madeira morta', '4%', '94 mil',
+    ])
+    expect(markup).toContain('aria-label="2,7 milhões"')
+    expect(markup).not.toMatch(/NaN|undefined|Infinity/)
+  })
+
+  it('says "sem dado" alone where the inventory has no stock, with no card, bar or table', () => {
+    const empty: StockData = { theme: 'estoque', report: { totalTc: 0, areaHa: 0, unit: 't C', pools: [], classes: [] } }
+    for (const response of [stock(empty), { ...stock(PB_STOCK), status: 'no_pixels', data: null } as ThemeResponse]) {
+      const markup = html(ThemeStep, { ...STEP, territory: PARAIBA_STOCK_PAYLOAD, type: typeOf('estado'), step: 'estoque', load: { kind: 'ready', response } })
+      expect(markup).toContain('Sem dado de carbono para esta área.')
+      expect(markup).not.toContain('territorios-kpi')
+      expect(markup).not.toContain('tg-composition')
+      expect(markup).not.toContain('<table')
+      expect(markup).not.toContain('Onde está o carbono?')
+      expect(markup).not.toContain('se compara à Caatinga')
+      expect(markup).toContain('Fonte dos dados: Quarto Inventário Nacional (MCTI, 2020)')
+      expect(markup).not.toMatch(/NaN|undefined|Infinity/)
+    }
+  })
+
+  it('leaves the composition out where the report has no pool, keeping the cards', () => {
+    const noPools: StockData = { theme: 'estoque', report: { ...PB_STOCK.report, pools: [] } }
+    const markup = html(ThemeStep, { ...STEP, territory: PARAIBA_STOCK_PAYLOAD, type: typeOf('estado'), step: 'estoque', load: { kind: 'ready', response: stock(noPools) } })
+    expectInOrder(markup, ['Estoque total da Paraíba', '235', 'Como a Paraíba se compara à Caatinga?', 'Paraíba', '46', 'Caatinga', '55'])
+    expect(markup).not.toContain('Onde está o carbono?')
+    expect(markup).not.toContain('<table')
+  })
+
+  it('gives a territory its own card per hectare alone, under no question, where the biome has no figure', () => {
+    const markup = html(ThemeStep, {
+      ...STEP, territory: { ...PARAIBA, biome: NO_BIOME }, type: typeOf('estado'), step: 'estoque', load: { kind: 'ready', response: stock(PB_STOCK) },
+    })
+    expectInOrder(markup, ['Estoque total da Paraíba', '235', 'Paraíba', '46', 't/ha', 'Onde está o carbono?', '53%'])
+    expect(markup.match(/class="territorios-kpi territorios-kpi--large"/g)).toHaveLength(2)
+    expect(markup).not.toContain('se compara à Caatinga')
+    expect(markup).not.toContain('>Caatinga<')
+  })
+
+  it('gives the biome its own total and one card per hectare, never the Caatinga against itself', () => {
+    const markup = html(ThemeStep, {
+      ...STEP, territory: { ...BIOMA, biome: STOCK_BIOME }, type: typeOf('bioma'), step: 'estoque', load: { kind: 'ready', response: stock(PB_STOCK) },
+    })
+    expectInOrder(markup, ['Estoque total da Caatinga', '235', 'milhões', 'Caatinga', '46', 't/ha', 'Onde está o carbono?', '53%'])
+    expect(markup.match(/class="territorios-kpi territorios-kpi--large"/g)).toHaveLength(2)
+    expect(markup).not.toContain('se compara à Caatinga')
+    expect(markup).not.toContain('aria-label="55 toneladas por hectare"')
+    expect(markup).toContain('style="color:#27725b" role="img" aria-label="46 toneladas por hectare"')
+    expect(markup).not.toMatch(/NaN|undefined|Infinity/)
+  })
+})
 
 describe('TerritoryChooser', () => {
   it('ends its column with the way back and "Ver relatório", disabled until a territory is proposed', () => {

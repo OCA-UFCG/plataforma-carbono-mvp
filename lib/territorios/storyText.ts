@@ -8,14 +8,15 @@
 // drop the comparisons with the biome, which would compare the Caatinga with
 // itself. The Território tab has no answer: its cards read the payload
 // (components/territorios/StepContent.tsx), with the tiles of
-// territoryIndicators() below. The Chuva, Uso da terra and Fogo tabs' figures
-// are their cards, from rainCards(), landUseCards() and fireCards(); their
-// answers only say what is missing.
+// territoryIndicators() below. The Chuva, Uso da terra, Fogo and Estoque
+// tabs' figures are their cards, from rainCards(), landUseCards(),
+// fireCards() and stockCards(); their answers only say what is missing.
 
 import { LAND_USE_LAST_YEAR, RAIN_LAST_YEAR, clippedToBiome, type TerritoryType } from '@/config/territorios/story'
 import { CHART_SCRIPT, FEMININE_TYPES, TERRITORY_SCRIPT, type StoryScript } from '@/config/territorios/storyScript'
 import {
   measuredInsideBiome,
+  scopeOfPhrase,
   scopePhrase,
   territoryLocative,
   territoryNames,
@@ -114,30 +115,16 @@ export function territoryIndicators(
   return items
 }
 
+/**
+ * The Estoque tab answers with its cards (stockCards); the sentence only says
+ * when the inventory has no stock here, in place of the cards and the
+ * composition: "sem dado", never zero, since where it has no pixel nothing
+ * was measured.
+ */
 function stockAnswer({ response, territory, script }: StepInput): Answer {
-  const s = script.answers.estoque
   const data = availableData(response, 'estoque')
   const chart = data && stockChart(data.report, territory)
-  // "Sem dado", never zero: where the inventory has no pixel nothing was measured.
-  if (!data || !chart) return { headline: null, sentence: s.noData }
-
-  // The comparison per hectare is the step's chart.
-  return { headline: stockTotalParts(data.report.totalTc, s), sentence: '' }
-}
-
-/**
- * The total as the stock step's big figure: the scale word joins the number
- * ("1,8 milhão") and the unit reads in words beside it ("de toneladas de
- * carbono").
- */
-function stockTotalParts(totalTc: number, s: StoryScript['answers']['estoque']): { value: string; unit: string } {
-  const { value, unit } = tonnesParts(totalTc)
-  const scaled = /^(mil|milhão|milhões|bilhão|bilhões)( de)? t$/.exec(unit)
-  const singular = !scaled && (value === '1' || value === 'menos de 1')
-  const tonnes = singular ? 'tonelada' : 'toneladas'
-  return scaled
-    ? { value: `${value} ${scaled[1]}`, unit: s.unit(`${scaled[2] ? 'de ' : ''}${tonnes}`) }
-    : { value, unit: s.unit(tonnes) }
+  return { headline: null, sentence: chart ? '' : script.answers.estoque.noData }
 }
 
 function fluxAnswer({ response, territory, type, script }: StepInput): Answer {
@@ -214,6 +201,73 @@ export function landUseCards({ response, territory, type }: StepInput): PairCard
     { label: t.cardLabel(names.name, year), value: shareFigure(chart.here.to), unit: '%', caption: t.cardCaption(names.of) },
     chart.reference && { label: t.cardLabel(CHART_SCRIPT.biome, year), value: shareFigure(chart.reference.to), unit: '%', caption: t.biomeCaption },
   )
+}
+
+/** The total of the Estoque tab: an uppercase label, its figure, the scale word as its unit, and a caption. */
+export interface StockTotalCard {
+  label:   string
+  value:   string
+  /** "mil", "milhões"; none below a thousand tonnes. */
+  unit?:   string
+  caption: string
+}
+
+/** The cards of the Estoque tab (Figma 19591:12689, 19591:13583). */
+export interface StockCards {
+  total:   StockTotalCard
+  /** The stock per hectare, the territory's beside the Caatinga's (cardPair). */
+  density: PairCard[]
+}
+
+/**
+ * The total as the stock tab's card: the scale word is the unit beside the
+ * number ("2,7" "milhões"), and the tonnes read in words under it ("de
+ * toneladas de carbono", "toneladas de carbono" after "mil").
+ */
+function stockTotal(totalTc: number, label: string, s: StoryScript['answers']['estoque']): StockTotalCard {
+  const { value, unit } = tonnesParts(totalTc)
+  const scaled = /^(mil|milhão|milhões|bilhão|bilhões)( de)? t$/.exec(unit)
+  if (scaled) return { label, value, unit: scaled[1], caption: s.unit(`${scaled[2] ? 'de ' : ''}toneladas`) }
+  const singular = value === '1' || value === 'menos de 1'
+  return { label, value, caption: s.unit(singular ? 'tonelada' : 'toneladas') }
+}
+
+/**
+ * The cards of the Estoque tab: the territory's total, then its stock per
+ * hectare and the Caatinga's beside it, not on the biome itself nor without
+ * the biome's figure. Null without stock (a report with no inventory pixel),
+ * while the theme loads and after it failed.
+ */
+export function stockCards({ response, territory, type, script }: StepInput): StockCards | null {
+  const data = availableData(response, 'estoque')
+  const chart = data && stockChart(data.report, territory)
+  if (!data || !chart) return null
+
+  const t = CHART_SCRIPT.estoque
+  const names = territoryNames(territory, type)
+  const { here, reference } = chart.density
+  const perHa = (value: number) => ({ value: formatNumber(value), unit: t.densityUnit, caption: t.densityCaption })
+  return {
+    total:   stockTotal(data.report.totalTc, t.totalLabel(names.of), script.answers.estoque),
+    density: cardPair(
+      type,
+      { label: names.title, ...perHa(here) },
+      reference === null ? null : { label: CHART_SCRIPT.biome, ...perHa(reference) },
+    ),
+  }
+}
+
+/**
+ * The tick on the map's stock ramp at the territory's stock per hectare, as
+ * the mean of where it was measured ("da parte analisada", "do município");
+ * null without stock.
+ */
+export function stockLegendMarker({ response, territory, type }: StepInput): { value: number; label: string } | null {
+  const data = availableData(response, 'estoque')
+  const chart = data && stockChart(data.report, territory)
+  if (!chart) return null
+  const { here } = chart.density
+  return { value: here, label: CHART_SCRIPT.estoque.mapMarker(formatNumber(here), scopeOfPhrase(territory, type)) }
 }
 
 /**

@@ -15,6 +15,7 @@ import {
   UNCLASSIFIED_GROUP_ID,
   landUseGroupOf,
 } from '@/config/territorios/landUseGroups'
+import { STOCK_POOLS } from '@/config/territorios/stockPools'
 import {
   FIRE_FIRST_YEAR,
   FIRE_LAST_YEAR,
@@ -39,6 +40,7 @@ import type {
   RainYearKind,
   Reading,
   StockChart,
+  StockPart,
   TerritoryPayload,
 } from '@/types/territorios'
 
@@ -117,15 +119,42 @@ export function tonnesParts(t: number): Parts {
   if (!(a > 0)) return { value: '0', unit: 't' }
   if (a < 1) return { value: 'menos de 1', unit: 't' }
 
-  let i = 0
-  while (i < TONNE_SCALES.length - 1 && a >= TONNE_SCALES[i + 1].size) i++
-  // 999,700 t would print as "1.000 mil t"; one scale up it is "1 milhão de t".
-  if (i < TONNE_SCALES.length - 1 && printedValue(a / TONNE_SCALES[i].size) >= 1_000) i++
-
-  const scale = TONNE_SCALES[i]
-  const v = a / scale.size
-  const value = i === 0 ? numero(v, 0) : v >= 10 ? numero(v, 0) : scaledNumber.format(printedValue(v))
+  const { index, v } = tonneScale(a)
+  const scale = TONNE_SCALES[index]
+  const value = index === 0 ? numero(v, 0) : v >= 10 ? numero(v, 0) : scaledNumber.format(printedValue(v))
   return { value, unit: printedValue(v) < 2 ? scale.one : scale.many }
+}
+
+/** The scale of TONNE_SCALES a mass of at least 1 t prints in, and the mass in it. */
+function tonneScale(a: number): { index: number; v: number } {
+  let index = 0
+  while (index < TONNE_SCALES.length - 1 && a >= TONNE_SCALES[index + 1].size) index++
+  // 999,700 t would print as "1.000 mil t"; one scale up it is "1 milhão de t".
+  if (index < TONNE_SCALES.length - 1 && printedValue(a / TONNE_SCALES[index].size) >= 1_000) index++
+  return { index, v: a / TONNE_SCALES[index].size }
+}
+
+/**
+ * A mass as the Estoque tab's composition table prints it, under the
+ * column "Toneladas" (Figma 19591:12689, 19591:13583): the scale word of
+ * tonnesParts without its "t", and millions and billions with one decimal
+ * below 100, the ",0" kept ("124 milhões", "60,6 milhões", "9,0 milhões",
+ * "1,4 milhão", singular below 2 as printed). Thousands and plain tonnes
+ * read as tonnesParts prints them ("742 mil", "94 mil", "812").
+ */
+export function tonnesFigure(t: number): string {
+  const a = Math.abs(t)
+  if (a >= 1) {
+    const { index, v } = tonneScale(a)
+    const scale = TONNE_SCALES[index]
+    const tenths = Math.round(v * 10) / 10
+    if (scale.size >= 1e6 && tenths < 100) {
+      return `${numero(tenths, 1)} ${(tenths < 2 ? scale.one : scale.many).replace(/ de t$/, '')}`
+    }
+  }
+  const { value, unit } = tonnesParts(t)
+  const word = unit.replace(/( de)? ?t$/, '')
+  return word ? `${value} ${word}` : value
 }
 
 // Territory
@@ -369,6 +398,55 @@ export function stockChart(report: StockReport, territory: TerritoryPayload): St
   const here = stockDensity(report)
   if (here === null) return null
   return { density: { here, reference: territory.biome.stockDensityTcHa } }
+}
+
+/**
+ * Whole numbers adding up to `total`: each value's floor, then one more for
+ * the largest remainders until the total is reached, the earlier on a tie.
+ */
+function largestRemainder(values: number[], total: number): number[] {
+  const out = values.map(Math.floor)
+  let left = Math.round(total - out.reduce((sum, v) => sum + v, 0))
+  const byRemainder = values
+    .map((v, i) => ({ i, rest: v - out[i] }))
+    .sort((a, b) => b.rest - a.rest || a.i - b.i)
+  for (const { i } of byRemainder) {
+    if (left <= 0) break
+    out[i] += 1
+    left -= 1
+  }
+  return out
+}
+
+/**
+ * How the stock divides between the soil and the parts of the vegetation
+ * (Figma 19591:12689, "Onde está o carbono?"): the pools of STOCK_POOLS in
+ * their order, each read by its band, with whole shares that add up to 100.
+ * A pool the report lacks is left out, not shown as 0, and the shares divide
+ * by the pools listed. Empty when they hold no stock.
+ */
+export function stockComposition(report: StockReport): StockPart[] {
+  const byBand = new Map(report.pools.map((p) => [p.band, p.tc]))
+  const listed = STOCK_POOLS.flatMap((pool) => {
+    const tc = byBand.get(pool.band)
+    return typeof tc === 'number' && Number.isFinite(tc) ? [{ key: pool.key, label: pool.label, tonnes: Math.max(0, tc) }] : []
+  })
+  const total = listed.reduce((sum, p) => sum + p.tonnes, 0)
+  if (!(total > 0)) return []
+
+  const exact = listed.map((p) => (p.tonnes / total) * 100)
+  const whole = largestRemainder(exact, 100)
+  return listed.map((p, i) => ({ ...p, sharePct: whole[i], exactPct: exact[i] }))
+}
+
+/**
+ * A part's share as the composition table prints it: the whole share
+ * ("53%"), and for a positive part the rounding took to 0, its share with
+ * one decimal ("0,4%") or "< 0,1%" below 0,1, so it never reads as nothing.
+ */
+export function compositionShareText({ sharePct, exactPct }: Pick<StockPart, 'sharePct' | 'exactPct'>): string {
+  if (sharePct > 0 || !(exactPct > 0)) return `${numero(sharePct, 0)}%`
+  return `${shareFigure(exactPct)}%`
 }
 
 /** Direction of the biome's signed flux per hectare. */

@@ -16,6 +16,8 @@ import {
   REFERENCE_COLOR,
   SHARE_OUTSIDE_COLOR,
   STEP_COLORS,
+  STOCK_FIGURE_COLORS,
+  STOCK_POOL_COLORS,
   SURFACE_COLOR,
   ZERO_COUNT_COLOR,
 } from '@/config/territorios/palette'
@@ -137,6 +139,9 @@ const OUTLINED = new Set<string>([
   RAIN_COLORS.normal,
   LAND_USE_COLORS.outros,
   SHARE_OUTSIDE_COLOR,
+  // Inside the composition bar's outline, and bordered as the table's swatches.
+  STOCK_POOL_COLORS.subterranea,
+  STOCK_POOL_COLORS.serrapilheira,
 ])
 
 describe('Territórios palette', () => {
@@ -223,6 +228,27 @@ describe('Territórios palette', () => {
     }
   })
 
+  it('takes the stock figures and the pool colors of the frames', () => {
+    // Figma 19591:12689: the total's and the territory's number in the tab's
+    // color, the Caatinga's in the anchor green; the composition bar and the
+    // table's swatches in the frame's pool colors.
+    expect(STOCK_FIGURE_COLORS).toEqual({ here: '#27725b', biome: '#587c22' })
+    expect(STOCK_POOL_COLORS).toEqual({
+      solo:          '#7a5230',
+      aerea:         '#2e7554',
+      subterranea:   '#8cc084',
+      serrapilheira: '#d9b36c',
+      madeiraMorta:  '#b0623a',
+    })
+  })
+
+  it('reads the stock figures at 3:1 on the page', () => {
+    // 56 px bold numbers: large text.
+    for (const [name, color] of Object.entries(STOCK_FIGURE_COLORS)) {
+      expect(contrast(color, SURFACE_COLOR), `${name} on the page`).toBeGreaterThanOrEqual(3)
+    }
+  })
+
   it('reads each counter at 3:1 on the page', () => {
     // A 36 px bold number and a 20 px icon: large text and graphics.
     for (const [kind, color] of Object.entries(COUNT_COLORS)) {
@@ -238,7 +264,7 @@ describe('Territórios palette', () => {
   })
 
   it('keeps every chart mark at 3:1 on the surface, or outlines it at 3:1', () => {
-    const marks = { ...FIRE_COLORS, ...FLUX_COLORS, ...LAND_USE_COLORS, ...RAIN_COLORS, shareOutside: SHARE_OUTSIDE_COLOR }
+    const marks = { ...FIRE_COLORS, ...FLUX_COLORS, ...LAND_USE_COLORS, ...RAIN_COLORS, ...STOCK_POOL_COLORS, shareOutside: SHARE_OUTSIDE_COLOR }
     for (const [name, color] of Object.entries(marks)) {
       const ratio = contrast(color, SURFACE_COLOR)
       if (OUTLINED.has(color)) expect(ratio, `${name} ${color} is listed as outlined`).toBeLessThan(3)

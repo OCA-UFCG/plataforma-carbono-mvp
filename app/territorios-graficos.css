@@ -168,7 +168,9 @@
 /* LevelsBar (Figma 19591:12454): a row per region, its name in Inter Medium
    13/20 and 12 from the bar; the bar 22 high inside a 1 px outline, its
    levels side by side, a level of any share at least 2 wide. Rows 10 apart;
-   the bar runs to the column's edge, as the Campina Grande frame draws it. */
+   the bar runs to the column's edge, as the Campina Grande frame draws it.
+   The Estoque tab's composition (CompositionBar, Figma 19591:12689) is the
+   same bar across the column, a pool per segment. */
 
 .tg-levels {
   display: grid;
@@ -190,7 +192,8 @@
   color: var(--bg-texto-primario, #001d27);
 }
 
-.tg-levels-bar {
+.tg-levels-bar,
+.tg-composition-bar {
   display: flex;
   box-sizing: border-box;
   height: 22px;
@@ -202,7 +205,8 @@
   print-color-adjust: exact;
 }
 
-.tg-levels-seg {
+.tg-levels-seg,
+.tg-composition-seg {
   flex: 1 1 0;
   min-width: 2px;
 }
@@ -261,6 +265,12 @@
   font-variant-numeric: lining-nums tabular-nums;
 }
 
+/* The composition's tonnes, "124 milhões", 194 of the 754 as the Paraíba
+   frame draws them (19591:12689). */
+.territorios-tabela--composicao tbody td:last-child {
+  width: 25.7%;
+}
+
 .territorios-tabela-amostra {
   display: inline-block;
   box-sizing: border-box;
@@ -282,7 +292,9 @@
   min-width: 0;
 }
 
-.tg-section--class {
+/* The class bar, and the Estoque pair of cards, 4 under their text. */
+.tg-section--class,
+.tg-section--pair {
   gap: 4px;
 }
 
@@ -854,36 +866,4 @@
   line-height: 20px;
   white-space: nowrap;
   color: var(--bg-texto-primario, #001d27);
-}
-
-/* Two bars on one scale (PairBars): name, track, value. */
-
-.tg-pair {
-  display: grid;
-  gap: 8px;
-}
-
-.tg-pair-row {
-  display: grid;
-  grid-template-columns: 88px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px;
-}
-
-.tg-pair-track {
-  height: 16px;
-  background: var(--am-100, #e6eaeb);
-  border-radius: 8px;
-  overflow: hidden;
-}
-
-.tg-pair-fill {
-  display: block;
-  height: 100%;
-  border-radius: 8px;
-}
-
-.tg-pair-row .tg-tag {
-  min-width: 64px;
-  text-align: right;
 }

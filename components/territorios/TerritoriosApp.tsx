@@ -28,7 +28,7 @@ import {
   type ComparatorPick,
   type ComparatorSide,
 } from '@/lib/territorios/comparator'
-import { rainLegendMarker } from '@/lib/territorios/storyText'
+import { rainLegendMarker, stockLegendMarker } from '@/lib/territorios/storyText'
 import { landUseChart } from '@/lib/territorios/storyValues'
 import {
   nextStep,
@@ -370,10 +370,13 @@ export default function TerritoriosApp({ initialRecorte, initialFeicao, initialE
 
   const isBioma = type?.recorteId === BIOMA_RECORTE_ID
 
-  // The rain tab marks the year's rain on the map's ramp (Figma 19591:12116).
-  const rainLoad = loads.chuva
-  const legendMarker = tab === 'chuva' && payload && type && rainLoad.kind === 'ready'
-    ? rainLegendMarker({ territory: payload, type, response: rainLoad.response, script })
+  // The rain tab marks the year's rain on the map's ramp (Figma 19591:12116),
+  // the stock tab the stock per hectare (19591:12689).
+  const markerOf = { chuva: rainLegendMarker, estoque: stockLegendMarker }
+  const markerTab = tab === 'chuva' || tab === 'estoque' ? tab : null
+  const markerLoad = markerTab && loads[markerTab]
+  const legendMarker = markerTab && markerLoad?.kind === 'ready' && payload && type
+    ? markerOf[markerTab]({ territory: payload, type, response: markerLoad.response, script })
     : null
 
   // Each comparator pill's native vegetation, from the land use tab's yearly series.

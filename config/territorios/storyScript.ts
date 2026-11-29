@@ -141,6 +141,9 @@ export const TERRITORY_SCRIPT = {
   scope: {
     partial: 'na parte analisada',
     whole:   (unit: string, feminine: boolean) => `${feminine ? 'na' : 'no'} ${unit}`,
+    /** The same after "de", as in "média da parte analisada", "média do município". */
+    partialOf: 'da parte analisada',
+    wholeOf:   (unit: string, feminine: boolean) => `${feminine ? 'da' : 'do'} ${unit}`,
   },
   /** Under the territory's name in the report's band (spec, "Band, tabs, navigation"). */
   band: {
@@ -245,15 +248,34 @@ export const CHART_SCRIPT = {
   biome: 'Caatinga',
   /** The question over each chart, as the step's title asks its own. */
   titles: {
-    estoque:      'Como o território se compara à Caatinga?',
     uso:          'Quanto a vegetação nativa mudou?',
     chuvaClass:   'Como esse ano é classificado?',
     chuvaYears:   'Como foi a chuva ano a ano?',
   },
   compare: (label: string, here: string, biome: string | null) =>
     biome === null ? `${label}: ${here}.` : `${label}: aqui ${here}; na Caatinga, ${biome}.`,
-  estoque:    't de carbono por hectare',
-  estoquePerHa: 't/ha',
+  /**
+   * The Estoque tab (Figma 19591:12689, 19591:13583): the total's card, the
+   * stock per hectare beside the Caatinga's under its question, and where the
+   * carbon is. The total's caption comes from the copy (answers.estoque.unit).
+   * `of` and `the` name the territory ("da Paraíba", "a Paraíba").
+   */
+  estoque: {
+    /** The total's label, uppercase on screen: "Estoque total da Paraíba". */
+    totalLabel:       (of: string) => `Estoque total ${of}`,
+    compareTitle:     (the: string) => `Como ${the} se compara à Caatinga?`,
+    compareText:      'Toneladas de carbono por hectare.',
+    densityUnit:      't/ha',
+    /** Under each figure per hectare, the territory's and the Caatinga's. */
+    densityCaption:   'de carbono em cada hectare',
+    compositionTitle: 'Onde está o carbono?',
+    compositionText:  'Como o estoque se divide entre o solo e as partes da vegetação.',
+    /** The composition table's headers. */
+    shareHeader:      'Do estoque',
+    tonnesHeader:     'Toneladas',
+    /** The tick on the map's stock ramp: "Traço: 46 t/ha, média da parte analisada". */
+    mapMarker:        (perHa: string, scopeOf: string) => `Traço: ${perHa} t/ha, média ${scopeOf}`,
+  },
   fluxoShare: 'Parte da área com árvores',
   fluxoPerHa: 't de CO₂e por hectare com árvores',
   /**

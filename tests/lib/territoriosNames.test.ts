@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { TERRITORY_TYPES, type TerritoryType } from '@/config/territorios/story'
 import { listFeicoes } from '@/lib/mapa/recorteRegistry'
-import { bandSubtitle, bandTitle, isPartial, scopePhrase, territoryNames } from '@/lib/territorios/territoryNames'
+import { bandSubtitle, bandTitle, isPartial, scopeOfPhrase, scopePhrase, territoryNames } from '@/lib/territorios/territoryNames'
 import type { BiomeReference, TerritoryPayload, TerritoryTypeId } from '@/types/territorios'
 
 const typeOf = (id: TerritoryTypeId): TerritoryType => TERRITORY_TYPES.find((t) => t.id === id)!
@@ -98,6 +98,14 @@ describe('isPartial and scopePhrase', () => {
     expect(scopePhrase({ ...pankararu, caatingaSharePct: 100 }, assentamento)).toBe('no assentamento')
     expect(scopePhrase(bioma, biomaType)).toBe('no bioma')
     expect(isPartial(bioma, biomaType)).toBe(false)
+  })
+
+  it('says the same after "de", as the stock tick on the map reads it (Figma 19591:12689, 19591:13583)', () => {
+    expect(scopeOfPhrase({ ...paraiba, caatingaSharePct: 93 }, estado)).toBe('da parte analisada')
+    expect(scopeOfPhrase({ ...campinaGrande, caatingaSharePct: 100 }, municipio)).toBe('do município')
+    expect(scopeOfPhrase({ ...campinaGrande, caatingaSharePct: 60 }, municipio)).toBe('do município')
+    expect(scopeOfPhrase({ ...pankararu, caatingaSharePct: 100 }, terraIndigena)).toBe('da terra indígena')
+    expect(scopeOfPhrase(bioma, biomaType)).toBe('do bioma')
   })
 
   it('takes a territory without a share for a whole one', () => {
