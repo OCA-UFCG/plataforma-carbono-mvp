@@ -47,11 +47,6 @@ export interface StoryMapProps {
   step:      StepId
   /** The territory's own value on the legend's ramp, as a tick with its words under it. */
   legendMarker?: LegendMarker | null
-  /**
-   * False where the page does not scroll past the map (the phone's sheet): one
-   * finger then pans the map instead of asking for two.
-   */
-  cooperative?:   boolean
   onUnauthorized: () => void
   /**
    * The land use year comparator, given on that tab alone: the map draws
@@ -164,7 +159,7 @@ function paintStep(map: maplibregl.Map, step: StepId, bbox: Bbox) {
  * fullscreen button.
  */
 export default function StoryMap({
-  territory, type, step, legendMarker = null, cooperative = true, onUnauthorized, comparator,
+  territory, type, step, legendMarker = null, onUnauthorized, comparator,
 }: StoryMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const mapRef = useRef<maplibregl.Map | null>(null)
@@ -256,11 +251,11 @@ export default function StoryMap({
   useEffect(() => {
     const map = mapRef.current
     if (!map) return
-    if (cooperative && !fullscreen) map.cooperativeGestures.enable()
-    else map.cooperativeGestures.disable()
+    if (fullscreen) map.cooperativeGestures.disable()
+    else map.cooperativeGestures.enable()
     if (fullscreen) map.scrollZoom.enable()
     else map.scrollZoom.disable()
-  }, [cooperative, fullscreen])
+  }, [fullscreen])
 
   const leaveFullscreen = useCallback(() => {
     returnFocusRef.current = true

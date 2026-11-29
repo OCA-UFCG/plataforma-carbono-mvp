@@ -123,9 +123,6 @@ export function storyTheme(id: ThemeId): StoryTheme {
 
 // Facts measured against the assets on 2026-09-16 (see the plan's Phase 0).
 
-/** GFW net flux model period: the pixel holds the 2001-2024 total per hectare. */
-export const FLUX_FIRST_YEAR = 2001
-export const FLUX_LAST_YEAR = 2024
 /**
  * Above this area the 30 m flux reduction runs into the 60 s Earth Engine
  * deadline (Bahia took 39 s and 60 s); at 100 m it took 8.9 s and the total

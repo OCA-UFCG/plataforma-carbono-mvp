@@ -9,10 +9,10 @@
 // baixar.svg is Material Symbols "download" (Apache 2.0), white on "Baixar",
 // and seta-baixo.svg Material Icons "keyboard_arrow_down", the chevron of its
 // menu (19591:11849).
-// link-externo.svg is Material Symbols "open_in_new", and folha.svg "eco";
-// arvore.svg is the platform's "Nature" (public/icons/mapa). aba-anterior.svg and aba-proxima.svg, the arrows of the
-// buttons between tabs (Figma 19591:11979), are Material Icons "arrow_back"
-// and "arrow_forward" (Apache 2.0) in the anchor color. tela-cheia.svg and
+// link-externo.svg is Material Symbols "open_in_new", and folha.svg "eco".
+// aba-anterior.svg and aba-proxima.svg, the arrows of the buttons between
+// tabs (Figma 19591:11979), are Material Icons "arrow_back" and
+// "arrow_forward" (Apache 2.0) in the anchor color. tela-cheia.svg and
 // sair-tela-cheia.svg, the map's fullscreen button (19591:12103), are Material
 // Symbols "fullscreen" and "fullscreen_exit" (Apache 2.0), filled #001d27.
 
@@ -58,7 +58,6 @@ export const UI_ICONS = {
   previousTab:   `${DIR}/aba-anterior.svg`,
   nextTab:       `${DIR}/aba-proxima.svg`,
   forward:       `${DIR}/avancar.svg`,
-  tree:          `${DIR}/arvore.svg`,
   externalLink:  `${DIR}/link-externo.svg`,
   leaf:          `${DIR}/folha.svg`,
   fullscreen:     `${DIR}/tela-cheia.svg`,

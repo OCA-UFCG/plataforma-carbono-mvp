@@ -251,7 +251,7 @@ function StockBody({ territory, type, response, script, variant, map }: {
       {map}
       {density.length > 1
         ? (
-          <Section level={4} title={t.compareTitle(territoryNames(territory, type).the)} text={t.compareText} className="tg-section--pair">
+          <Section title={t.compareTitle(territoryNames(territory, type).the)} text={t.compareText} className="tg-section--pair">
             {pair}
           </Section>
         )
@@ -306,7 +306,7 @@ function FluxBody({ territory, type, response, script, variant, map }: {
       {map}
       {response && <StepChart theme="fluxo" response={response} territory={territory} type={type} variant={variant} />}
       {kind && perHa && (
-        <Section level={4} title={CHART_SCRIPT.fluxo.perHaTitle} text={perHa.text} className="tg-section--pair">
+        <Section title={CHART_SCRIPT.fluxo.perHaTitle} text={perHa.text} className="tg-section--pair">
           <KpiPair cards={perHa.cards.map((card) => ({ ...card, color: perHaColor(card.key, kind) }))} />
         </Section>
       )}

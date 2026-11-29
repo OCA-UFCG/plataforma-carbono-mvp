@@ -125,7 +125,7 @@ export function territoryIndicators(
 function stockAnswer({ response, territory, script }: StepInput): Answer {
   const data = availableData(response, 'estoque')
   const chart = data && stockChart(data.report, territory)
-  return { headline: null, sentence: chart ? '' : script.answers.estoque.noData }
+  return { sentence: chart ? '' : script.answers.estoque.noData }
 }
 
 /**
@@ -134,7 +134,7 @@ function stockAnswer({ response, territory, script }: StepInput): Answer {
  */
 function fluxAnswer({ response, script }: StepInput): Answer {
   const data = availableData(response, 'fluxo')
-  return { headline: null, sentence: data && fluxMetrics(data) ? '' : script.answers.fluxo.noForest }
+  return { sentence: data && fluxMetrics(data) ? '' : script.answers.fluxo.noForest }
 }
 
 /**
@@ -144,7 +144,7 @@ function fluxAnswer({ response, script }: StepInput): Answer {
 function landUseAnswer({ response, territory, script }: StepInput): Answer {
   const data = availableData(response, 'uso')
   const chart = data && landUseChart(data, territory)
-  return { headline: null, sentence: chart ? '' : script.answers.uso.noData }
+  return { sentence: chart ? '' : script.answers.uso.noData }
 }
 
 /**
@@ -345,8 +345,8 @@ function fireAnswer({ response, territory, script }: StepInput): Answer {
   const s = script.answers.fogo
   const data = availableData(response, 'fogo')
   const chart = data && fireChart(data, territory)
-  if (!chart) return { headline: null, sentence: s.noData }
-  return { headline: null, sentence: hasBurned(chart) ? '' : s.none }
+  if (!chart) return { sentence: s.noData }
+  return { sentence: hasBurned(chart) ? '' : s.none }
 }
 
 /**
@@ -378,8 +378,8 @@ function rainAnswer({ response, territory, script }: StepInput): Answer {
   const s = script.answers.chuva
   const data = availableData(response, 'chuva')
   const chart = data && rainChart(data.series, territory)
-  if (!data || !chart) return { headline: null, sentence: s.noData }
-  return { headline: null, sentence: rainLastYearMm(data.series) === null ? s.missing : '' }
+  if (!data || !chart) return { sentence: s.noData }
+  return { sentence: rainLastYearMm(data.series) === null ? s.missing : '' }
 }
 
 /** A card of the Chuva tab: an uppercase label, its figure and a caption. */
@@ -467,12 +467,12 @@ function settled(theme: ThemeId, response: ThemeResponse | undefined): response 
 }
 
 /**
- * The question, the big figure and the one sentence of a theme's tab. A theme
- * still loading or failed gets the question alone; the screen shows its own state.
+ * The question and the one sentence of a theme's tab. A theme still loading
+ * or failed gets the question alone; the screen shows its own state.
  */
 export function stepAnswer(step: ThemeId, input: StepInput): StepAnswer {
   const question = input.script.question(step, territoryNames(input.territory, input.type))
-  if (!settled(step, input.response)) return { question, headline: null, sentence: '' }
+  if (!settled(step, input.response)) return { question, sentence: '' }
 
   switch (step) {
     case 'estoque':    return { question, ...stockAnswer(input) }

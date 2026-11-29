@@ -157,9 +157,7 @@ export interface RainChartData {
 /** The answer of one step while the story runs: a figure and one short sentence. */
 export interface StepAnswer {
   question: string
-  /** Big figure; null when the step has no number to show (no data, point fallback without a value). */
-  headline: { value: string; unit: string } | null
-  /** One sentence, at most about 20 words. */
+  /** One sentence, at most about 20 words; the tab's figures are its cards. */
   sentence: string
 }
 

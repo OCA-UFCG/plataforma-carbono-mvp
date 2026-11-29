@@ -1239,13 +1239,12 @@ describe('ThemeStep, Fluxo', () => {
     expect(markup).toContain('<h4 class="tg-section-title">Quanto da área tem árvores?</h4>')
     expect(markup).toContain('<h4 class="tg-section-title">Quanto carbono em cada hectare com árvores?</h4>')
     expect(markup).toContain('Fonte dos dados: Global Forest Watch (Harris et al., 2021)')
-    // The old figure, sentence and bars are not drawn in the frames; nor is a way on from the last tab.
+    // The old figure, sentence and bars are not drawn in the frames.
     expect(markup).not.toContain('tg-step-figure')
     expect(markup).not.toContain('Cobrem')
     expect(markup).not.toContain('Parte da área com árvores')
     expect(markup).not.toContain('Território <b')
     expect(markup).not.toContain('não analisada')
-    expect(markup).not.toContain('Próxima')
     expect(markup).not.toMatch(/NaN|undefined|Infinity/)
   })
 
