@@ -99,8 +99,9 @@ export const SHEET_SCRIPT = {
   /** "100 km", "0,5 km". */
   scale:       (km: number) => `${km.toLocaleString('pt-BR', { maximumFractionDigits: 3 })} km`,
   /**
-   * The map's one swatch: the outline is the area every figure measured,
-   * inside the biome when the territory was clipped to it (Figma 19591:15361),
+   * The map's one swatch, on the sheet's outline and on the Território tab's
+   * map (analysedAreaLabel): the area every figure measured, inside the biome
+   * when the territory was clipped to it (Figma 19591:15361, 19591:12020),
    * the whole of it for the biome and a municipality crossing its edge.
    */
   insideBiome: 'Dentro da Caatinga (analisada)',

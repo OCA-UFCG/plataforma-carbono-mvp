@@ -15,7 +15,7 @@ import ThemeStep from '@/components/territorios/ThemeStep'
 import { TERRITORY_TYPES, type TerritoryType } from '@/config/territorios/story'
 import { copyFromEntry } from '@/lib/content/site/model'
 import { TERRITORIOS_COPY, territoriosCopyDefaults, type TerritoriosCopy } from '@/lib/content/territorios'
-import { themeLegend } from '@/lib/territorios/mapStyle'
+import { territoryLegend, themeLegend } from '@/lib/territorios/mapStyle'
 import type { BiomeReference, TerritoryPayload, TerritoryTypeId, ThemeData, ThemeResponse } from '@/types/territorios'
 
 // The panels read the story's words from the provider the page puts above
@@ -218,6 +218,13 @@ describe('MapLegend', () => {
     expect(markup).toContain('<ul class="territorios-mapa-classes">')
     expect(markup.match(/class="territorios-mapa-cor"/g)).toHaveLength(3)
     expect(markup).toContain('5 vezes ou mais')
+  })
+
+  it('names the Território map\'s fill alone, without "Fora da Caatinga", which the map does not paint', () => {
+    const markup = renderToStaticMarkup(createElement(MapLegend, { legend: territoryLegend('Dentro da Caatinga (analisada)') }))
+    expect(markup).toContain('<li><span class="territorios-mapa-cor" style="background:#587c22"></span>Dentro da Caatinga (analisada)</li>')
+    expect(markup.match(/class="territorios-mapa-cor"/g)).toHaveLength(1)
+    expect(markup).not.toContain('Fora da Caatinga')
   })
 })
 

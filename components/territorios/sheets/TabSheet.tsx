@@ -20,7 +20,7 @@ import { STEP_LABELS, type TerritoryType } from '@/config/territorios/story'
 import { SHEET_SCRIPT, UI } from '@/config/territorios/storyScript'
 import { COMPARATOR_YEARS, comparatorShares } from '@/lib/territorios/comparator'
 import { landUseChart } from '@/lib/territorios/storyValues'
-import { bandSubtitle, bandTitle, measuredInsideBiome, territoryNames } from '@/lib/territorios/territoryNames'
+import { analysedAreaLabel, bandSubtitle, bandTitle, territoryNames } from '@/lib/territorios/territoryNames'
 import type { StepId, TerritoryPayload, TerritoryTypeId } from '@/types/territorios'
 import '@/app/territorios-folhas.css'
 
@@ -79,7 +79,7 @@ function SheetMap({ step, territory, type, load, mapYears }: {
 }) {
   const color = STEP_COLORS[step]
   const preferredKm = PREFERRED_KM[type.id] ?? null
-  const legend = <Legend color={color} label={measuredInsideBiome(territory, type) ? SHEET_SCRIPT.insideBiome : SHEET_SCRIPT.analysed} />
+  const legend = <Legend color={color} label={analysedAreaLabel(territory, type)} />
 
   if (step !== 'uso') {
     return (

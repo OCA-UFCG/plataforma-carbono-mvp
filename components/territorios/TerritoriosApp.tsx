@@ -549,6 +549,7 @@ export default function TerritoriosApp({ initialRecorte, initialFeicao, initialE
           <section className="territorios-relatorio-mapa territorios-no-print" aria-label={UI.mapPanel}>
             <StoryMap
               territory={payload}
+              type={type}
               step={tab}
               legendMarker={legendMarker}
               onUnauthorized={onUnauthorized}

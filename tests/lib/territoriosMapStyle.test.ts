@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import appConfig from '@/config/mapa/layers.json'
 import { LAND_USE_GROUPS, landUseGroupOf } from '@/config/territorios/landUseGroups'
-import { FIRE_COLORS, FLUX_COLORS } from '@/config/territorios/palette'
+import { FIRE_COLORS, FLUX_COLORS, STEP_COLORS } from '@/config/territorios/palette'
 import { STORY_THEMES } from '@/config/territorios/story'
+import { CHART_SCRIPT } from '@/config/territorios/storyScript'
 import { isValidClassify, isValidVisParams } from '@/lib/mapa/geeValidation'
 import {
   CAATINGA_BBOX,
@@ -10,6 +11,7 @@ import {
   bboxSpanPx,
   frameBbox,
   frameOf,
+  territoryLegend,
   themeLegend,
   themeRaster,
   tileRequestKey,
@@ -88,6 +90,25 @@ describe('flux raster', () => {
     expect(visParams.max).toBeGreaterThan(0)
     // A pixel holds tens of Mg CO2e/ha; the blend band around zero must be far narrower.
     expect(visParams.max - visParams.min).toBeLessThan(0.01)
+  })
+
+  it('names the two classes in the legend as the balance\'s tag does', () => {
+    const legend = themeLegend('fluxo')
+    if (legend.kind !== 'classes') throw new Error('expected classes')
+    expect(legend.items.map((i) => [i.label, i.color])).toEqual([
+      [CHART_SCRIPT.fluxo.tag.removal, FLUX_COLORS.removal],
+      [CHART_SCRIPT.fluxo.tag.emission, FLUX_COLORS.emission],
+    ])
+    expect(legend.items.map((i) => i.label)).toEqual(['Tirou carbono do ar', 'Lançou carbono no ar'])
+  })
+})
+
+describe('territory legend', () => {
+  it('lists the one class the Território map fills, in the tab\'s color (Figma 19591:12020)', () => {
+    expect(territoryLegend('Dentro da Caatinga (analisada)')).toEqual({
+      kind:  'classes',
+      items: [{ label: 'Dentro da Caatinga (analisada)', color: STEP_COLORS.territorio }],
+    })
   })
 })
 

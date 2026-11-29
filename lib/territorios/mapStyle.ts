@@ -8,8 +8,9 @@
 
 import appConfig from '@/config/mapa/layers.json'
 import { LAND_USE_GROUPS, landUseGroupOf } from '@/config/territorios/landUseGroups'
-import { FIRE_COLORS, FLUX_COLORS } from '@/config/territorios/palette'
+import { FIRE_COLORS, FLUX_COLORS, STEP_COLORS } from '@/config/territorios/palette'
 import { storyTheme } from '@/config/territorios/story'
+import { CHART_SCRIPT } from '@/config/territorios/storyScript'
 import type { GeeAssetConfig } from '@/lib/mapa/geeImage'
 import type { RasterLayerConfig } from '@/types/mapa'
 import type { StepId, ThemeId } from '@/types/territorios'
@@ -169,11 +170,14 @@ export function themeLegend(themeId: ThemeId): Legend {
           item('5 vezes ou mais', FIRE_COLORS.fivePlus),
         ],
       }
-    case 'fluxo':
+    case 'fluxo': {
+      // The two classes as the balance's tag names them.
+      const { removal, emission } = CHART_SCRIPT.fluxo.tag
       return {
         kind:  'classes',
-        items: [item('Tirou carbono do ar', FLUX_COLORS.removal), item('Lançou carbono no ar', FLUX_COLORS.emission)],
+        items: [item(removal, FLUX_COLORS.removal), item(emission, FLUX_COLORS.emission)],
       }
+    }
     default: {
       const vis = themeVisParams(themeId, layer)
       return {
@@ -187,6 +191,15 @@ export function themeLegend(themeId: ThemeId): Legend {
       }
     }
   }
+}
+
+/**
+ * The Território tab's legend (Figma 19591:12020): the one class its map
+ * fills, the territory in the tab's color, named by analysedAreaLabel as the
+ * A4 sheet names it. "Fora da Caatinga" is left out: the map does not paint it.
+ */
+export function territoryLegend(label: string): Legend {
+  return { kind: 'classes', items: [{ label, color: STEP_COLORS.territorio }] }
 }
 
 /** Bounding box of the simplified biome outline the map draws (limite_caatinga_clip.geojson). */
