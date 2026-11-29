@@ -51,7 +51,8 @@ const DO_TERRITORIO = { doTerritorio: 'nome do território com "de", como "da Pa
 
 // A tab type's description: `reads` lists what the page shows of it before
 // the box and the source every tab closes with, and `unread` names its LEGACY
-// fields (see the note at the top).
+// fields (see the note at the top). Contentful refuses a description over 500
+// characters (tests/scripts/contentfulProvision.test.ts).
 function tabDescription(tab: string, reads: string, unread: string): string {
   return `Aba "${tab}" do Recorte Territorial (/territorios): ${reads}, a caixa "Caatinga Interativa" ("Por que importa · …" e "Interativa · …") e a fonte dos dados, abaixo dela. Os campos ${unread} não aparecem mais na página. ${ONE_ENTRY}`
 }
@@ -163,8 +164,8 @@ export const TERRITORIOS_FLUXO = defineCopy({
   name: 'Territórios · Fluxo',
   description: tabDescription(
     'Fluxo',
-    'a pergunta, a legenda do saldo ("Número · Unidade", seguido de "Resposta · Remoção", "Resposta · Emissão" ou "Resposta · Equilíbrio"), a frase de quando não há árvores ("Resposta · Sem árvores")',
-    `"Resposta · Parte da área", "Resposta · Parte da área, sem comparação", ${SUMMARY_FIELDS}`,
+    'a pergunta, a legenda do saldo ("Número · Unidade" e "Resposta · Remoção", "Emissão" ou "Equilíbrio"), "Resposta · Sem árvores"',
+    `"Resposta · Parte da área" (com e sem comparação), ${SUMMARY_FIELDS}`,
   ),
   fields: {
     pergunta: line('Pergunta', 'As áreas com árvores tiraram ou lançaram carbono do ar?'),
@@ -312,7 +313,7 @@ export const TERRITORIOS_CHUVA = defineCopy({
   description: tabDescription(
     'Chuva',
     'a pergunta, as frases de quando falta o dado do último ano ("Resposta · Sem dado do ano") ou toda a série ("Resposta · Sem dado")',
-    `"Número · …", "Resposta · …" (exceto "Sem dado do ano" e "Sem dado"), ${SUMMARY_FIELDS}`,
+    `"Número · …", os demais "Resposta · …", ${SUMMARY_FIELDS}`,
   ),
   fields: {
     pergunta: line('Pergunta', '{anoFinal} foi um ano seco ou chuvoso aqui?', ANO_FINAL),
@@ -336,7 +337,7 @@ export const TERRITORIOS_CHUVA = defineCopy({
       MEDIA,
     ),
     respostaClasse: line(
-      'Resposta · Chuvoso abaixo da média ou seco acima dela',
+      'Resposta · Chuvoso abaixo ou seco acima da média',
       'Ano considerado {classe}; a média do território é {media} mm.',
       { classe: '"seco" ou "chuvoso"', ...MEDIA },
     ),
