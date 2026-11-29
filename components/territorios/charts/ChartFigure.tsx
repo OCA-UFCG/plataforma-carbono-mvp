@@ -35,14 +35,16 @@ export function scalePct(value: number, max: number): number {
 }
 
 /**
- * Places a block label at a spot of its row: starting there in the left half,
- * ending there in the right half. The label then wraps instead of leaving the
- * row, whatever the value, including 0 and the maximum.
+ * The box that centres a label on a spot of its row: as wide as twice the
+ * spot's distance from the nearer end, against that end. A label wider than
+ * its box stays at that end instead of leaving the row (the box's `safe
+ * center`, territorios-graficos.css), whatever the value, 0 and the maximum
+ * included; in the right half the box runs backwards, so that end is its start.
  */
-export function anchorAt(pct: number): CSSProperties {
+export function centeredAt(pct: number): CSSProperties {
   return pct <= 50
-    ? { paddingLeft: `${pct}%` }
-    : { paddingRight: `${round2(100 - pct)}%`, textAlign: 'right' }
+    ? { width: `${round2(pct * 2)}%` }
+    : { marginLeft: `${round2(pct * 2 - 100)}%`, width: `${round2(200 - pct * 2)}%`, flexDirection: 'row-reverse' }
 }
 
 /** Custom properties for the stylesheet, which does the clamping with them. */

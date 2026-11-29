@@ -2,10 +2,10 @@
 
 import type { ReactNode } from 'react'
 import CaatingaInterativa from './CaatingaInterativa'
-import StepChart, { Section } from './StepChart'
+import StepChart from './StepChart'
 import { useStoryScript } from './StoryScriptContext'
 import type { ThemeLoad } from './ThemeStep'
-import StepFigure from './charts/StepFigure'
+import Section from './charts/Section'
 import ClassTag from './kpi/ClassTag'
 import CountCard, { type CountCardProps } from './kpi/CountCard'
 import KpiCard from './kpi/KpiCard'
@@ -15,6 +15,7 @@ import StatTile from './kpi/StatTile'
 import {
   CLASS_TAG_COLORS,
   FIRE_FIGURE_COLORS,
+  FLUX_FIGURE_COLORS,
   LAND_USE_FIGURE_COLORS,
   RAIN_FIGURE_COLORS,
   STEP_COLORS,
@@ -22,7 +23,16 @@ import {
 } from '@/config/territorios/palette'
 import { STEP_LABELS, type TerritoryType } from '@/config/territorios/story'
 import { CHART_SCRIPT, FEMININE_TYPES, TERRITORY_SCRIPT, UI, type StoryScript } from '@/config/territorios/storyScript'
-import { fireCards, landUseCards, rainCards, stepAnswer, stockCards, territoryIndicators } from '@/lib/territorios/storyText'
+import {
+  fireCards,
+  fluxCards,
+  landUseCards,
+  rainCards,
+  stepAnswer,
+  stockCards,
+  territoryIndicators,
+  type PairCard,
+} from '@/lib/territorios/storyText'
 import { areaParts, formatNumber } from '@/lib/territorios/storyValues'
 import { isPartial, scopePhrase, territoryNames } from '@/lib/territorios/territoryNames'
 import type { StepId, TerritoryPayload, ThemeResponse } from '@/types/territorios'
@@ -234,6 +244,56 @@ function StockBody({ territory, type, response, script }: {
   )
 }
 
+/** A card per hectare's color: the anchor green, as drawn, and the territory's the emission red where its trees lançaram. */
+function perHaColor(key: PairCard['key'], kind: 'removal' | 'emission'): string {
+  if (key === 'biome') return FLUX_FIGURE_COLORS.biome
+  return kind === 'emission' ? CLASS_TAG_COLORS.emission.text : FLUX_FIGURE_COLORS.here
+}
+
+/**
+ * The Fluxo tab (Figma 19591:12828, 19591:13723): the balance of the areas
+ * with trees with its class, the tree cover bar (StepChart), then the carbon
+ * per hectare with trees beside the Caatinga's under their question, 16
+ * apart. The cards per hectare are left out where neither way won and where
+ * the territory and the biome went opposite ways (fluxCards). Where GFW maps
+ * no trees, the answer says so in place of all of it.
+ */
+function FluxBody({ territory, type, response, script }: {
+  territory: TerritoryPayload
+  type:      TerritoryType
+  response:  ThemeResponse | undefined
+  script:    StoryScript
+}) {
+  const input = { territory, type, response, script }
+  const cards = fluxCards(input)
+  if (!cards) {
+    const { sentence } = stepAnswer('fluxo', input)
+    return <div className="territorios-resposta">{sentence && <p className="territorios-resposta-frase">{sentence}</p>}</div>
+  }
+
+  const { balance, perHa } = cards
+  const kind = balance.kind
+  return (
+    <>
+      <KpiCard
+        size="hero"
+        label={balance.label}
+        tag={kind && balance.tag && <ClassTag kind={kind} label={balance.tag} />}
+        value={balance.value}
+        unit={balance.unit}
+        caption={balance.caption}
+        color={kind ? CLASS_TAG_COLORS[kind].text : FLUX_FIGURE_COLORS.neutral}
+      />
+      {response && <StepChart theme="fluxo" response={response} territory={territory} type={type} />}
+      {kind && perHa && (
+        <Section level={4} title={CHART_SCRIPT.fluxo.perHaTitle} text={perHa.text} className="tg-section--pair">
+          <KpiPair cards={perHa.cards.map((card) => ({ ...card, color: perHaColor(card.key, kind) }))} />
+        </Section>
+      )}
+    </>
+  )
+}
+
 export interface StepContentProps {
   step:      StepId
   territory: TerritoryPayload
@@ -290,16 +350,7 @@ export default function StepContent({
   } else if (step === 'estoque') {
     body = <StockBody territory={territory} type={type} response={response} script={script} />
   } else {
-    const answer = stepAnswer(step, { territory, type, response, script })
-    body = (
-      <>
-        <div className="territorios-resposta">
-          {answer.headline && <StepFigure value={answer.headline.value} unit={answer.headline.unit} color={color} />}
-          {answer.sentence && <p className="territorios-resposta-frase">{answer.sentence}</p>}
-        </div>
-        {response && <StepChart theme={step} response={response} territory={territory} type={type} />}
-      </>
-    )
+    body = <FluxBody territory={territory} type={type} response={response} script={script} />
   }
 
   return (

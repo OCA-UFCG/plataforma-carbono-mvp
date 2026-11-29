@@ -5,7 +5,6 @@ import { LAND_USE_COLORS } from '@/config/territorios/palette'
 import { storyTheme } from '@/config/territorios/story'
 import { STOCK_POOLS } from '@/config/territorios/stockPools'
 import {
-  chartMax,
   compositionShareText,
   fireAnnualMeanSharePct,
   fireBurnedSharePct,
@@ -425,20 +424,6 @@ describe('comparison with the Caatinga', () => {
     expect(year(1990)?.valueMm).toBeNull()
 
     expect(rainChart([{ date: '2024-01-01', value: null }], withBiome)).toBeNull()
-  })
-})
-
-describe('chartMax', () => {
-  it('ends the scale on a round number at least 10% past the larger value', () => {
-    expect(chartMax(46, 55)).toBe(80)
-    expect(chartMax(575, 701)).toBe(800)
-    expect(chartMax(58, null)).toBe(80)
-    expect(chartMax(9, 9.5)).toBe(15)
-  })
-
-  it('gives 1 when there is nothing to draw', () => {
-    expect(chartMax(0, null)).toBe(1)
-    expect(chartMax(Number.NaN)).toBe(1)
   })
 })
 

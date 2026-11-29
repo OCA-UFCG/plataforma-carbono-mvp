@@ -598,18 +598,3 @@ export function rainPeriod(data: RainChartData): { first: number; last: number }
   if (measured.length === 0) return { first: RAIN_FIRST_YEAR, last: RAIN_LAST_YEAR }
   return { first: measured[0].year, last: measured[measured.length - 1].year }
 }
-
-const NICE_STEPS = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]
-
-/**
- * End of a comparison bar's scale: a round number at least 10% past the larger
- * of the two values, so neither bar nor marker sits on the track's end. 1 when
- * there is nothing to draw.
- */
-export function chartMax(...values: (number | null)[]): number {
-  const top = Math.max(0, ...values.filter((v): v is number => v !== null && Number.isFinite(v)).map(Math.abs))
-  if (!(top > 0)) return 1
-  const target = top * 1.1
-  const power = 10 ** Math.floor(Math.log10(target))
-  return (NICE_STEPS.find((n) => n * power >= target - 1e-9 * power) ?? 10) * power
-}
