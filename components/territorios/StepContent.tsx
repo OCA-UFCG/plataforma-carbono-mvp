@@ -39,6 +39,9 @@ import type { StepId, TerritoryPayload, ThemeResponse } from '@/types/territorio
 
 const COMMUNITY_KINDS: CountCardProps['kind'][] = ['indigenous', 'quilombola', 'settlement']
 
+/** Where a tab is drawn: the screen, or an A4 sheet, static, with its map after the first card. */
+export type StepVariant = 'screen' | 'sheet'
+
 /**
  * The Território tab (Figma 19591:12020, 19591:12927): the share inside the
  * biome and the area analysed, the share bar, the tiles of the share of the
@@ -46,11 +49,12 @@ const COMMUNITY_KINDS: CountCardProps['kind'][] = ['indigenous', 'quilombola', '
  * share of itself, so it keeps the area and the counters; a type whose file
  * carries no share keeps the area without the share card and the bar.
  */
-function TerritoryBody({ territory, type, script, color }: {
+function TerritoryBody({ territory, type, script, color, map }: {
   territory: TerritoryPayload
   type:      TerritoryType
   script:    StoryScript
   color:     string
+  map?:      ReactNode
 }) {
   const t = TERRITORY_SCRIPT.cards
   const names = territoryNames(territory, type)
@@ -83,6 +87,7 @@ function TerritoryBody({ territory, type, script, color }: {
           color={color}
         />
       </div>
+      {map}
       {share !== null && <ShareBar insidePct={share} color={color} partial={partial} />}
       {tiles.length > 0 && (
         <div className="territorios-kpi-linha territorios-kpi-linha--tiles">
@@ -105,17 +110,19 @@ function TerritoryBody({ territory, type, script, color }: {
  * series, or without the last year, the answer says so in place of the cards
  * it would fill.
  */
-function RainBody({ territory, type, response, script }: {
+function RainBody({ territory, type, response, script, variant, map }: {
   territory: TerritoryPayload
   type:      TerritoryType
   response:  ThemeResponse | undefined
   script:    StoryScript
+  variant:   StepVariant
+  map?:      ReactNode
 }) {
   const input = { territory, type, response, script }
   const { sentence } = stepAnswer('chuva', input)
   const cards = rainCards(input)
   const missing = sentence && <p className="territorios-resposta-frase">{sentence}</p>
-  if (!cards) return <div className="territorios-resposta">{missing}</div>
+  if (!cards) return <div className="territorios-resposta">{missing}{map}</div>
 
   const { year, stats } = cards
   return (
@@ -132,6 +139,7 @@ function RainBody({ territory, type, response, script }: {
           color={CLASS_TAG_COLORS[year.kind].text}
         />
       )}
+      {map}
       <div className="territorios-kpi-linha">
         {stats.map((stat) => (
           <KpiCard
@@ -145,7 +153,7 @@ function RainBody({ territory, type, response, script }: {
           />
         ))}
       </div>
-      {response && <StepChart theme="chuva" response={response} territory={territory} type={type} />}
+      {response && <StepChart theme="chuva" response={response} territory={territory} type={type} variant={variant} />}
     </div>
   )
 }
@@ -156,24 +164,27 @@ function RainBody({ territory, type, response, script }: {
  * the year-by-year chart (StepChart), 16 under them. Without both years the
  * answer says so in place of the cards.
  */
-function LandUseBody({ territory, type, response, script, mapYears }: {
+function LandUseBody({ territory, type, response, script, mapYears, variant, map }: {
   territory: TerritoryPayload
   type:      TerritoryType
   response:  ThemeResponse | undefined
   script:    StoryScript
   mapYears?: readonly [number, number]
+  variant:   StepVariant
+  map?:      ReactNode
 }) {
   const input = { territory, type, response, script }
   const cards = landUseCards(input)
   if (!cards) {
     const { sentence } = stepAnswer('uso', input)
-    return <div className="territorios-resposta">{sentence && <p className="territorios-resposta-frase">{sentence}</p>}</div>
+    return <div className="territorios-resposta">{sentence && <p className="territorios-resposta-frase">{sentence}</p>}{map}</div>
   }
 
   return (
     <>
       <KpiPair cards={cards.map((card) => ({ ...card, color: LAND_USE_FIGURE_COLORS[card.key] }))} />
-      {response && <StepChart theme="uso" response={response} territory={territory} type={type} mapYears={mapYears} />}
+      {map}
+      {response && <StepChart theme="uso" response={response} territory={territory} type={type} mapYears={mapYears} variant={variant} />}
     </>
   )
 }
@@ -185,23 +196,26 @@ function LandUseBody({ territory, type, response, script, mapYears }: {
  * the cards stay and the answer says so in place of the chart and the table;
  * without data, it says so in place of the cards too.
  */
-function FireBody({ territory, type, response, script }: {
+function FireBody({ territory, type, response, script, variant, map }: {
   territory: TerritoryPayload
   type:      TerritoryType
   response:  ThemeResponse | undefined
   script:    StoryScript
+  variant:   StepVariant
+  map?:      ReactNode
 }) {
   const input = { territory, type, response, script }
   const cards = fireCards(input)
   const { sentence } = stepAnswer('fogo', input)
   const said = sentence && <p className="territorios-resposta-frase">{sentence}</p>
-  if (!cards) return <div className="territorios-resposta">{said}</div>
+  if (!cards) return <div className="territorios-resposta">{said}{map}</div>
 
   return (
     <>
       <KpiPair cards={cards.map((card) => ({ ...card, color: FIRE_FIGURE_COLORS[card.key] }))} />
+      {map}
       {said}
-      {response && <StepChart theme="fogo" response={response} territory={territory} type={type} />}
+      {response && <StepChart theme="fogo" response={response} territory={territory} type={type} variant={variant} />}
     </>
   )
 }
@@ -213,17 +227,19 @@ function FireBody({ territory, type, response, script }: {
  * itself or without the biome's figure, compares nothing and goes without
  * the question. Without stock, the answer says so in place of all of it.
  */
-function StockBody({ territory, type, response, script }: {
+function StockBody({ territory, type, response, script, variant, map }: {
   territory: TerritoryPayload
   type:      TerritoryType
   response:  ThemeResponse | undefined
   script:    StoryScript
+  variant:   StepVariant
+  map?:      ReactNode
 }) {
   const input = { territory, type, response, script }
   const cards = stockCards(input)
   if (!cards) {
     const { sentence } = stepAnswer('estoque', input)
-    return <div className="territorios-resposta">{sentence && <p className="territorios-resposta-frase">{sentence}</p>}</div>
+    return <div className="territorios-resposta">{sentence && <p className="territorios-resposta-frase">{sentence}</p>}{map}</div>
   }
 
   const t = CHART_SCRIPT.estoque
@@ -232,6 +248,7 @@ function StockBody({ territory, type, response, script }: {
   return (
     <>
       <KpiCard size="large" label={total.label} value={total.value} unit={total.unit} caption={total.caption} color={STOCK_FIGURE_COLORS.here} />
+      {map}
       {density.length > 1
         ? (
           <Section level={4} title={t.compareTitle(territoryNames(territory, type).the)} text={t.compareText} className="tg-section--pair">
@@ -239,7 +256,7 @@ function StockBody({ territory, type, response, script }: {
           </Section>
         )
         : pair}
-      {response && <StepChart theme="estoque" response={response} territory={territory} type={type} />}
+      {response && <StepChart theme="estoque" response={response} territory={territory} type={type} variant={variant} />}
     </>
   )
 }
@@ -258,17 +275,19 @@ function perHaColor(key: PairCard['key'], kind: 'removal' | 'emission'): string 
  * the territory and the biome went opposite ways (fluxCards). Where GFW maps
  * no trees, the answer says so in place of all of it.
  */
-function FluxBody({ territory, type, response, script }: {
+function FluxBody({ territory, type, response, script, variant, map }: {
   territory: TerritoryPayload
   type:      TerritoryType
   response:  ThemeResponse | undefined
   script:    StoryScript
+  variant:   StepVariant
+  map?:      ReactNode
 }) {
   const input = { territory, type, response, script }
   const cards = fluxCards(input)
   if (!cards) {
     const { sentence } = stepAnswer('fluxo', input)
-    return <div className="territorios-resposta">{sentence && <p className="territorios-resposta-frase">{sentence}</p>}</div>
+    return <div className="territorios-resposta">{sentence && <p className="territorios-resposta-frase">{sentence}</p>}{map}</div>
   }
 
   const { balance, perHa } = cards
@@ -284,7 +303,8 @@ function FluxBody({ territory, type, response, script }: {
         caption={balance.caption}
         color={kind ? CLASS_TAG_COLORS[kind].text : FLUX_FIGURE_COLORS.neutral}
       />
-      {response && <StepChart theme="fluxo" response={response} territory={territory} type={type} />}
+      {map}
+      {response && <StepChart theme="fluxo" response={response} territory={territory} type={type} variant={variant} />}
       {kind && perHa && (
         <Section level={4} title={CHART_SCRIPT.fluxo.perHaTitle} text={perHa.text} className="tg-section--pair">
           <KpiPair cards={perHa.cards.map((card) => ({ ...card, color: perHaColor(card.key, kind) }))} />
@@ -304,15 +324,24 @@ export interface StepContentProps {
   onRetry:   () => void
   /** The years the map draws on the land use tab, left and right, which its chart marks. */
   mapYears?: readonly [number, number]
+  /**
+   * An A4 sheet (Figma 19591:15361–16024) draws the same cards, charts and
+   * tables, with nothing to press: the charts on their default year, no retry
+   * button, and "Por que importa?" in place of the Caatinga Interativa box.
+   */
+  variant?:  StepVariant
+  /** On a sheet, its map, after the tab's first card or pair of cards. */
+  map?:      ReactNode
 }
 
 /**
  * What a step shows under its question: the answer and its charts, or the
  * territory's cards, then the Caatinga Interativa box and the source of the
- * data. Its headings sit under the tab's title, at level 4.
+ * data. Its headings sit under the tab's title, at level 4. A theme still
+ * loading or unavailable shows that alone, without the map of a sheet.
  */
 export default function StepContent({
-  step, territory, type, load, expired, onRetry, mapYears,
+  step, territory, type, load, expired, onRetry, mapYears, variant = 'screen', map,
 }: StepContentProps) {
   const script = useStoryScript()
   const color = STEP_COLORS[step]
@@ -327,7 +356,7 @@ export default function StepContent({
     body = (
       <div className="territorios-estado" role="status">
         <p>{rateLimited ? UI.rateLimited : UI.unavailable}</p>
-        {!expired && (
+        {!expired && variant === 'screen' && (
           <button
             type="button"
             className="territorios-btn territorios-btn--contorno territorios-no-print"
@@ -340,23 +369,20 @@ export default function StepContent({
       </div>
     )
   } else if (step === 'territorio') {
-    body = <TerritoryBody territory={territory} type={type} script={script} color={color} />
-  } else if (step === 'chuva') {
-    body = <RainBody territory={territory} type={type} response={response} script={script} />
-  } else if (step === 'uso') {
-    body = <LandUseBody territory={territory} type={type} response={response} script={script} mapYears={mapYears} />
-  } else if (step === 'fogo') {
-    body = <FireBody territory={territory} type={type} response={response} script={script} />
-  } else if (step === 'estoque') {
-    body = <StockBody territory={territory} type={type} response={response} script={script} />
+    body = <TerritoryBody territory={territory} type={type} script={script} color={color} map={map} />
   } else {
-    body = <FluxBody territory={territory} type={type} response={response} script={script} />
+    const input = { territory, type, response, script, variant, map }
+    if (step === 'chuva') body = <RainBody {...input} />
+    else if (step === 'uso') body = <LandUseBody {...input} mapYears={mapYears} />
+    else if (step === 'fogo') body = <FireBody {...input} />
+    else if (step === 'estoque') body = <StockBody {...input} />
+    else body = <FluxBody {...input} />
   }
 
   return (
     <>
       <div className="territorios-passo-texto">{body}</div>
-      <CaatingaInterativa step={step} names={territoryNames(territory, type)} />
+      <CaatingaInterativa step={step} names={territoryNames(territory, type)} variant={variant} />
     </>
   )
 }

@@ -64,14 +64,20 @@ describe('ReportTabs', () => {
 })
 
 const ACTIONS: ReportActionsProps = {
-  type: typeOf('municipio'), onChangeType: noop, location: null, shareTitle: null, onDownload: null,
+  type: typeOf('municipio'), onChangeType: noop, location: null, shareTitle: null, download: null,
 }
+
+/** What "Baixar" offers on an open report; its menu is tested in territoriosSheets.test.ts. */
+const DOWNLOAD: ReportActionsProps['download'] = { key: 'municipios|juazeiro', tab: 'territorio', onChoose: noop }
+
+/** The buttons of a markup but the "Baixar" menu's items, which stay in the page while it is closed. */
+const actionButtons = (markup: string) => buttons(markup.replace(/<div[^>]*role="menu".*?<\/div>/, ''))
 
 describe('ReportActions', () => {
   it('asks for a location and disables both buttons before a territory is chosen', () => {
     const markup = html(ReportActions, ACTIONS)
     expect(markup).toContain('<p class="territorios-selo">Localização: escolher</p>')
-    expect(buttons(markup)).toEqual([
+    expect(actionButtons(markup)).toEqual([
       { text: 'Recorte: município. Trocar tipo', disabled: false },
       { text: 'Baixar', disabled: true },
       { text: 'Compartilhar', disabled: true },
@@ -81,9 +87,9 @@ describe('ReportActions', () => {
 
   it('names the chosen territory and opens the chooser from its badge', () => {
     const markup = html(ReportActions, {
-      ...ACTIONS, location: { value: 'Juazeiro (BA)', onEdit: noop }, shareTitle: 'Juazeiro (BA)', onDownload: noop,
+      ...ACTIONS, location: { value: 'Juazeiro (BA)', onEdit: noop }, shareTitle: 'Juazeiro (BA)', download: DOWNLOAD,
     })
-    expect(buttons(markup)).toEqual([
+    expect(actionButtons(markup)).toEqual([
       { text: 'Recorte: município. Trocar tipo', disabled: false },
       { text: 'Localização: Juazeiro (BA). Trocar território', disabled: false },
       { text: 'Baixar', disabled: false },
@@ -94,10 +100,10 @@ describe('ReportActions', () => {
 
   it('shows the bioma\'s location as a plain badge', () => {
     const markup = html(ReportActions, {
-      ...ACTIONS, type: typeOf('bioma'), location: { value: 'Caatinga', onEdit: null }, shareTitle: 'Caatinga', onDownload: noop,
+      ...ACTIONS, type: typeOf('bioma'), location: { value: 'Caatinga', onEdit: null }, shareTitle: 'Caatinga', download: DOWNLOAD,
     })
     expect(markup).toContain('<p class="territorios-selo">Localização: <b>Caatinga</b></p>')
-    expect(buttons(markup).map((b) => b.text)).toEqual(['Recorte: bioma. Trocar tipo', 'Baixar', 'Compartilhar'])
+    expect(actionButtons(markup).map((b) => b.text)).toEqual(['Recorte: bioma. Trocar tipo', 'Baixar', 'Compartilhar'])
   })
 
   it('leaves the location out while the territory loads', () => {

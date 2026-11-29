@@ -75,6 +75,12 @@ export interface StepChartProps {
    * right, in that order; 1985 and 2025 by default.
    */
   mapYears?:   readonly [number, number]
+  /**
+   * On an A4 sheet the charts are pictures of their default year, and the
+   * parts the A4 frames leave out (the rain classes, the fire recurrence bar)
+   * are left out (Figma 19591:15430, 19591:15717).
+   */
+  variant?:    'screen' | 'sheet'
 }
 
 function dataOf<K extends ThemeId>(response: ThemeResponse, theme: K): Extract<ThemeData, { theme: K }> | null {
@@ -133,7 +139,7 @@ function RainClasses({ data, counts, names, level }: {
  * it was made on: a year picked on one territory never shows on the next,
  * which opens on its rainiest year.
  */
-function RainYears({ data, counts, territoryKey, names, inBiome, level }: {
+function RainYears({ data, counts, territoryKey, names, inBiome, level, interactive }: {
   data:         RainChartData
   /** rainCounts(data). */
   counts:       Record<RainYearKind, number>
@@ -141,6 +147,7 @@ function RainYears({ data, counts, territoryKey, names, inBiome, level }: {
   names:        TerritoryNames
   inBiome:      boolean
   level:        4 | 5
+  interactive:  boolean
 }) {
   const t = CHART_SCRIPT.chuva
   const headingId = useId()
@@ -179,8 +186,8 @@ function RainYears({ data, counts, territoryKey, names, inBiome, level }: {
       <YearBarChart
         bars={bars}
         selected={selected}
-        onSelect={pick}
-        onLeave={reset}
+        onSelect={interactive ? pick : undefined}
+        onLeave={interactive ? reset : undefined}
         ticks={niceTicks(maxMm)}
         formatTick={formatNumber}
         mean={data.meanMm}
@@ -224,7 +231,7 @@ const toPoints = (series: NativeShareYear[]) => series.map((p) => ({ year: p.yea
  * leaves (Figma 19591:17345: "Os números do cartão e da pílula atualizam ao
  * trocar o ano"). The cards above stay on 2025. The biome has one line, its own.
  */
-function LandUseYears({ chart, here, territoryKey, names, alone, level, mapYears }: {
+function LandUseYears({ chart, here, territoryKey, names, alone, level, mapYears, interactive }: {
   chart:        LandUseChart
   /** chart.series.here, with a value in at least one year. */
   here:         NativeShareYear[]
@@ -234,6 +241,7 @@ function LandUseYears({ chart, here, territoryKey, names, alone, level, mapYears
   level:        4 | 5
   /** Left and right, in that order. */
   mapYears:     readonly [number, number]
+  interactive:  boolean
 }) {
   const t = CHART_SCRIPT.uso
   const headingId = useId()
@@ -268,8 +276,8 @@ function LandUseYears({ chart, here, territoryKey, names, alone, level, mapYears
       <YearLineChart
         lines={lines}
         selected={selected}
-        onSelect={pick}
-        onLeave={reset}
+        onSelect={interactive ? pick : undefined}
+        onLeave={interactive ? reset : undefined}
         instruction={t.instruction}
         labelledBy={headingId}
         yearLabel={(year) => t.year(year, lines.map((line) => t.value(line.label, spoken(valueIn(line, year)))))}
@@ -302,13 +310,14 @@ const FIRE_LEVELS: Level[] = (['never', 'once', 'twoToFour', 'fivePlus'] as cons
  * own on the biome, so the axis reaches it too; without it the chart has no
  * line and the summary nothing to compare with.
  */
-function FireYears({ chart, peakYear, territoryKey, names, level }: {
+function FireYears({ chart, peakYear, territoryKey, names, level, interactive }: {
   chart:        FireChart
   /** chart.peakYear, a year that burned. */
   peakYear:     number
   territoryKey: string
   names:        TerritoryNames
   level:        4 | 5
+  interactive:  boolean
 }) {
   const t = CHART_SCRIPT.fogo
   const headingId = useId()
@@ -336,8 +345,8 @@ function FireYears({ chart, peakYear, territoryKey, names, level }: {
       <YearBarChart
         bars={bars}
         selected={selected}
-        onSelect={pick}
-        onLeave={reset}
+        onSelect={interactive ? pick : undefined}
+        onLeave={interactive ? reset : undefined}
         ticks={ticks}
         formatTick={(n) => `${numero(n, digits)}%`}
         mean={mean ?? undefined}
@@ -364,12 +373,14 @@ function FireYears({ chart, peakYear, territoryKey, names, level }: {
  * How many years the fire reached the area (Figma 19591:12454): a bar for
  * the territory over the Caatinga's, each named on its left, then the table
  * of every share, named by the section's question. The biome has one of each.
+ * An A4 sheet keeps the table alone (Figma 19591:15717).
  */
-function FireRecurrence({ chart, names, alone, level }: {
-  chart: FireChart
-  names: TerritoryNames
-  alone: boolean
-  level: 4 | 5
+function FireRecurrence({ chart, names, alone, level, withBar }: {
+  chart:   FireChart
+  names:   TerritoryNames
+  alone:   boolean
+  level:   4 | 5
+  withBar: boolean
 }) {
   const t = CHART_SCRIPT.fogo
   const headingId = useId()
@@ -380,7 +391,7 @@ function FireRecurrence({ chart, names, alone, level }: {
 
   return (
     <Section level={level} title={t.levelsTitle(names.the)} text={t.levelsText} headingId={headingId}>
-      <LevelsBar levels={FIRE_LEVELS} rows={bars} />
+      {withBar && <LevelsBar levels={FIRE_LEVELS} rows={bars} />}
       <RecurrenceTable
         hereLabel={names.name}
         labelledBy={headingId}
@@ -444,9 +455,10 @@ function StockComposition({ parts, level }: { parts: StockPart[]; level: 4 | 5 }
 }
 
 export default function StepChart({
-  theme, response, territory, type, titleLevel = 4, mapYears = LAND_USE_MAP_YEARS,
+  theme, response, territory, type, titleLevel = 4, mapYears = LAND_USE_MAP_YEARS, variant = 'screen',
 }: StepChartProps) {
   const alone = type.id === 'bioma'
+  const screen = variant === 'screen'
 
   switch (theme) {
     // Figma 19591:12689 and 19591:13583: where the carbon is, under the
@@ -484,6 +496,7 @@ export default function StepChart({
           alone={alone}
           level={titleLevel}
           mapYears={mapYears}
+          interactive={screen}
         />
       )
     }
@@ -504,14 +517,16 @@ export default function StepChart({
             territoryKey={`${territory.recorteId}|${territory.featureId}`}
             names={names}
             level={titleLevel}
+            interactive={screen}
           />
-          <FireRecurrence chart={chart} names={names} alone={alone} level={titleLevel} />
+          <FireRecurrence chart={chart} names={names} alone={alone} level={titleLevel} withBar={screen} />
         </>
       )
     }
 
     // Figma 19591:12116 and 19591:13013: the classes, then the years; both
-    // sit in the tab's column of cards (StepContent), 12 apart.
+    // sit in the tab's column of cards (StepContent), 12 apart. An A4 sheet
+    // draws the years alone (19591:15430).
     case 'chuva': {
       const data = dataOf(response, 'chuva')
       const chart = data && rainChart(data.series, territory)
@@ -520,7 +535,7 @@ export default function StepChart({
       const counts = rainCounts(chart)
       return (
         <>
-          <RainClasses data={chart} counts={counts} names={names} level={titleLevel} />
+          {screen && <RainClasses data={chart} counts={counts} names={names} level={titleLevel} />}
           <RainYears
             data={chart}
             counts={counts}
@@ -528,6 +543,7 @@ export default function StepChart({
             names={names}
             inBiome={measuredInsideBiome(territory, type)}
             level={titleLevel}
+            interactive={screen}
           />
         </>
       )

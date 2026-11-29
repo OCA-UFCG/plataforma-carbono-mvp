@@ -1,0 +1,628 @@
+/*
+ * "Baixar" and its A4 sheets (Figma 19591:11849, "Baixar (menu suspenso)";
+ * the A4 frames 19591:15361–16024 and their notes, 19591:17198): the menu
+ * under the button, the overlay that shows the sheets, and the sheets
+ * themselves, 794 × 1123 at 96 dpi. Printing outputs the sheets alone, one
+ * per page; territorios.css hides the rest of the page and sets the page.
+ */
+
+/* The menu, 6 under the button and right-aligned with it: 272 wide on the
+   page's white, a 1 px #e6eaeb border, radius 8, padding 6, its items 2
+   apart. */
+.territorios-baixar {
+  position: relative;
+  display: inline-flex;
+}
+
+/* The chevron points up while the menu is open (19591:11849, "estado=aberto"). */
+.territorios-baixar [aria-expanded='true'] .territorios-baixar-seta {
+  transform: rotate(180deg);
+}
+
+.territorios-baixar-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 10;
+  display: grid;
+  gap: 2px;
+  width: 272px;
+  padding: 6px;
+  border: 1px solid var(--am-100, #e6eaeb);
+  border-radius: var(--radius, 8px);
+  background: var(--bg-fundo, #fefefb);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1), 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.territorios-baixar-menu[hidden] {
+  display: none;
+}
+
+/* Below 860 px the actions wrap and the button may sit at the left: the menu
+   opens from its left edge, never past the screen. */
+@media (max-width: 859px) {
+  .territorios-baixar-menu {
+    right: auto;
+    left: 0;
+    max-width: calc(100vw - 32px);
+  }
+}
+
+/* An item: radius 6, padding 10/12, its title Inter Medium 15/22 in
+   --cat1 over its note, Inter 13/18, 2 apart. */
+.territorios-baixar-item {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--radius-interno, 6px);
+  background: none;
+  font-family: var(--font-ui), sans-serif;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.18s ease;
+}
+
+/* The frames draw no hover; the badges' and "Compartilhar"'s. */
+.territorios-baixar-item:hover,
+.territorios-baixar-item:focus-visible {
+  background: var(--role-categorica1-container);
+}
+
+.territorios-baixar-item-titulo {
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 22px;
+  color: var(--role-categorica1-padrao, #27725b);
+}
+
+.territorios-baixar-item-nota {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--bg-texto-secundario, #002b39);
+}
+
+/* The overlay over the whole page, the site's header included, scrolling on
+   its own; its bar sticks to the top with "Baixar PDF" and "Fechar". */
+.territorios-folhas {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: rgba(0, 29, 39, 0.72);
+}
+
+/* The dialog takes the focus as it opens; its buttons show theirs. */
+.territorios-folhas:focus {
+  outline: none;
+}
+
+.territorios-folhas-barra {
+  position: sticky;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px clamp(16px, 5.6vw, 80px);
+  border-bottom: 1px solid var(--am-100, #e6eaeb);
+  background: var(--bg-fundo, #fefefb);
+}
+
+/* Centred, and scrolled from its left edge on a screen narrower than a sheet. */
+.territorios-folhas-paginas {
+  display: grid;
+  justify-content: center;
+  gap: 24px;
+  width: max-content;
+  min-width: 100%;
+  padding: 24px 16px 48px;
+}
+
+/* A sheet (19591:17198, note 1): the header band 126 high, the body 927 with
+   the content 36 from each side (722 wide) and 14 under the band, cut where
+   it would run into the footer, and the footer 70 high. Backgrounds print as
+   they show. */
+.territorios-folha {
+  display: flex;
+  flex-direction: column;
+  width: 794px;
+  height: 1123px;
+  overflow: hidden;
+  background: #ffffff;
+  color: var(--bg-texto-primario, #001d27);
+  font-family: var(--font-sans), sans-serif;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.territorios-folha-cabecalho {
+  flex: none;
+  height: 126px;
+  padding: 20px 36px 12px;
+  background: var(--am-100, #e6eaeb);
+}
+
+/* "CAATIVAR" Rubik Bold 18 and the date Inter 11/20 at the right. */
+.territorios-folha-marca {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: 20px;
+}
+
+.territorios-folha-caativar {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 18px;
+  text-transform: uppercase;
+  color: var(--bg-texto-primario, #001d27);
+}
+
+.territorios-folha-data {
+  font-family: var(--font-ui), sans-serif;
+  font-size: 11px;
+  line-height: 20px;
+  color: var(--bg-texto-secundario, #002b39);
+}
+
+/* "TERRITÓRIO" Rubik Medium 12, 8 under the brand; the territory Rubik
+   SemiBold 28/34 in --cat1, 2 under it; the cut and the subtitle Rubik 12/18. */
+.territorios-folha-sobretitulo {
+  margin-top: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 12px;
+  text-transform: uppercase;
+  color: var(--bg-texto-secundario, #002b39);
+}
+
+.territorios-folha-titulo {
+  margin-top: 2px;
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 34px;
+  color: var(--role-categorica1-padrao, #27725b);
+}
+
+.territorios-folha-subtitulo {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--bg-texto-secundario, #002b39);
+}
+
+.territorios-folha-subtitulo b {
+  font-weight: 700;
+}
+
+.territorios-folha-miolo {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 927px;
+  padding: 14px 36px 0;
+  overflow: hidden;
+}
+
+/* The tab's title (19591:17198, note 2): its 24 px icon and Rubik SemiBold
+   22/28 in the tab's color, 8 apart; the question Rubik Medium 15/22. */
+.territorios-folha-aba {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 28px;
+}
+
+.territorios-folha-pergunta {
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 22px;
+  color: var(--bg-texto-primario, #001d27);
+}
+
+/* "Por que importa?" closes the body under a 1 px rule (note 6): Rubik
+   Medium 13/18 over Rubik 12/18. */
+.territorios-folha-porque {
+  padding-top: 8px;
+  border-top: 1px solid var(--am-100, #e6eaeb);
+}
+
+.territorios-folha-porque-titulo {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  color: var(--bg-texto-primario, #001d27);
+}
+
+.territorios-folha-porque-texto {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--foreground, #292829);
+}
+
+/* The footer (note 7): a 1 px rule, then the source, the note on the map and
+   the link, Rubik 10/15 in --am-400; the source's label Medium in the ink. */
+.territorios-folha-rodape {
+  flex: none;
+  height: 70px;
+  padding: 8px 36px 14px;
+  border-top: 1px solid var(--am-200, #bfcace);
+  font-size: 10px;
+  line-height: 15px;
+  color: var(--am-400, #526f78);
+}
+
+.territorios-folha-fonte {
+  font-size: 10.5px;
+}
+
+.territorios-folha-fonte b {
+  font-weight: 500;
+  color: var(--bg-texto-secundario, #002b39);
+}
+
+.territorios-folha-link {
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+}
+
+/* The map and its legend 12 apart, or the land use sheet's two maps 10
+   apart over their legend (19591:15361, 19591:15586). */
+.territorios-folha-mapa-linha {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.territorios-folha-mapas {
+  display: grid;
+  gap: 10px;
+}
+
+.territorios-folha-mapas .territorios-folha-mapa-linha {
+  gap: 10px;
+}
+
+/* The map: the panel's grey, a 1 px #d1cec8 border, radius 8. */
+.territorios-folha-mapa {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  border: 1px solid #d1cec8;
+  border-radius: var(--radius, 8px);
+  background: var(--am-100, #e6eaeb);
+}
+
+.territorios-folha-mapa-forma {
+  position: absolute;
+  top: -1px;
+  left: -1px;
+}
+
+/* The outline: #001d27 at 0.8 px, rounded joins (Figma "Forma", 19591:17345). */
+.territorios-folha-mapa-forma path {
+  stroke: var(--bg-texto-primario, #001d27);
+  stroke-width: 0.8;
+  stroke-linejoin: round;
+}
+
+/* "N" Rubik Medium 11 over a 10 × 9 triangle, 10 from the top and 12 from
+   the right. */
+.territorios-folha-norte {
+  position: absolute;
+  top: 9px;
+  right: 11px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 12px;
+  color: var(--bg-texto-primario, #001d27);
+}
+
+.territorios-folha-norte::after {
+  content: '';
+  border-right: 5px solid transparent;
+  border-bottom: 9px solid var(--bg-texto-primario, #001d27);
+  border-left: 5px solid transparent;
+}
+
+/* The scale: a 1,5 px bracket 5 high over its length, Rubik 10/12, 12 from
+   the left and 10 from the bottom. */
+.territorios-folha-escala {
+  position: absolute;
+  bottom: 9px;
+  left: 11px;
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  font-size: 10px;
+  line-height: 12px;
+  color: var(--bg-texto-primario, #001d27);
+}
+
+.territorios-folha-escala-barra {
+  height: 5px;
+  border: 1.5px solid var(--bg-texto-primario, #001d27);
+  border-top: 0;
+}
+
+/* A land use map's year and its share, a pill at the top left. */
+.territorios-folha-mapa-ano {
+  position: absolute;
+  top: 9px;
+  left: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border: 1px solid var(--am-200, #bfcace);
+  border-radius: var(--radius-interno, 6px);
+  background: var(--bg-fundo, #fefefb);
+  font-family: var(--font-ui), sans-serif;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--bg-texto-secundario, #002b39);
+}
+
+.territorios-folha-mapa-ano-valor {
+  font-family: var(--font-sans), sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--bg-texto-primario, #001d27);
+}
+
+/* The legend beside the map: 16 px swatches, radius 4, Rubik 12/16. */
+.territorios-folha-legenda {
+  flex: 1;
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--bg-texto-secundario, #002b39);
+}
+
+.territorios-folha-legenda li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.territorios-folha-amostra {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--bg-borda, #526f78);
+  border-radius: 4px;
+}
+
+/* The screen's building blocks at the sheet's sizes (19591:17198, note 3:
+   "Mesmos componentes do desktop"; the frames set each tab 10 apart and its
+   cards a size down where the page needs the room). */
+.territorios-folha .territorios-passo-texto,
+.territorios-folha .territorios-kpis,
+.territorios-folha .territorios-resposta {
+  gap: 10px;
+}
+
+.territorios-folha .territorios-kpi-linha {
+  flex-wrap: nowrap;
+  gap: 10px;
+}
+
+.territorios-folha .territorios-kpi-linha > * {
+  flex: 1 1 0;
+}
+
+/* A theme's large card: padding 12/16, label 11/14, number 44 with its unit
+   22, caption 13/18 (19591:15586). The territory's keeps the screen's
+   (19591:15361). */
+.territorios-folha:not([data-step='territorio']) .territorios-kpi--large {
+  gap: 2px;
+  padding: 12px 16px;
+}
+
+.territorios-folha:not([data-step='territorio']) .territorios-kpi--large .territorios-kpi-rotulo,
+.territorios-folha .territorios-kpi--medium .territorios-kpi-rotulo {
+  font-size: 11px;
+  line-height: 14px;
+}
+
+.territorios-folha:not([data-step='territorio']) .territorios-kpi--large .territorios-kpi-valor {
+  font-size: 44px;
+  line-height: 48px;
+}
+
+.territorios-folha:not([data-step='territorio']) .territorios-kpi--large .territorios-kpi-unidade {
+  font-size: 22px;
+  line-height: 30px;
+}
+
+.territorios-folha:not([data-step='territorio']) .territorios-kpi--large .territorios-kpi-legenda,
+.territorios-folha .territorios-kpi--hero .territorios-kpi-legenda {
+  font-size: 13px;
+  line-height: 18px;
+}
+
+/* The hero: padding 8/14/10, number 46 (19591:15430, 19591:16024). */
+.territorios-folha .territorios-kpi--hero {
+  padding: 8px 14px 10px;
+}
+
+.territorios-folha .territorios-kpi--hero .territorios-kpi-valor {
+  font-size: 46px;
+  line-height: 48px;
+  letter-spacing: 0;
+}
+
+.territorios-folha .territorios-kpi--hero .territorios-kpi-unidade {
+  font-size: 22px;
+  line-height: 30px;
+}
+
+/* The medium cards: padding 12/14, number 26 with its unit 14, caption 12/17. */
+.territorios-folha .territorios-kpi--medium {
+  padding: 12px 14px;
+}
+
+.territorios-folha .territorios-kpi--medium .territorios-kpi-valor {
+  font-size: 26px;
+  line-height: 30px;
+}
+
+.territorios-folha .territorios-kpi--medium .territorios-kpi-unidade {
+  font-size: 14px;
+  line-height: 30px;
+}
+
+.territorios-folha .territorios-kpi--medium .territorios-kpi-legenda {
+  font-size: 12px;
+  line-height: 17px;
+}
+
+/* The tiles: padding 10/14, figure 20/28 over Rubik 12/18. */
+.territorios-folha .territorios-kpi-tile {
+  padding: 10px 14px;
+}
+
+.territorios-folha .territorios-kpi-tile-valor {
+  font-size: 20px;
+  line-height: 28px;
+}
+
+.territorios-folha .territorios-kpi-tile-texto {
+  font-size: 12px;
+  line-height: 18px;
+}
+
+/* The share bar 16 high, its legend Rubik 12/18, 10 under it. */
+.territorios-folha .territorios-kpi-partes {
+  gap: 10px;
+}
+
+.territorios-folha .territorios-kpi-barra {
+  height: 16px;
+}
+
+.territorios-folha .territorios-kpi-parte {
+  font-size: 12px;
+  line-height: 18px;
+}
+
+/* A chart's question Rubik Medium 14/20 over Rubik 12/17, 4 over the chart. */
+.territorios-folha .tg-section {
+  gap: 8px;
+}
+
+.territorios-folha .tg-section-title {
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.territorios-folha .tg-section-text {
+  font-size: 12px;
+  line-height: 17px;
+}
+
+/* The selected year's card 34 high, its sentence Rubik 13/18 so a long
+   name keeps the note on its line (19591:16281). */
+.territorios-folha .tg-summary {
+  min-height: 34px;
+  padding: 3px 12px;
+}
+
+.territorios-folha .tg-summary-text {
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.territorios-folha .tg-legend {
+  font-size: 12px;
+}
+
+/* The bars 112 high, the lines 160 (19591:15717, 19591:15586); the rain's
+   100, so its sheet ends above the footer (the frame, 19591:15430, runs 8
+   past it). */
+.territorios-folha .tg-ybars {
+  grid-template-rows: 112px 24px;
+}
+
+.territorios-folha[data-step='chuva'] .tg-ybars {
+  grid-template-rows: 100px 24px;
+}
+
+.territorios-folha .tg-ylines {
+  grid-template-rows: 160px 24px;
+}
+
+.territorios-folha .tg-ybar,
+.territorios-folha .tg-yline {
+  cursor: default;
+}
+
+/* The tables as the A4 frames set them (19591:15717, 19591:15907): rows 27
+   high, names Rubik 12, figures Bold 14/20 left-aligned under their heads,
+   each figure column a quarter of the width. */
+.territorios-folha .territorios-tabela th,
+.territorios-folha .territorios-tabela td {
+  padding-block: 3px;
+}
+
+.territorios-folha .territorios-tabela thead th {
+  text-align: left;
+}
+
+.territorios-folha .territorios-tabela tbody th {
+  font-size: 12px;
+}
+
+.territorios-folha .territorios-tabela tbody td,
+.territorios-folha .territorios-tabela--composicao tbody td:last-child {
+  width: 25%;
+  padding-left: 0;
+  font-size: 14px;
+  text-align: left;
+}
+
+/* Printing: the sheets alone, one per page and the size of it, with no
+   shadow and no bar. */
+@media print {
+  .territorios-folhas {
+    position: static;
+    overflow: visible;
+    background: none;
+  }
+
+  .territorios-folhas-barra {
+    display: none;
+  }
+
+  .territorios-folhas-paginas {
+    display: block;
+    padding: 0;
+  }
+
+  .territorios-folha {
+    width: 210mm;
+    height: 297mm;
+    box-shadow: none;
+    break-after: page;
+  }
+
+  .territorios-folha:last-child {
+    break-after: auto;
+  }
+}

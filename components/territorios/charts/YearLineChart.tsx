@@ -16,7 +16,8 @@
 // heading and described by its keys, and one image per year, "2025: Paraíba
 // 57%, Caatinga 63%". The selection, the keys and the focus follow
 // useYearSelection, shared with YearBarChart. The axes and the lines repeat
-// those words and are hidden from it.
+// those words and are hidden from it. Without onSelect, on an A4 sheet, the
+// chart is a picture of its selected year: nothing to hover, press or tab to.
 
 import { useId } from 'react'
 import { useYearSelection } from './useYearSelection'
@@ -43,10 +44,10 @@ export interface YearLineChartProps {
   lines:       YearLine[]
   /** The selected year. */
   selected:    number
-  /** Hover, focus, click and the keys select a year. */
-  onSelect:    (year: number) => void
+  /** Hover, focus, click and the keys select a year; left out, the chart is static. */
+  onSelect?:   (year: number) => void
   /** The mouse or the focus left the chart: the parent restores its default year. */
-  onLeave:     () => void
+  onLeave?:    () => void
   /** How to use the keys, the group's description. */
   instruction: string
   /** Id of the chart's heading, the group's name ("Quanto a vegetação nativa mudou?"). */
@@ -67,6 +68,8 @@ export function valueIn(line: YearLine, year: number): number | null {
 const TICKS = [0, 25, 50, 75, 100]
 
 const round2 = (n: number) => Math.round(n * 100) / 100
+
+const noop = () => {}
 
 /** A share kept on the axis. */
 const onAxis = (value: number) => Math.min(Math.max(value, 0), 100)
@@ -121,7 +124,10 @@ export default function YearLineChart({
   const last = years[years.length - 1] ?? first
   const span = Math.max(last - first, 1)
   const xPct = (year: number) => round2(((year - first) / span) * 100)
-  const { selectedAt, tabAt, itemRef, groupHandlers } = useYearSelection({ years, selected, onSelect, onLeave })
+  const interactive = onSelect !== undefined
+  const { selectedAt, tabAt, itemRef, groupHandlers } = useYearSelection({
+    years, selected, onSelect: onSelect ?? noop, onLeave: onLeave ?? noop,
+  })
   // In order and once each, so the earlier mark's label goes left of the later one's.
   const marked = [...new Set(marks)].filter((year) => years.includes(year)).sort((a, b) => a - b).slice(0, 2)
   const firstLine = lines[0]
@@ -173,9 +179,9 @@ export default function YearLineChart({
         <div
           role="group"
           aria-labelledby={labelledBy}
-          aria-describedby={instructionId}
+          aria-describedby={interactive ? instructionId : undefined}
           className="tg-ylines-cols"
-          {...groupHandlers}
+          {...(interactive ? groupHandlers : {})}
         >
           {years.map((year, i) => {
             const isSelected = i === selectedAt
@@ -189,7 +195,7 @@ export default function YearLineChart({
                 style={{ left: `${round2(((year - first - 0.5) / span) * 100)}%`, width: `${round2(100 / span)}%` }}
                 role="img"
                 aria-label={yearLabel(year)}
-                tabIndex={i === tabAt ? 0 : -1}
+                tabIndex={interactive ? (i === tabAt ? 0 : -1) : undefined}
                 data-index={i}
               >
                 {isSelected && <span className="tg-yline-rule" />}
@@ -212,7 +218,7 @@ export default function YearLineChart({
       <div className="tg-ylines-years" aria-hidden="true">
         {years.map((year) => year % 5 === 0 && <span key={year} style={{ left: `${xPct(year)}%` }}>{year}</span>)}
       </div>
-      <p id={instructionId} className="tg-sr">{instruction}</p>
+      {interactive && <p id={instructionId} className="tg-sr">{instruction}</p>}
     </div>
   )
 }

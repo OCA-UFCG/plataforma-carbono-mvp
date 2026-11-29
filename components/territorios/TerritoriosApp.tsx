@@ -3,6 +3,7 @@
 import dynamic from 'next/dynamic'
 import { usePathname } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { DOWNLOAD_TRIGGER_ID } from './DownloadMenu'
 import { TabNav } from './PanelNav'
 import ReportActions, { type LocationBadge } from './ReportActions'
 import ReportBand from './ReportBand'
@@ -10,6 +11,8 @@ import ReportTabs from './ReportTabs'
 import { useStoryScript } from './StoryScriptContext'
 import ThemeStep, { type ThemeLoad } from './ThemeStep'
 import TypeCards from './TypeCards'
+import SheetDialog from './sheets/SheetDialog'
+import TabSheet from './sheets/TabSheet'
 import {
   BIOMA_FEATURE_ID,
   BIOMA_RECORTE_ID,
@@ -34,9 +37,13 @@ import {
   nextStep,
   previousStep,
   sectionId,
+  sheetPath,
+  sheetSteps,
+  sheetsSettled,
   stepFromQuery,
   storyPath,
   wantedThemes,
+  type SheetScope,
 } from '@/lib/territorios/storyTabs'
 import { bandSubtitle, bandTitle, territoryNames } from '@/lib/territorios/territoryNames'
 import type { StepId, TerritoryPayload, ThemeId, ThemeResponse } from '@/types/territorios'
@@ -86,9 +93,21 @@ interface Scheduler {
   inFlight:   Set<ThemeId>
 }
 
+/** The A4 sheets "Baixar" opened, kept with the territory they were opened on. */
+interface Sheets {
+  key:    string
+  steps:  StepId[]
+  /** The day they were made, dd/mm/aaaa, printed on each. */
+  date:   string
+  /** The site's address, before each sheet's link. */
+  origin: string
+}
+
 const THEME_IDS = STORY_THEMES.map((t) => t.id)
 const LOADING: ThemeLoad = { kind: 'loading' }
+const FAILED: ThemeLoad = { kind: 'failed', rateLimited: false }
 const NO_RETRIES: ThemeId[] = []
+const NO_STEPS: StepId[] = []
 
 function typeOf(recorteId: string): TerritoryType | null {
   return territoryTypeByRecorte(recorteId) ?? null
@@ -127,6 +146,7 @@ export default function TerritoriosApp({ initialRecorte, initialFeicao, initialE
   const [territoryAttempt, setTerritoryAttempt] = useState(0)
   const [themeLoads, setThemeLoads] = useState<ThemeLoads>({ key: null, entries: {}, retrying: [] })
   const [comparatorPick, setComparatorPick] = useState<ComparatorPick | null>(null)
+  const [sheets, setSheets] = useState<Sheets | null>(null)
 
   const sectionRef = useRef<HTMLElement | null>(null)
   const reportRef = useRef<HTMLDivElement | null>(null)
@@ -148,6 +168,12 @@ export default function TerritoriosApp({ initialRecorte, initialFeicao, initialE
     [themeLoads, territoryKey],
   )
   const retrying = themeLoads.key === territoryKey ? themeLoads.retrying : NO_RETRIES
+  // Open on the territory they were made for; another one closes them for
+  // good, as it closes the menu (ReportActions keys it by territory), so the
+  // browser's back and forward never bring them back.
+  if (sheets && sheets.key !== territoryKey) setSheets(null)
+  const openSheets = sheets && sheets.key === territoryKey ? sheets : null
+  const sheetStepsOpen = openSheets?.steps ?? NO_STEPS
   // The comparator's years, which the map draws and the land use chart marks,
   // kept with the territory they were picked on, as the loads are: another
   // territory opens on 1985 and 2025, and so does a return to this one, as
@@ -275,12 +301,13 @@ export default function TerritoriosApp({ initialRecorte, initialFeicao, initialE
     pump()
   }, [])
 
-  // Follows the open tab. Failures stay until their retry button clears them.
+  // Follows the open tab, and every tab while their sheets are open, without
+  // changing the open one. Failures stay until their retry button clears them.
   const missingThemes = useMemo(() => {
     if (!payload || expired) return []
-    const wanted = new Set([...wantedThemes(tab), ...retrying])
+    const wanted = new Set([...wantedThemes(tab), ...retrying, ...sheetStepsOpen.filter(isTheme)])
     return [...wanted].filter((theme) => !entries[theme])
-  }, [payload, expired, tab, retrying, entries])
+  }, [payload, expired, tab, retrying, entries, sheetStepsOpen])
 
   // Called with an empty list too, which drops what is still queued.
   useEffect(() => {
@@ -359,13 +386,25 @@ export default function TerritoriosApp({ initialRecorte, initialFeicao, initialE
     if (report.getBoundingClientRect().top < header) report.scrollIntoView({ block: 'start', behavior: 'instant' })
   }
 
-  /** "Baixar": the browser's print of the open tab. */
-  function download() {
-    window.print()
+  /** "Baixar": the sheets of the open tab or of every tab, dated today. */
+  function openSheetsFor(scope: SheetScope) {
+    if (!territoryKey) return
+    setSheets({
+      key:    territoryKey,
+      steps:  sheetSteps(scope, tab),
+      date:   new Date().toLocaleDateString('pt-BR'),
+      origin: window.location.origin,
+    })
   }
 
   const loads = Object.fromEntries(
     THEME_IDS.map((theme) => [theme, entries[theme] ?? LOADING]),
+  ) as Record<ThemeId, ThemeLoad>
+
+  // With the session gone a theme never answers: its sheet says it is
+  // unavailable rather than loading for good, and the print can go ahead.
+  const sheetLoads = Object.fromEntries(
+    THEME_IDS.map((theme) => [theme, expired && loads[theme].kind === 'loading' ? FAILED : loads[theme]]),
   ) as Record<ThemeId, ThemeLoad>
 
   const isBioma = type?.recorteId === BIOMA_RECORTE_ID
@@ -432,7 +471,7 @@ export default function TerritoriosApp({ initialRecorte, initialFeicao, initialE
             onChangeType={changeType}
             location={location}
             shareTitle={screen === 'story' ? territoryTitle : null}
-            onDownload={screen === 'story' && payload ? download : null}
+            download={screen === 'story' && payload && territoryKey ? { key: territoryKey, tab, onChoose: openSheetsFor } : null}
           />
         )}
       </ReportBand>
@@ -517,6 +556,27 @@ export default function TerritoriosApp({ initialRecorte, initialFeicao, initialE
             />
           </section>
         </div>
+      )}
+
+      {openSheets && type && payload && recorteId && (
+        <SheetDialog
+          ready={sheetsSettled(openSheets.steps, sheetLoads)}
+          onClose={() => setSheets(null)}
+          returnFocusTo={DOWNLOAD_TRIGGER_ID}
+        >
+          {openSheets.steps.map((step) => (
+            <TabSheet
+              key={step}
+              step={step}
+              territory={payload}
+              type={type}
+              load={isTheme(step) ? sheetLoads[step] : LOADING}
+              date={openSheets.date}
+              link={sheetPath(openSheets.origin, recorteId, featureId, step)}
+              mapYears={mapYears}
+            />
+          ))}
+        </SheetDialog>
       )}
     </section>
   )

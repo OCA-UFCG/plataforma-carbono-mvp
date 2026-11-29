@@ -357,18 +357,6 @@ button.territorios-selo:focus-visible {
   }
 }
 
-/* Until "Baixar" builds its sheets, the browser prints the open tab alone. */
-@media print {
-  .territorios-relatorio {
-    display: block;
-    padding: 0;
-  }
-
-  .territorios-relatorio-conteudo {
-    padding: 0;
-  }
-}
-
 /* Border 1 px, radius 8, padding 10/14 (here less the border, as the badges
    draw it), at least 56 high; the arrow 20 px, 12 from the words. */
 .territorios-aba-botao {

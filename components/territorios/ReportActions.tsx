@@ -2,17 +2,29 @@
 
 /* eslint-disable @next/next/no-img-element -- fixed-size icons exported from Figma */
 import { useEffect, useState } from 'react'
+import DownloadMenu from './DownloadMenu'
 import '@/app/territorios-relatorio.css'
 import { INTRO, REPORT } from '@/config/territorios/chooserScript'
 import { UI_ICONS } from '@/config/territorios/icons'
 import type { TerritoryType } from '@/config/territorios/story'
 import { UI } from '@/config/territorios/storyScript'
+import type { SheetScope } from '@/lib/territorios/storyTabs'
+import type { StepId } from '@/types/territorios'
 
 export interface LocationBadge {
   /** The territory as the band names it, or "Caatinga" for the bioma. */
   value:  string
   /** Back to the chooser; null for the bioma, which has nothing else to choose. */
   onEdit: (() => void) | null
+}
+
+/** What "Baixar" offers while a report is open. */
+export interface ReportDownload {
+  /** The territory's: another territory opens with the menu closed. */
+  key:      string
+  /** The open tab, which "Só esta aba" names. */
+  tab:      StepId
+  onChoose: (scope: SheetScope) => void
 }
 
 export interface ReportActionsProps {
@@ -23,8 +35,8 @@ export interface ReportActionsProps {
   location?:    LocationBadge | null
   /** Title the share sheet gives the link; null while there is no report to share. */
   shareTitle:   string | null
-  /** Prints the open tab; null while there is no report to print. */
-  onDownload:   (() => void) | null
+  /** The sheets "Baixar" builds; null while there is no report to download. */
+  download:     ReportDownload | null
 }
 
 type ShareNotice = 'copied' | 'failed' | null
@@ -32,11 +44,12 @@ type ShareNotice = 'copied' | 'failed' | null
 /**
  * The right side of the report's title band (Figma 19254:37431): the recorte
  * and the location as badges, each opening the screen that changes it, then
- * "Baixar" and "Compartilhar". Before a territory is chosen the location reads
- * "escolher" and both buttons are disabled (19254:37382).
+ * "Baixar", with its menu of A4 sheets (DownloadMenu), and "Compartilhar".
+ * Before a territory is chosen the location reads "escolher" and both
+ * buttons are disabled (19254:37382).
  */
 export default function ReportActions({
-  type, onChangeType, location, shareTitle, onDownload,
+  type, onChangeType, location, shareTitle, download,
 }: ReportActionsProps) {
   const [notice, setNotice] = useState<ShareNotice>(null)
 
@@ -88,15 +101,7 @@ export default function ReportActions({
         <p className="territorios-selo">{REPORT.location}: <b>{location.value}</b></p>
       )}
 
-      <button
-        type="button"
-        className="territorios-acao territorios-acao--baixar"
-        disabled={!onDownload}
-        onClick={onDownload ?? undefined}
-      >
-        {REPORT.download}
-        <img src={UI_ICONS.download} alt="" width={16} height={16} />
-      </button>
+      <DownloadMenu key={download?.key ?? ''} tab={download?.tab ?? null} onChoose={(scope) => download?.onChoose(scope)} />
       <button
         type="button"
         className="territorios-acao territorios-acao--compartilhar"
