@@ -17,8 +17,12 @@ import {
   landUseGroupShares,
   rainChart,
   rainComparison,
+  rainCounts,
   rainKind,
+  rainPeriod,
+  rainRank,
   rainTerciles,
+  rainiestYear,
   readingOf,
   stockChart,
   tonnesParts,
@@ -222,6 +226,56 @@ describe('rain', () => {
     expect(rainComparison(100, 100)).toEqual({ direction: 'near', pct: 0 })
   })
 
+  /** 41 years from 1985: 2025 at 606 mm, eight years drier, the rest wetter (Paraíba, Figma 19591:12116). */
+  const paraiba = (): { date: string; value: number | null }[] => {
+    const drier = [347, 392, 398, 487, 519, 582, 585, 603]
+    const wetter = Array.from({ length: 32 }, (_, i) => 620 + 30 * i)
+    return [...drier, ...wetter, 606].map((value, i) => ({ date: `${1985 + i}-01-01`, value }))
+  }
+
+  it('ranks a dry year from the dry end among the years measured', () => {
+    expect(rainRank(rainChart(paraiba(), withBiome)!, 2025)).toEqual({ position: 9, total: 41, end: 'seco' })
+  })
+
+  it('ranks a year above the median from the rainy end', () => {
+    // 1985 is the wettest of the series above.
+    const series = paraiba().map((p, i) => (i === 0 ? { ...p, value: 2_000 } : p))
+    expect(rainRank(rainChart(series, withBiome)!, 1985)).toEqual({ position: 1, total: 41, end: 'chuvoso' })
+    expect(rainRank(rainChart(series, withBiome)!, 2024)).toEqual({ position: 2, total: 41, end: 'chuvoso' })
+  })
+
+  it('counts the median itself from the dry end, and lets ties share the better place', () => {
+    const series = [100, 200, 300, 300, 500].map((value, i) => ({ date: `${1985 + i}-01-01`, value }))
+    const chart = rainChart(series, withBiome)!
+    expect(rainRank(chart, 1987)).toEqual({ position: 3, total: 5, end: 'seco' })
+    expect(rainRank(chart, 1988)).toEqual({ position: 3, total: 5, end: 'seco' })
+    expect(rainRank(chart, 1989)).toEqual({ position: 1, total: 5, end: 'chuvoso' })
+  })
+
+  it('counts only the years with a value, and ranks no year without one', () => {
+    const series = paraiba().map((p, i) => (i === 3 ? { ...p, value: null } : p))
+    const chart = rainChart(series, withBiome)!
+    expect(rainRank(chart, 2025)).toEqual({ position: 8, total: 40, end: 'seco' })
+    expect(rainRank(chart, 1988)).toBeNull()
+    expect(rainRank(chart, 1900)).toBeNull()
+  })
+
+  it('counts the years of each class, 14, 13 and 14 of 41, leaving out a year without data', () => {
+    expect(rainCounts(rainChart(paraiba(), withBiome)!)).toEqual({ seco: 14, normal: 13, chuvoso: 14 })
+    const series = paraiba().map((p, i) => (i === 3 ? { ...p, value: null } : p))
+    expect(rainCounts(rainChart(series, withBiome)!)).toEqual({ seco: 13, normal: 14, chuvoso: 13 })
+  })
+
+  it('takes the rainiest year as the chart\'s default, the earliest on a tie', () => {
+    const chart = rainChart(paraiba().map((p, i) => (i === 10 || i === 20 ? { ...p, value: 5_000 } : p)), withBiome)!
+    expect(rainiestYear(chart)).toBe(1995)
+  })
+
+  it('gives the period the measured years cover, leaving out missing years at either end', () => {
+    expect(rainPeriod(rainChart(paraiba(), withBiome)!)).toEqual({ first: 1985, last: 2025 })
+    const withoutEnds = paraiba().map((p, i) => (i === 0 || i === 40 ? { ...p, value: null } : p))
+    expect(rainPeriod(rainChart(withoutEnds, withBiome)!)).toEqual({ first: 1986, last: 2024 })
+  })
 })
 
 describe('formatting for the visitor', () => {

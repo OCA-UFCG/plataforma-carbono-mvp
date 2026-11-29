@@ -3,7 +3,7 @@ import precomputedJson from '@/config/territorios/precomputed.json'
 import { TERRITORY_TYPES, type TerritoryType } from '@/config/territorios/story'
 import { SHIPPED_STORY_SCRIPT, storyScript } from '@/config/territorios/storyScript'
 import { territoriosCopyDefaults } from '@/lib/content/territorios'
-import { stepAnswer, territoryIndicators } from '@/lib/territorios/storyText'
+import { rainCards, rainLegendMarker, stepAnswer, territoryIndicators } from '@/lib/territorios/storyText'
 import type {
   BiomeReference,
   NativeShareYear,
@@ -226,11 +226,8 @@ describe('stepAnswer', () => {
         headline: { value: '3,1%', unit: 'da área queimou ao menos uma vez entre 1985 e 2023' },
         sentence: 'Para esse mesmo período, 12% da Caatinga queimou ao menos uma vez.',
       },
-      chuva: {
-        question: '2025 foi um ano seco ou chuvoso aqui?',
-        headline: { value: '512', unit: 'mm de chuva' },
-        sentence: 'A chuva ficou próxima da média do território (573 mm), sendo considerado um ano normal. Essa média é inferior à da Caatinga (701 mm).',
-      },
+      // The figures are the tab's cards (rainCards below).
+      chuva: { question: '2025 foi um ano seco ou chuvoso aqui?', headline: null, sentence: '' },
     })
   })
 
@@ -241,7 +238,7 @@ describe('stepAnswer', () => {
       fluxo:      'Tiraram mais carbono do que lançaram. Cobrem 30% da área, acima dos 27% da Caatinga.',
       uso:        'Entre 1985 e 2025, a área com vegetação nativa no território diminuiu 4,5 pontos percentuais (p.p.). Esse valor é inferior à redução que houve na Caatinga, de 11 p.p.',
       fogo:       'Para esse mesmo período, 12% da Caatinga queimou ao menos uma vez.',
-      chuva:      'A chuva ficou 22% abaixo da média do território (385 mm), sendo considerado um ano seco. Essa média é inferior à da Caatinga (701 mm).',
+      chuva:      '',
     })
     expect(out.fogo.headline).toEqual({ value: '1,8%', unit: 'da área queimou ao menos uma vez entre 1985 e 2023' })
   })
@@ -260,7 +257,7 @@ describe('stepAnswer', () => {
       fluxo:      'Tiraram mais carbono do que lançaram. Cobrem 27% da área.',
       uso:        'Entre 1985 e 2025, a área com vegetação nativa no território diminuiu 11 pontos percentuais (p.p.).',
       fogo:       '',
-      chuva:      'A chuva ficou 20% abaixo da média do território (767 mm), sendo considerado um ano seco.',
+      chuva:      '',
     })
     expect(out.fluxo.headline).toEqual({ value: '1,6', unit: 'bilhão de t de CO₂e' })
     expect(out.fogo.headline).toEqual({ value: '12%', unit: 'da área queimou ao menos uma vez entre 1985 e 2023' })
@@ -320,14 +317,8 @@ describe('stepAnswer', () => {
     })
   })
 
-  it('gives the mean when 2025 has no rain data', () => {
-    const series = CG_ANSWERS.chuva.data!.theme === 'chuva' ? CG_ANSWERS.chuva.data!.series : []
-    const missing = answer({ theme: 'chuva', series: series.map((p) => (p.date.startsWith('2025') ? { ...p, value: null } : p)) })
-
-    expect(step('chuva', CG, municipio, missing)).toMatchObject({
-      headline: { value: '575', unit: 'mm por ano, em média' },
-      sentence: 'Sem dado de 2025 aqui. Essa média é inferior à da Caatinga (701 mm).',
-    })
+  it('says 2025 has no rain data, in place of that year\'s cards', () => {
+    expect(step('chuva', CG, municipio, CG_RAIN_WITHOUT_2025)).toMatchObject({ headline: null, sentence: 'Sem dado de 2025 aqui.' })
   })
   it('reads its words from the script it is given', () => {
     const shipped = SHIPPED_STORY_SCRIPT
@@ -340,6 +331,86 @@ describe('stepAnswer', () => {
     const edited = storyScript({ ...copy, fogo: { ...copy.fogo, respostaComparacao: 'Na Caatinga, {percentualCaatinga}.' } })
     expect(stepAnswer('fogo', { territory: CG, type: municipio, response: CG_ANSWERS.fogo, script: edited }).sentence)
       .toBe('Na Caatinga, 12%.')
+  })
+})
+
+const CG_RAIN_SERIES = CG_ANSWERS.chuva.data!.theme === 'chuva' ? CG_ANSWERS.chuva.data!.series : []
+const CG_RAIN_WITHOUT_2025 = answer({
+  theme: 'chuva', series: CG_RAIN_SERIES.map((p) => (p.date.startsWith('2025') ? { ...p, value: null } : p)),
+})
+
+describe('rainCards', () => {
+  const cards = (territory: TerritoryPayload, type: TerritoryType, response?: ThemeResponse) =>
+    rainCards({ territory, type, response, script: SHIPPED_STORY_SCRIPT })
+
+  it('gives Campina Grande its year, its mean beside the Caatinga\'s and the year\'s rank (Figma 19591:13013)', () => {
+    expect(cards(CG, municipio, CG_ANSWERS.chuva)).toEqual({
+      year: {
+        label: 'Campina Grande em 2025', kind: 'normal', tag: 'Ano normal', value: '512', unit: 'mm',
+        caption: 'de chuva em 2025, 11% abaixo da média histórica de Campina Grande',
+      },
+      stats: [
+        { key: 'mean', label: 'Média histórica', value: '573', unit: 'mm', caption: 'chuva média por ano de Campina Grande dentro da Caatinga, de 1985 a 2025' },
+        { key: 'biome', label: 'Média histórica da Caatinga', value: '701', unit: 'mm', caption: 'a média daqui é menor que a do bioma' },
+        { key: 'rank', label: 'Posição de 2025', value: '18º', caption: 'mais seco entre os 41 anos medidos' },
+      ],
+    })
+  })
+
+  it('reads a rainy year from the rainy end, and a mean above the Caatinga\'s', () => {
+    const wet = answer({ theme: 'chuva', series: annual([...Array.from({ length: 40 }, (_, i) => 700 + 5 * i), 1_200]) })
+    const out = cards(CG, municipio, wet)!
+    expect(out.year).toMatchObject({ kind: 'chuvoso', tag: 'Ano chuvoso', value: '1.200' })
+    expect(out.year!.caption).toMatch(/^de chuva em 2025, \d+% acima da média histórica de Campina Grande$/)
+    expect(out.stats.map((c) => c.caption)).toEqual([
+      'chuva média por ano de Campina Grande dentro da Caatinga, de 1985 a 2025',
+      'a média daqui é maior que a do bioma',
+      'mais chuvoso entre os 41 anos medidos',
+    ])
+    expect(out.stats[2].value).toBe('1º')
+  })
+
+  it('leaves out the year\'s card and its rank when 2025 has no data, the means over the years measured', () => {
+    const out = cards(CG, municipio, CG_RAIN_WITHOUT_2025)!
+    expect(out.year).toBeNull()
+    expect(out.stats.map((c) => c.key)).toEqual(['mean', 'biome'])
+    expect(out.stats[0].caption).toBe('chuva média por ano de Campina Grande dentro da Caatinga, de 1985 a 2024')
+  })
+
+  it('never compares the Caatinga with itself', () => {
+    const out = cards(payload({ recorteId: 'bioma', featureName: 'Bioma Caatinga', context: undefined }), bioma, CG_ANSWERS.chuva)!
+    expect(out.year!.label).toBe('Caatinga em 2025')
+    expect(out.stats.map((c) => c.key)).toEqual(['mean', 'rank'])
+    expect(out.stats[0].caption).toBe('chuva média por ano da Caatinga, de 1985 a 2025')
+  })
+
+  it('leaves out the Caatinga card when the biome has no rain mean', () => {
+    const out = cards(payload({ biome: { ...BIOME, rainMeanMm: null } }), municipio, CG_ANSWERS.chuva)!
+    expect(out.stats.map((c) => c.key)).toEqual(['mean', 'rank'])
+  })
+
+  it('has no cards without a rain series, nor while the theme loads', () => {
+    expect(cards(CG, municipio, answer(null, { theme: 'chuva' }))).toBeNull()
+    expect(cards(CG, municipio, answer(null, { theme: 'chuva', status: 'unavailable', origin: null }))).toBeNull()
+    expect(cards(CG, municipio)).toBeNull()
+  })
+})
+
+describe('rainLegendMarker', () => {
+  const marker = (territory: TerritoryPayload, type: TerritoryType, response?: ThemeResponse) =>
+    rainLegendMarker({ territory, type, response, script: SHIPPED_STORY_SCRIPT })
+
+  it('marks the year\'s rain on the map\'s ramp, where it was measured (Figma 19591:12116, 19591:13013)', () => {
+    expect(marker(CG, municipio, CG_ANSWERS.chuva)).toEqual({ value: 512.1, label: 'Traço: 512 mm, média de 2025 no município' })
+    const paraiba = payload({ recorteId: 'estados', featureName: 'Paraíba', context: undefined, caatingaSharePct: 92.7 })
+    expect(marker(paraiba, typeOf('estado'), CG_ANSWERS.chuva)!.label).toBe('Traço: 512 mm, média de 2025 na parte analisada')
+    expect(marker(PA, assentamento, PA_ANSWERS.chuva)!.label).toBe('Traço: 300 mm, média de 2025 no assentamento')
+  })
+
+  it('marks nothing without the year\'s rain', () => {
+    expect(marker(CG, municipio, CG_RAIN_WITHOUT_2025)).toBeNull()
+    expect(marker(CG, municipio, answer(null, { theme: 'chuva' }))).toBeNull()
+    expect(marker(CG, municipio)).toBeNull()
   })
 })
 

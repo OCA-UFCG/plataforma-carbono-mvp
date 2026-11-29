@@ -68,11 +68,25 @@ export const FLUX_COLORS = {
   emission: '#b54c40',
 } as const
 
-/** Years of the rain strip, against the territory's own 1985-2024 mean. */
+/**
+ * The rain classes, by the terciles of the territory's own years (spec,
+ * "Charts"): the bars of the year-by-year chart, the three bands the year is
+ * classed on and the legend's swatches. The map keeps CHIRPS's own ramp.
+ */
 export const RAIN_COLORS = {
-  seco:    '#bf814c',
-  normal:  '#bfcace',
-  chuvoso: '#367483',
+  seco:    '#b8794a',
+  normal:  '#8fa3ab',
+  chuvoso: '#2f6f82',
+} as const
+
+/**
+ * The Chuva tab's medium figures (Figma 19591:12116): the two means in the
+ * page ink, the year's rank in the anchor green, as the frames draw them. The
+ * year's own figure takes its class tag's text color (CLASS_TAG_COLORS).
+ */
+export const RAIN_FIGURE_COLORS = {
+  mean: '#001d27',
+  rank: '#587c22',
 } as const
 
 /**

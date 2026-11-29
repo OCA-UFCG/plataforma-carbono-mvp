@@ -3,15 +3,17 @@ import { createElement, type ComponentType } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import ComparisonBar, { type ComparisonBarProps } from '@/components/territorios/charts/ComparisonBar'
 import LevelsBar, { type Level, type LevelsBarProps } from '@/components/territorios/charts/LevelsBar'
-import { rainClassPct } from '@/components/territorios/charts/RainClassBar'
+import RainClassBar, { rainClassPct } from '@/components/territorios/charts/RainClassBar'
 import StepFigure from '@/components/territorios/charts/StepFigure'
 import YearBars, { type YearBarsProps } from '@/components/territorios/charts/YearBars'
 import YearLines, { labelTops, linePath, type YearLinesProps } from '@/components/territorios/charts/YearLines'
-import YearStrip, { type YearStripProps } from '@/components/territorios/charts/YearStrip'
+import YearBarChart, { type YearBar, type YearBarChartProps } from '@/components/territorios/charts/YearBarChart'
+import YearSummary from '@/components/territorios/charts/YearSummary'
+import ClassTag from '@/components/territorios/kpi/ClassTag'
 import { inkOn } from '@/components/territorios/charts/ChartFigure'
-import { FIRE_COLORS, LAND_USE_COLORS, REFERENCE_COLOR, STEP_COLORS } from '@/config/territorios/palette'
+import { FIRE_COLORS, LAND_USE_COLORS, RAIN_COLORS, REFERENCE_COLOR, STEP_COLORS } from '@/config/territorios/palette'
 import { contrast } from '@/lib/color'
-import type { RainChartData, RainYearKind } from '@/types/territorios'
+import type { RainYearKind } from '@/types/territorios'
 
 // Values of Campina Grande (PB) and of the whole Caatinga as the API returned
 // them on 2026-09-27, fire on 2026-10-05 (municipios|campina-grande and
@@ -22,7 +24,7 @@ const html = <P extends object>(component: ComponentType<P>, props: P) =>
 
 /** Every percentage the markup positions or sizes something with. */
 function placedPercents(markup: string): number[] {
-  return [...markup.matchAll(/(?:width|left|padding-left|padding-right|--at):\s*(-?[\d.]+)%/g)].map((m) => Number(m[1]))
+  return [...markup.matchAll(/(?:width|left|bottom|padding-left|padding-right|--at|--h):\s*(-?[\d.]+)%/g)].map((m) => Number(m[1]))
 }
 
 function expectSound(markup: string) {
@@ -58,28 +60,14 @@ const CG_FIRE_YEARS = [
   136, 47, 11, 307, 135, 20, 7, 57, 9, 4, 16, 15, 11, 5, 0, 6, 22, 78, 48,
 ].map((ha, i) => ({ year: 1985 + i, sharePct: (ha / CG_REGION_HA) * 100 }))
 
+/** Campina Grande's rain, 1985 to 2025, as the API returned it on 2026-11-27. */
 const CG_RAIN_MM = [
-  883.8, 731.0, 493.4, 686.5, 618.7, 383.9, 479.5, 492.9, 258.9, 533.9,
-  443.9, 510.1, 506.0, 275.6, 459.6, 837.3, 532.6, 594.5, 498.3, 807.8,
-  553.6, 502.7, 578.8, 689.7, 699.4, 584.7, 912.5, 433.1, 611.4, 609.6,
-  499.2, 496.6, 433.8, 582.8, 568.7, 666.7, 379.6, 793.8, 610.5, 750.8,
+  1063.28, 879.7, 520.13, 805.66, 735.13, 433.02, 584.33, 539.36, 298.83, 682.63,
+  595.42, 696.61, 549.23, 296.99, 477.98, 955.53, 621.54, 636.68, 570.0, 912.09,
+  588.54, 509.11, 610.32, 765.58, 792.4, 687.48, 1081.6, 428.7, 561.46, 523.93,
+  409.86, 485.75, 464.96, 585.16, 570.77, 751.34, 425.54, 793.47, 620.18, 675.78,
+  447.03,
 ]
-
-function rainData(values: (number | null)[], highlightYear = 2024): RainChartData {
-  const known = values.filter((v): v is number => v !== null)
-  const meanMm = known.reduce((a, b) => a + b, 0) / known.length
-  const sorted = [...known].sort((a, b) => a - b)
-  const terciles = { lowMm: sorted[Math.floor(sorted.length / 3)], highMm: sorted[Math.floor((2 * sorted.length) / 3)] }
-  const kindOf = (v: number | null): RainYearKind | null =>
-    v === null ? null : v < terciles.lowMm ? 'seco' : v > terciles.highMm ? 'chuvoso' : 'normal'
-  return {
-    years: values.map((valueMm, i) => ({ year: 1985 + i, valueMm, kind: kindOf(valueMm) })),
-    meanMm,
-    terciles,
-    highlightYear,
-    mean: { here: meanMm, reference: 701 },
-  }
-}
 
 const stock = (over: Partial<ComparisonBarProps> = {}): ComparisonBarProps => ({
   here: 46.0, reference: 55.1, max: 60, format: tPerHa, color: STEP_COLORS.estoque,
@@ -265,37 +253,144 @@ describe('YearLines', () => {
   })
 })
 
-describe('YearStrip', () => {
-  it('colors 40 years of Campina Grande and labels 2024 with its rainfall', () => {
-    const data = rainData(CG_RAIN_MM)
-    const markup = html(YearStrip, { data, description: '2024 foi chuvoso: 751 mm.' } satisfies YearStripProps)
-    expect(markup.match(/class="tg-cell[ "]/g)).toHaveLength(40)
-    expect(markup.match(/tg-cell--highlight/g)).toHaveLength(1)
-    expect(markup).toContain('2024: <b class="tg-num">751 mm</b>')
-    expect(markup).toContain('>1985</span><span>2024<')
-    // The 10% rule is in "Sobre os dados", not on the step.
-    expect(markup).not.toContain('10%')
-    expect(markup).toContain('<span>Seco</span>')
-    expect(markup).not.toContain('Sem dado')
-    // 2024 is the last cell: its label ends at the right edge.
-    expect(markup).toContain('padding-right:0%;text-align:right')
+describe('YearBarChart', () => {
+  // Campina Grande, 1985-2025, as the API returned it on 2026-11-27 (Figma 19591:13013).
+  const kindOf = (mm: number): RainYearKind => (mm < 542.6 ? 'seco' : mm > 680.3 ? 'chuvoso' : 'normal')
+  const bars = (values: (number | null)[]): YearBar[] => values.map((mm, i) => ({
+    year:      1985 + i,
+    value:     mm,
+    color:     mm === null ? RAIN_COLORS.normal : RAIN_COLORS[kindOf(mm)],
+    ariaLabel: mm === null ? `${1985 + i}: sem dado` : `${1985 + i}: ${nf0.format(mm)} mm, ${kindOf(mm)}`,
+  }))
+  const props = (over: Partial<YearBarChartProps> = {}): YearBarChartProps => ({
+    bars:        bars(CG_RAIN_MM),
+    selected:    2011,
+    onSelect:    () => {},
+    onLeave:     () => {},
+    ticks:       [0, 250, 500, 750, 1000, 1250],
+    formatTick:  (n) => nf0.format(n),
+    mean:        625.2,
+    instruction: 'Use as setas para mudar de ano.',
+    ...over,
+  })
+
+  it('draws one bar per year of Campina Grande, each read as its year, value and class', () => {
+    const markup = html(YearBarChart, props())
+    expect(markup.match(/role="img"/g)).toHaveLength(41)
+    expect(markup).toContain('aria-label="2011: 1.082 mm, chuvoso"')
+    expect(markup).toContain('aria-label="1985: 1.063 mm, chuvoso"')
+    expect(markup).toContain('aria-label="2025: 447 mm, seco"')
+    // 1.081,6 mm on a 1.250 axis.
+    expect(markup).toContain('--h:86.53%')
     expectSound(markup)
   })
 
-  it('draws a series with a single year of data', () => {
-    const values: (number | null)[] = CG_RAIN_MM.map(() => null)
-    values[5] = 383.9
-    const markup = html(YearStrip, { data: rainData(values), description: 'Sem dado de chuva em 2024.' })
-    expect(markup.match(/tg-cell--empty/g)).toHaveLength(39)
-    expect(markup).toContain('2024: <b class="tg-num">sem dado</b>')
-    expect(markup).toContain('Sem dado')
+  it('describes its keys on a group, and lets only the selected year take the Tab', () => {
+    const markup = html(YearBarChart, props())
+    const group = /<div role="group" aria-describedby="([^"]+)"/.exec(markup)
+    expect(group).not.toBeNull()
+    expect(markup).toContain(`id="${group![1]}" class="tg-sr">Use as setas para mudar de ano.</p>`)
+    expect(markup.match(/tabindex="0"/g)).toHaveLength(1)
+    expect(markup.match(/tabindex="-1"/g)).toHaveLength(40)
+    expect(markup).toMatch(/aria-label="2011: 1.082 mm, chuvoso" tabindex="0"/)
+  })
+
+  it('names the group by the heading it is given, and by nothing when given none', () => {
+    expect(html(YearBarChart, props({ labelledBy: 'chuva-anos' }))).toMatch(/<div role="group" aria-labelledby="chuva-anos" aria-describedby="/)
+    expect(html(YearBarChart, props())).not.toContain('aria-labelledby')
+  })
+
+  it('outlines the selected year with a pointer over it', () => {
+    const markup = html(YearBarChart, props())
+    expect(markup.match(/tg-ybar--selected/g)).toHaveLength(1)
+    expect(markup.match(/class="tg-ybar-pointer"/g)).toHaveLength(1)
+    expect(markup).toMatch(/class="tg-ybar tg-ybar--selected"[^>]*aria-label="2011: /)
+  })
+
+  it('names every tick of the axis and every fifth year', () => {
+    const markup = html(YearBarChart, props())
+    expect([...markup.matchAll(/<span style="bottom:[\d.]+%">([\d.]+)<\/span>/g)].map((m) => m[1]))
+      .toEqual(['0', '250', '500', '750', '1.000', '1.250'])
+    expect([...markup.matchAll(/<span style="left:[\d.]+%">(\d{4})<\/span>/g)].map((m) => m[1]))
+      .toEqual(['1985', '1990', '1995', '2000', '2005', '2010', '2015', '2020', '2025'])
+    // Each year under the middle of its bar: 1985 is the first of 41.
+    expect(markup).toContain('<span style="left:1.22%">1985</span>')
+  })
+
+  it('draws the mean as a dashed line at its height, and none without one', () => {
+    expect(html(YearBarChart, props())).toContain('<span class="tg-ybars-mean" style="bottom:50.02%"></span>')
+    expect(html(YearBarChart, props({ mean: undefined }))).not.toContain('tg-ybars-mean')
+  })
+
+  it('outlines a bar too light for the surface, and leaves the darker ones plain', () => {
+    const markup = html(YearBarChart, props())
+    expect(markup).toContain(`background:${RAIN_COLORS.normal};box-shadow:inset 0 0 0 1px`)
+    expect(markup).toContain(`style="background:${RAIN_COLORS.chuvoso}"`)
+  })
+
+  it('keeps a year without data in its place, said as "sem dado", with nothing to draw', () => {
+    const values: (number | null)[] = [...CG_RAIN_MM]
+    values[5] = null
+    const markup = html(YearBarChart, props({ bars: bars(values) }))
+    expect(markup.match(/role="img"/g)).toHaveLength(41)
+    expect(markup).toContain('aria-label="1990: sem dado"')
+    expect(markup.match(/tg-ybar--empty/g)).toHaveLength(1)
     expectSound(markup)
   })
 
-  it('places the label from the left for an early year', () => {
-    const markup = html(YearStrip, { data: rainData(CG_RAIN_MM, 1993), description: '1993 foi seco.' })
-    expect(markup).toContain('style="padding-left:20%"')
-    expect(markup).toContain('1993: <b class="tg-num">259 mm</b>')
+  it('gives the first year the Tab when the selected one is not drawn', () => {
+    const markup = html(YearBarChart, props({ selected: 1900 }))
+    expect(markup.match(/tabindex="0"/g)).toHaveLength(1)
+    expect(markup).toMatch(/aria-label="1985: [^"]*" tabindex="0"/)
+    expect(markup).not.toContain('tg-ybar--selected')
+  })
+})
+
+describe('YearSummary', () => {
+  it('reads the selected year, its class, its value and how far it is from the mean (Figma 19591:12116)', () => {
+    const markup = html(YearSummary, {
+      year: 1985, tag: createElement(ClassTag, { kind: 'chuvoso', label: 'Chuvoso' }), value: '1.618 mm',
+      text: '106% acima da média histórica da Paraíba', note: 'Ano mais chuvoso', color: '#1f5a6b',
+    })
+    const shown = markup.replace(/<[^>]+>/g, '|').split('|').filter(Boolean)
+    expect(shown).toEqual(['1985', 'Chuvoso', '1.618 mm', '106% acima da média histórica da Paraíba', 'Ano mais chuvoso'])
+    expect(markup).toContain('style="color:#1f5a6b"')
+  })
+
+  it('leaves out the note, the tag and an empty text', () => {
+    const markup = html(YearSummary, { year: 1990, value: 'sem dado', text: '' })
+    expect(markup.replace(/<[^>]+>/g, '|').split('|').filter(Boolean)).toEqual(['1990', 'sem dado'])
+    expect(markup).not.toContain('tg-summary-note')
+  })
+})
+
+describe('RainClassBar', () => {
+  const props = (marker: { valueMm: number; label: string } | null) => ({
+    lowMm: 661.9, highMm: 869.3, minMm: 347, maxMm: 1_618.4,
+    bands: {
+      seco:    { name: 'Seco', range: 'abaixo de 662 mm' },
+      normal:  { name: 'Normal', range: '662 a 869 mm' },
+      chuvoso: { name: 'Chuvoso', range: 'acima de 869 mm' },
+    },
+    marker,
+    description: '2025: seco, 606 mm.',
+  })
+
+  it('draws three equal bands and the year under the dry one (Figma 19591:12116)', () => {
+    const markup = html(RainClassBar, props({ valueMm: 606, label: 'Paraíba: 606 mm' }))
+    const shown = markup.replace(/<[^>]+>/g, '|').split('|').filter(Boolean)
+    expect(shown).toEqual([
+      '2025: seco, 606 mm.', 'Seco', 'abaixo de 662 mm', 'Normal', '662 a 869 mm', 'Chuvoso', 'acima de 869 mm', 'Paraíba: 606 mm',
+    ])
+    for (const kind of ['seco', 'normal', 'chuvoso'] as const) expect(markup).toContain(`background:${RAIN_COLORS[kind]}`)
+    expect(markup).toContain('--at:27.42%')
+    expectSound(markup)
+  })
+
+  it('draws the bands without a pointer when the year has no data', () => {
+    const markup = html(RainClassBar, props(null))
+    expect(markup).not.toContain('tg-class-pointer')
+    expect(markup).toContain('acima de 869 mm')
     expectSound(markup)
   })
 })

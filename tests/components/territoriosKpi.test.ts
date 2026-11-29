@@ -55,6 +55,16 @@ describe('KpiCard', () => {
     expect(html(KpiCard, { ...PARAIBA, size: 'medium' })).toContain('class="territorios-kpi territorios-kpi--medium"')
   })
 
+  it('draws a tab\'s one wide figure as the hero card of the rain and flux frames (Figma 19591:12116)', () => {
+    const markup = html(KpiCard, {
+      size: 'hero', label: 'Paraíba em 2025', value: '606', unit: 'mm', color: '#8f5429',
+      caption: 'de chuva em 2025, 23% abaixo da média histórica da Paraíba',
+    })
+    expect(markup).toContain('class="territorios-kpi territorios-kpi--hero"')
+    expect(markup).toContain('aria-label="606 milímetros"')
+    expect(text(markup)).toBe('Paraíba em 2025 606 mm de chuva em 2025, 23% abaixo da média histórica da Paraíba')
+  })
+
   it('leaves out the unit and the caption it was not given', () => {
     const markup = html(KpiCard, { size: 'medium', label: 'Ano', value: '2025', color: '#2f6f82' })
     expect(markup).toContain('aria-label="2025"')

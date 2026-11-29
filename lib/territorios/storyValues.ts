@@ -442,6 +442,55 @@ export function rainChart(series: TimeSeriesPoint[], territory: TerritoryPayload
   }
 }
 
+/** The values of the years with data, in year order. */
+function measuredMm(data: RainChartData): number[] {
+  return data.years.flatMap((y) => (y.valueMm === null ? [] : [y.valueMm]))
+}
+
+/**
+ * A year's place among the years measured, counted from the end it is
+ * nearer: from the driest when it is at or below their median, else from the
+ * rainiest. Ties share the better place. Null for a year without data.
+ */
+export function rainRank(
+  data: RainChartData,
+  year: number,
+): { position: number; total: number; end: 'seco' | 'chuvoso' } | null {
+  const valueMm = data.years.find((y) => y.year === year)?.valueMm
+  const values = measuredMm(data)
+  if (valueMm === null || valueMm === undefined || values.length === 0) return null
+  const median = quantile([...values].sort((a, b) => a - b), 0.5)
+  const end = valueMm <= median ? 'seco' : 'chuvoso'
+  const ahead = values.filter((v) => (end === 'seco' ? v < valueMm : v > valueMm)).length
+  return { position: ahead + 1, total: values.length, end }
+}
+
+/** How many of the years measured fall in each class: 14, 13 and 14 of 41. */
+export function rainCounts(data: RainChartData): Record<RainYearKind, number> {
+  const counts: Record<RainYearKind, number> = { seco: 0, normal: 0, chuvoso: 0 }
+  for (const y of data.years) if (y.valueMm !== null && y.kind) counts[y.kind] += 1
+  return counts
+}
+
+/** The rainiest year, the earliest on a tie: the default year of the rain chart. */
+export function rainiestYear(data: RainChartData): number {
+  let best: { year: number; valueMm: number } | null = null
+  for (const y of data.years) {
+    if (y.valueMm !== null && (best === null || y.valueMm > best.valueMm)) best = { year: y.year, valueMm: y.valueMm }
+  }
+  return best?.year ?? data.highlightYear
+}
+
+/**
+ * The first and last years with data: the period the mean covers, and the
+ * bars run. A year missing at either end (2025 not yet in CHIRPS) narrows it.
+ */
+export function rainPeriod(data: RainChartData): { first: number; last: number } {
+  const measured = data.years.filter((y) => y.valueMm !== null)
+  if (measured.length === 0) return { first: RAIN_FIRST_YEAR, last: RAIN_LAST_YEAR }
+  return { first: measured[0].year, last: measured[measured.length - 1].year }
+}
+
 const NICE_STEPS = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]
 
 /**

@@ -8,6 +8,7 @@ import {
   LAND_USE_COLORS,
   MARK_OUTLINE_COLOR,
   RAIN_COLORS,
+  RAIN_FIGURE_COLORS,
   REFERENCE_COLOR,
   SHARE_OUTSIDE_COLOR,
   STEP_COLORS,
@@ -166,6 +167,23 @@ describe('Territórios palette', () => {
       removal:  { text: '#1b6464', fill: '#e0f1f1', border: '#2a8f8f' },
       emission: { text: '#8f2a20', fill: '#f8e5e2', border: '#c0392b' },
     })
+  })
+
+  it('takes the rain classes and the rain figures of the handoff', () => {
+    // The spec's "Charts", and the cards of Figma 19591:12116.
+    expect(RAIN_COLORS).toEqual({ seco: '#b8794a', normal: '#8fa3ab', chuvoso: '#2f6f82' })
+    expect(RAIN_FIGURE_COLORS).toEqual({ mean: '#001d27', rank: '#587c22' })
+  })
+
+  it('reads the rain figures at 3:1 on the page, and each rain class number at text contrast', () => {
+    // 36 px bold numbers: large text.
+    for (const [name, color] of Object.entries(RAIN_FIGURE_COLORS)) {
+      expect(contrast(color, SURFACE_COLOR), `${name} on the page`).toBeGreaterThanOrEqual(3)
+    }
+    // The year's figure takes its class tag's text color, and the summary's 20 px value too.
+    for (const kind of ['seco', 'normal', 'chuvoso'] as const) {
+      expect(contrast(CLASS_TAG_COLORS[kind].text, SURFACE_COLOR), kind).toBeGreaterThanOrEqual(4.5)
+    }
   })
 
   it('reads each counter at 3:1 on the page', () => {

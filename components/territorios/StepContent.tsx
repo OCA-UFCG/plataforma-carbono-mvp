@@ -6,17 +6,18 @@ import StepChart from './StepChart'
 import { useStoryScript } from './StoryScriptContext'
 import type { ThemeLoad } from './ThemeStep'
 import StepFigure from './charts/StepFigure'
+import ClassTag from './kpi/ClassTag'
 import CountCard, { type CountCardProps } from './kpi/CountCard'
 import KpiCard from './kpi/KpiCard'
 import ShareBar from './kpi/ShareBar'
 import StatTile from './kpi/StatTile'
-import { STEP_COLORS } from '@/config/territorios/palette'
+import { CLASS_TAG_COLORS, RAIN_FIGURE_COLORS, STEP_COLORS } from '@/config/territorios/palette'
 import { STEP_LABELS, type TerritoryType } from '@/config/territorios/story'
 import { FEMININE_TYPES, TERRITORY_SCRIPT, UI, type StoryScript } from '@/config/territorios/storyScript'
-import { stepAnswer, territoryIndicators } from '@/lib/territorios/storyText'
+import { rainCards, stepAnswer, territoryIndicators } from '@/lib/territorios/storyText'
 import { areaParts, formatNumber } from '@/lib/territorios/storyValues'
 import { isPartial, scopePhrase, territoryNames } from '@/lib/territorios/territoryNames'
-import type { StepId, TerritoryPayload } from '@/types/territorios'
+import type { StepId, TerritoryPayload, ThemeResponse } from '@/types/territorios'
 
 const COMMUNITY_KINDS: CountCardProps['kind'][] = ['indigenous', 'quilombola', 'settlement']
 
@@ -79,6 +80,58 @@ function TerritoryBody({ territory, type, script, color }: {
   )
 }
 
+/**
+ * The Chuva tab (Figma 19591:12116, 19591:13013): the last year's card with
+ * its class, the means of the territory and of the Caatinga and the year's
+ * rank, then the classes and the year-by-year chart (StepChart). Without the
+ * series, or without the last year, the answer says so in place of the cards
+ * it would fill.
+ */
+function RainBody({ territory, type, response, script }: {
+  territory: TerritoryPayload
+  type:      TerritoryType
+  response:  ThemeResponse | undefined
+  script:    StoryScript
+}) {
+  const input = { territory, type, response, script }
+  const { sentence } = stepAnswer('chuva', input)
+  const cards = rainCards(input)
+  const missing = sentence && <p className="territorios-resposta-frase">{sentence}</p>
+  if (!cards) return <div className="territorios-resposta">{missing}</div>
+
+  const { year, stats } = cards
+  return (
+    <div className="territorios-kpis">
+      {missing}
+      {year && (
+        <KpiCard
+          size="hero"
+          label={year.label}
+          tag={<ClassTag kind={year.kind} label={year.tag} />}
+          value={year.value}
+          unit={year.unit}
+          caption={year.caption}
+          color={CLASS_TAG_COLORS[year.kind].text}
+        />
+      )}
+      <div className="territorios-kpi-linha">
+        {stats.map((stat) => (
+          <KpiCard
+            key={stat.key}
+            size="medium"
+            label={stat.label}
+            value={stat.value}
+            unit={stat.unit}
+            caption={stat.caption}
+            color={stat.key === 'rank' ? RAIN_FIGURE_COLORS.rank : RAIN_FIGURE_COLORS.mean}
+          />
+        ))}
+      </div>
+      {response && <StepChart theme="chuva" response={response} territory={territory} type={type} />}
+    </div>
+  )
+}
+
 export interface StepContentProps {
   step:      StepId
   territory: TerritoryPayload
@@ -124,6 +177,8 @@ export default function StepContent({
     )
   } else if (step === 'territorio') {
     body = <TerritoryBody territory={territory} type={type} script={script} color={color} />
+  } else if (step === 'chuva') {
+    body = <RainBody territory={territory} type={type} response={response} script={script} />
   } else {
     const answer = stepAnswer(step, { territory, type, response, script })
     body = (

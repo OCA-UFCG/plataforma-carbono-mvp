@@ -287,6 +287,36 @@ const RAIN: ThemeResponse = {
   data: { theme: 'chuva', series: Array.from({ length: 41 }, (_, i) => ({ date: `${1985 + i}-01-01`, value: 500 + 10 * i })) },
 }
 
+/** A territory's rain, one value a year from 1985. */
+function rain(values: (number | null)[]): ThemeResponse {
+  return { ...RAIN, data: { theme: 'chuva', series: values.map((value, i) => ({ date: `${1985 + i}-01-01`, value })) } }
+}
+
+// Paraíba and Campina Grande, 1985 to 2025, as the API returned them on
+// 2026-11-27: the series the two Chuva frames draw (Figma 19591:12116, 19591:13013).
+const PB_RAIN_MM = [
+  1618.38, 1140.12, 631.43, 875.86, 1043.28, 487.26, 730.21, 706.04, 346.95, 929.05,
+  873.66, 916.29, 736.25, 392.12, 656.07, 996.9, 602.7, 860.6, 693.66, 1004.2,
+  673.68, 824.76, 692.53, 1115.06, 1159.53, 748.87, 1074.95, 397.9, 651.63, 640.73,
+  519.18, 582.13, 624.87, 751.14, 719.99, 1059.04, 585.31, 1009.8, 785.27, 823.13,
+  606.02,
+]
+const CG_RAIN_MM = [
+  1063.28, 879.7, 520.13, 805.66, 735.13, 433.02, 584.33, 539.36, 298.83, 682.63,
+  595.42, 696.61, 549.23, 296.99, 477.98, 955.53, 621.54, 636.68, 570.0, 912.09,
+  588.54, 509.11, 610.32, 765.58, 792.4, 687.48, 1081.6, 428.7, 561.46, 523.93,
+  409.86, 485.75, 464.96, 585.16, 570.77, 751.34, 425.54, 793.47, 620.18, 675.78,
+  447.03,
+]
+
+/** The Caatinga's mean rain, 1985 to 2025 (precomputed.json). */
+const RAIN_BIOME: BiomeReference = { ...NO_BIOME, rainMeanMm: 767.26 }
+const PARAIBA_RAIN_PAYLOAD: TerritoryPayload = { ...PARAIBA, biome: RAIN_BIOME }
+const CAMPINA_GRANDE_RAIN_PAYLOAD: TerritoryPayload = { ...CAMPINA_GRANDE, biome: RAIN_BIOME }
+
+/** The text as read, tags dropped without a break: "<b>14 anos</b> foram secos" reads "14 anos foram secos". */
+const plainText = (markup: string) => markup.replace(/<[^>]+>/g, '')
+
 describe('ThemeStep', () => {
   it('titles the territory tab with its name over its question, then its cards, then the Caatinga Interativa box', () => {
     const markup = html(ThemeStep, { ...STEP, step: 'territorio' })
@@ -428,6 +458,113 @@ describe('ThemeStep', () => {
   it('asks the question an editor wrote, with its year filled', () => {
     const copy = { ...territoriosCopyDefaults(), chuva: copyFromEntry(TERRITORIOS_COPY.chuva, { pergunta: 'Choveu em {anoFinal}?' }) }
     expect(html(ThemeStep, { ...STEP, step: 'chuva' }, copy)).toContain('Choveu em 2025?')
+  })
+
+  it('lays out the rain of Paraíba as Figma 19591:12116 draws it', () => {
+    const markup = html(ThemeStep, {
+      ...STEP, territory: PARAIBA_RAIN_PAYLOAD, type: typeOf('estado'), step: 'chuva', load: { kind: 'ready', response: rain(PB_RAIN_MM) },
+    })
+    expectInOrder(markup, [
+      'Paraíba em 2025', 'Ano seco', '606', 'mm', 'de chuva em 2025, 23% abaixo da média histórica da Paraíba',
+      'Média histórica', '787', 'mm', 'chuva média por ano da Paraíba dentro da Caatinga, de 1985 a 2025',
+      'Média histórica da Caatinga', '767', 'mm', 'a média daqui é próxima à do bioma',
+      'Posição de 2025', '9º', 'mais seco entre os 41 anos medidos',
+      'Como esse ano é classificado?',
+      'Cada ano é comparado com os outros anos da Paraíba: os 14 mais secos são classificados como secos, os 13 do meio como normais e os 14 mais chuvosos como chuvosos.',
+      'Seco', 'abaixo de 662 mm', 'Normal', '662 a 869 mm', 'Chuvoso', 'acima de 869 mm', 'Paraíba: 606 mm',
+      'Como foi a chuva ano a ano?', 'Cada barra é um ano, de 1985 a 2025.',
+      '1985', 'Chuvoso', '1.618 mm', '106% acima da média histórica da Paraíba', 'Ano mais chuvoso',
+    ])
+    const shown = plainText(markup)
+    expect(shown).toContain('Média histórica da Paraíba na Caatinga: 787 mm')
+    expect(shown).toContain('14 anos foram secos')
+    expect(shown).toContain('13 anos foram normais')
+    expect(shown).toContain('14 anos foram chuvosos')
+    // The year's figure in its class's color, the rank in the frame's green, read in words.
+    expect(markup).toContain('style="color:#8f5429" role="img" aria-label="606 milímetros"')
+    expect(markup).toContain('style="color:#587c22" role="img" aria-label="9º"')
+    // The rainiest year is the chart's default, outlined, and the one Tab reaches.
+    expect(markup).toMatch(/class="tg-ybar tg-ybar--selected"[^>]*aria-label="1985: 1.618 mm, chuvoso" tabindex="0"/)
+    expect(markup.match(/role="img" aria-label="\d{4}: /g)).toHaveLength(41)
+    // The bars' group is named by its question, the keys read after it.
+    const labelledBy = /<div role="group" aria-labelledby="([^"]+)"/.exec(markup)![1]
+    expect(markup).toContain(`<h4 id="${labelledBy}" class="tg-section-title">Como foi a chuva ano a ano?</h4>`)
+    // The old answer, strip and chart titles are not drawn in the frames.
+    expect(markup).not.toContain('A chuva ficou')
+    expect(markup).not.toContain('Como foi a classificação ao longo do tempo?')
+    expect(markup).not.toContain('tg-strip')
+    expect(markup).not.toMatch(/NaN|undefined|Infinity/)
+  })
+
+  it('lays out the rain of Campina Grande as Figma 19591:13013 draws it', () => {
+    const markup = html(ThemeStep, {
+      ...STEP, territory: CAMPINA_GRANDE_RAIN_PAYLOAD, step: 'chuva', load: { kind: 'ready', response: rain(CG_RAIN_MM) },
+    })
+    expectInOrder(markup, [
+      'Campina Grande em 2025', 'Ano seco', '447', 'mm', 'de chuva em 2025, 28% abaixo da média histórica de Campina Grande',
+      'Média histórica', '625', 'chuva média por ano de Campina Grande dentro da Caatinga, de 1985 a 2025',
+      'Média histórica da Caatinga', '767', 'a média daqui é menor que a do bioma',
+      'Posição de 2025', '7º', 'mais seco entre os 41 anos medidos',
+      'Cada ano é comparado com os outros anos de Campina Grande:',
+      'abaixo de 543 mm', '543 a 680 mm', 'acima de 680 mm', 'Campina Grande: 447 mm',
+      '2011', 'Chuvoso', '1.082 mm', '73% acima da média histórica de Campina Grande', 'Ano mais chuvoso',
+    ])
+    expect(plainText(markup)).toContain('Média histórica de Campina Grande na Caatinga: 625 mm')
+  })
+
+  it('does not place a municipality crossing the biome edge "dentro da Caatinga", since it is measured whole', () => {
+    const crossing = { ...CAMPINA_GRANDE_RAIN_PAYLOAD, caatingaSharePct: 60 }
+    const markup = html(ThemeStep, { ...STEP, territory: crossing, step: 'chuva', load: { kind: 'ready', response: rain(CG_RAIN_MM) } })
+    expect(markup).toContain('chuva média por ano de Campina Grande, de 1985 a 2025')
+    expect(plainText(markup)).toContain('Média histórica de Campina Grande: 625 mm')
+    expect(markup).not.toContain('dentro da Caatinga')
+    expect(markup).not.toContain('na Caatinga:')
+  })
+
+  it('says "sem dado" where CHIRPS has no pixel, with no card and no chart', () => {
+    const none: ThemeResponse = { ...rain(PB_RAIN_MM), status: 'no_pixels', data: null }
+    const markup = html(ThemeStep, { ...STEP, territory: PARAIBA_RAIN_PAYLOAD, type: typeOf('estado'), step: 'chuva', load: { kind: 'ready', response: none } })
+    expect(markup).toContain('Sem dado de chuva aqui.')
+    expect(markup).not.toContain('territorios-kpi')
+    expect(markup).not.toContain('role="group"')
+    expect(markup).not.toContain('Como foi a chuva ano a ano?')
+    expect(markup).not.toContain('Como esse ano é classificado?')
+    // The box and the source still close the tab.
+    expect(markup).toContain('Fonte dos dados: CHIRPS v3 (Funk et al., 2026)')
+  })
+
+  it('keeps the series and the means when 2025 has no data, saying so in place of the year\'s cards', () => {
+    const values = [...PB_RAIN_MM.slice(0, -1), null]
+    const markup = html(ThemeStep, {
+      ...STEP, territory: PARAIBA_RAIN_PAYLOAD, type: typeOf('estado'), step: 'chuva', load: { kind: 'ready', response: rain(values) },
+    })
+    expectInOrder(markup, [
+      'Sem dado de 2025 aqui.',
+      'Média histórica', 'chuva média por ano da Paraíba dentro da Caatinga, de 1985 a 2024',
+      'Média histórica da Caatinga',
+      'Como esse ano é classificado?', 'Seco', 'Normal', 'Chuvoso',
+      'Como foi a chuva ano a ano?', 'Cada barra é um ano, de 1985 a 2024.', '1985',
+    ])
+    expect(markup).not.toContain('Paraíba em 2025')
+    expect(markup).not.toContain('Posição de 2025')
+    expect(markup).not.toContain('tg-class-pointer')
+    expect(markup).not.toMatch(/NaN|undefined|Infinity/)
+  })
+
+  it('gives the biome its own rain, with no card comparing the Caatinga with itself', () => {
+    const markup = html(ThemeStep, {
+      ...STEP, territory: { ...BIOMA, biome: RAIN_BIOME }, type: typeOf('bioma'), step: 'chuva', load: { kind: 'ready', response: rain(PB_RAIN_MM) },
+    })
+    expectInOrder(markup, [
+      'Caatinga em 2025', 'Ano seco', '606',
+      'Média histórica', '787', 'chuva média por ano da Caatinga, de 1985 a 2025',
+      'Posição de 2025', '9º',
+      'Cada ano é comparado com os outros anos da Caatinga:', 'Caatinga: 606 mm',
+    ])
+    expect(markup).not.toContain('<p class="territorios-kpi-rotulo">Média histórica da Caatinga</p>')
+    expect(markup).not.toContain('do bioma')
+    expect(markup).not.toContain('dentro da Caatinga')
+    expect(plainText(markup)).toContain('Média histórica da Caatinga: 787 mm')
   })
 
   it('keeps the land use answer when the yearly series failed, without its chart', () => {

@@ -356,106 +356,256 @@
   border-top-style: dashed;
 }
 
-/* YearStrip */
+/* The redesigned tabs' charts (Figma 19591:12116): each under its question,
+   Rubik Medium 16/24, and the line that says how to read it, 14/20. The
+   parts of a chart sit 8 apart; the class bar 4 under its text. */
 
-.tg-strip-box {
-  container: tg-strip / inline-size;
-  margin-top: 8px;
+.tg-section {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
 }
 
-.tg-strip-cells {
+.tg-section--class {
+  gap: 4px;
+}
+
+.tg-section-head {
+  display: grid;
+}
+
+.tg-section-title {
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 24px;
+  color: var(--bg-texto-primario, #001d27);
+}
+
+.tg-section-text {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--foreground, #292829);
+}
+
+/* YearSummary: the selected year over its chart, one row 48 high, the note
+   pushed to the right end. Numbers in the figures face, as the cards'. */
+
+.tg-summary {
   display: flex;
-  align-items: flex-end;
-  gap: 2px;
-  height: 72px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid var(--bg-borda, #526f78);
+  border-radius: var(--radius, 8px);
+  background: var(--bg-fundo, #fefefb);
+}
+
+.tg-summary-year,
+.tg-summary-value {
+  font-family: var(--font-figures, var(--font-display)), var(--font-sans), sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 24px;
+  color: var(--bg-texto-primario, #001d27);
+}
+
+.tg-summary-text {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--foreground, #292829);
+}
+
+.tg-summary-note {
+  margin-left: auto;
+  font-family: var(--font-ui, 'Inter'), sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 20px;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--am-400, #526f78);
+}
+
+/* YearBarChart: the value axis 36 wide and 8 from the plot, the plot 216
+   high under 14 for its top label, the years 30 under it (Figma 19591:13013,
+   "gráfico", 754 × 260). */
+
+.tg-ybars {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  grid-template-rows: 216px 30px;
+  column-gap: 8px;
+  padding: 14px 6px 0 0;
+  font-family: var(--font-ui, 'Inter'), sans-serif;
+  font-size: 11px;
+  line-height: 13px;
+  color: var(--am-400, #526f78);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.tg-ybars-axis {
+  position: relative;
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.tg-ybars-axis span {
+  position: absolute;
+  right: 0;
+  transform: translateY(50%);
+  white-space: nowrap;
+}
+
+.tg-ybars-plot {
+  position: relative;
+  grid-column: 2;
+  grid-row: 1;
   border-bottom: 1px solid var(--am-400, #526f78);
 }
 
-@container tg-strip (max-width: 359px) {
-  .tg-strip-cells {
-    gap: 1px;
-  }
+.tg-ybars-grid {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--am-100, #e6eaeb);
+  transform: translateY(50%);
 }
 
-.tg-cell {
+.tg-ybars-bars {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+
+/* A year's column, the whole height of the plot, so the pointer selects it
+   anywhere above its bar; the bar is 72% of it, centred. */
+.tg-ybar {
   position: relative;
   flex: 1 1 0;
   min-width: 0;
-  height: var(--h, 100%);
-  border-radius: 2px 2px 0 0;
-  transition: height 120ms ease-out;
+  cursor: pointer;
 }
 
-/* Hovered, the bar grows a little and a balloon over it gives the year. */
-.tg-cell:hover {
-  z-index: 1;
-  height: calc(var(--h, 100%) + 6px);
+.tg-ybar:focus {
+  outline: none;
 }
 
-.tg-cell::before,
-.tg-cell::after {
+.tg-ybar-fill,
+.tg-ybar--empty::before {
   position: absolute;
-  bottom: calc(100% + 4px);
-  visibility: hidden;
+  bottom: 0;
+  left: 14%;
+  right: 14%;
+}
+
+.tg-ybar-fill {
+  height: var(--h, 0%);
+}
+
+/* A year without data keeps its place: a dashed stub on the axis. */
+.tg-ybar--empty::before {
+  content: '';
+  height: 6px;
+  border: 1px dashed var(--am-400, #526f78);
+  border-bottom: 0;
+}
+
+/* The selected year, and the focused one: a 2 px outline across the bar's
+   edge, as the frame strokes it. */
+.tg-ybar--selected .tg-ybar-fill,
+.tg-ybar:focus-visible .tg-ybar-fill,
+.tg-ybar--empty.tg-ybar--selected::before,
+.tg-ybar--empty:focus-visible::before {
+  outline: 2px solid var(--bg-texto-primario, #001d27);
+  outline-offset: -1px;
+}
+
+/* ▼ 10 × 6, 3 over the outline. */
+.tg-ybar-pointer {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--h, 0%) + 4px);
+  width: 0;
+  height: 0;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 6px solid var(--bg-texto-primario, #001d27);
+  transform: translateX(-50%);
   pointer-events: none;
 }
 
-.tg-cell::before {
-  content: '';
-  left: 50%;
-  transform: translateX(-50%);
-  border: 5px solid transparent;
-  border-top-color: var(--bg-texto-primario, #001d27);
+.tg-ybar--empty .tg-ybar-pointer {
+  bottom: 10px;
 }
 
-.tg-cell::after {
-  content: attr(data-tip);
-  left: 50%;
-  transform: translateX(-50%);
-  margin-bottom: 10px;
-  padding: 4px 8px;
-  border-radius: 4px;
-  background: var(--bg-texto-primario, #001d27);
-  color: #fff;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 18px;
-  white-space: nowrap;
-  font-variant-numeric: lining-nums tabular-nums;
-}
-
-.tg-cell--tip-start::after {
+/* The mean over the bars: 1,5 px, dashes of 5 with gaps of 4. */
+.tg-ybars-mean {
+  position: absolute;
   left: 0;
-  transform: none;
-}
-
-.tg-cell--tip-end::after {
   right: 0;
-  left: auto;
-  transform: none;
+  height: 1.5px;
+  background: repeating-linear-gradient(to right, var(--bg-texto-primario, #001d27) 0 5px, transparent 5px 9px);
+  transform: translateY(50%);
+  pointer-events: none;
 }
 
-.tg-cell:hover::before,
-.tg-cell:hover::after {
-  visibility: visible;
+/* Every fifth year under its bar, with a 4 px tick. */
+.tg-ybars-years {
+  position: relative;
+  grid-column: 2;
+  grid-row: 2;
 }
 
-.tg-cell--empty {
-  border: 1px dashed var(--am-400, #526f78);
+.tg-ybars-years span {
+  position: absolute;
+  top: 7px;
+  transform: translateX(-50%);
+  white-space: nowrap;
 }
 
-.tg-cell--highlight {
-  outline: 2px solid var(--bg-texto-primario, #001d27);
-  outline-offset: 1px;
+.tg-ybars-years span::before {
+  content: '';
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  width: 1px;
+  height: 4px;
+  background: var(--am-400, #526f78);
 }
 
-.tg-strip-ends {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 6px;
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--am-400, #526f78);
+/* The legend under the chart: the mean's line and the three classes, each
+   label Medium in the ink and the rest Regular. */
+.tg-ybars-legend {
+  gap: 8px 20px;
+  margin: 0;
+  color: var(--foreground, #292829);
+}
+
+.tg-ybars-legend li {
+  align-items: center;
+}
+
+.tg-ybars-legend b {
+  font-weight: 500;
+  color: var(--bg-texto-primario, #001d27);
+}
+
+.tg-ybars-legend .tg-swatch {
+  width: 14px;
+  height: 14px;
+  margin-top: 0;
+  border-radius: 3px;
+}
+
+.tg-ybars-legend-mean {
+  flex: none;
+  width: 20px;
+  height: 2px;
+  background: var(--bg-texto-primario, #001d27);
 }
 
 /* YearBars */
@@ -565,21 +715,29 @@
   top: 4px;
 }
 
-/* Rain class bar (RainClassBar): three equal bands with their limits above,
-   and a pointer under the year's place. */
+/* Rain class bar (RainClassBar, Figma 19591:12116): the three classes named
+   over three equal bands, the bar 14 high inside a 1 px outline, and under
+   it a pointer at the year with its rain. */
 
 .tg-class-bands {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
-  margin-bottom: 6px;
+  margin-bottom: 8px;
 }
 
 .tg-class-band {
   display: grid;
+  gap: 1px;
   margin: 0;
-  font-size: 12px;
-  line-height: 16px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--foreground, #292829);
+}
+
+.tg-class-name {
+  font-weight: 500;
+  color: var(--bg-texto-primario, #001d27);
 }
 
 .tg-class-band--normal {
@@ -593,9 +751,10 @@
 .tg-class-track {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  height: 12px;
-  border-radius: 6px;
+  height: 14px;
   overflow: hidden;
+  border: 1px solid var(--bg-borda, #526f78);
+  border-radius: 7px;
 }
 
 .tg-class-segment {
@@ -604,31 +763,41 @@
 
 .tg-class-marker {
   position: relative;
-  height: 40px;
+  height: 38px;
 }
 
-/* The pointer and its label sit at --at, the label kept inside the bar. */
+.tg-class-at {
+  position: absolute;
+  inset: 0;
+}
+
+/* ▲ 12 × 9, 3 under the bar, at the year's place. */
 .tg-class-pointer {
   position: absolute;
-  top: 4px;
+  top: 3px;
   left: clamp(6px, var(--at), calc(100% - 6px));
   width: 0;
   height: 0;
   border-left: 6px solid transparent;
   border-right: 6px solid transparent;
-  border-bottom: 8px solid var(--bg-texto-primario, #001d27);
+  border-bottom: 9px solid var(--bg-texto-primario, #001d27);
   transform: translateX(-50%);
 }
 
+/* The label shifted by the share of its own width that the pointer has of
+   the bar's: from the left edge at 0%, centred at 50%, ending at the right
+   edge at 100%, so it never leaves the bar. */
 .tg-class-label {
   position: absolute;
   top: 16px;
-  left: clamp(40px, var(--at), calc(100% - 40px));
-  transform: translateX(-50%);
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 600;
+  left: var(--at);
+  transform: translateX(calc(-1 * var(--at)));
+  font-family: var(--font-ui, 'Inter'), sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
   white-space: nowrap;
+  color: var(--bg-texto-primario, #001d27);
 }
 
 /* Two bars on one scale (PairBars): name, track, value. */
