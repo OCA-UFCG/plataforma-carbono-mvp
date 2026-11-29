@@ -5,20 +5,19 @@
 import type { ReactNode } from 'react'
 import '@/app/territorios-graficos.css'
 
-export default function Section({ title, text, level, className, headingId, children }: {
+export default function Section({ title, text, className, headingId, children }: {
   title:      string
   text:       string
-  level:      4 | 5
   className?: string
   /** For a chart that names itself by its question. */
   headingId?: string
   children:   ReactNode
 }) {
-  const Heading = level === 4 ? 'h4' : 'h5'
+  // Under the tab's title, an h3 on the screen and on the A4 sheet.
   return (
     <div className={className ? `tg-section ${className}` : 'tg-section'}>
       <div className="tg-section-head">
-        <Heading id={headingId} className="tg-section-title">{title}</Heading>
+        <h4 id={headingId} className="tg-section-title">{title}</h4>
         <p className="tg-section-text">{text}</p>
       </div>
       {children}

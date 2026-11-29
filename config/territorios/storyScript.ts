@@ -75,6 +75,48 @@ export const UI = {
   comparatorShare:   (share: string) => `${share} vegetação nativa`,
 } as const
 
+/**
+ * "Baixar" and its A4 sheets (Figma 19591:11849, "Baixar (menu suspenso)";
+ * the A4 frames 19591:15361–16024 and their notes, 19591:17198).
+ */
+export const SHEET_SCRIPT = {
+  menu:        'O que baixar',
+  thisTab:     'Só esta aba',
+  /** "Chuva · 1 página". */
+  thisTabNote: (tab: string) => `${tab} · 1 página`,
+  allTabs:     'Todas as abas',
+  allTabsNote: (count: number) => `${count} páginas A4 em um único arquivo`,
+  dialog:      'Painel em PDF',
+  print:       'Baixar PDF',
+  /** Spoken once "Baixar PDF" can be pressed, every sheet settled. */
+  ready:       'Folhas prontas para baixar em PDF.',
+  close:       'Fechar',
+  /** The sheet's header, uppercase on paper. */
+  brand:       'Caativar',
+  /** "Painel do recorte territorial · 29/11/2026", the day the sheet was made. */
+  dated:       (date: string) => `Painel do recorte territorial · ${date}`,
+  north:       'N',
+  /** "100 km", "0,5 km". */
+  scale:       (km: number) => `${km.toLocaleString('pt-BR', { maximumFractionDigits: 3 })} km`,
+  /**
+   * The map's one swatch, on the sheet's outline and on the Território tab's
+   * map (analysedAreaLabel): the area every figure measured, inside the biome
+   * when the territory was clipped to it (Figma 19591:15361, 19591:12020),
+   * the whole of it for the biome and a municipality crossing its edge.
+   */
+  insideBiome: 'Dentro da Caatinga (analisada)',
+  analysed:    'Área analisada',
+  /** A land use map's year and its native vegetation (Figma 19591:15586): "69% vegetação". */
+  yearShare:   (share: string) => `${share} vegetação`,
+  /**
+   * The note under the source: the sheet draws the territory's real outline
+   * alone (spec, "Calls made by the plan" 6), and the tab's map with its data
+   * is on the screen the link opens.
+   */
+  mapNote:      'Contorno real.',
+  themeMapNote: 'Contorno real. O mapa com os dados fica no endereço abaixo.',
+} as const
+
 const TWO_FINGERS = 'Use dois dedos para mover o mapa'
 
 /** MapLibre's control strings. */

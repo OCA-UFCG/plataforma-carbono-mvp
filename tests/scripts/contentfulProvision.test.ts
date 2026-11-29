@@ -239,6 +239,19 @@ describe('the provisioned institutional copy', () => {
     }
   })
 
+  // Contentful refuses a content type whose description runs past 500
+  // characters or whose field name runs past 50 (422 "size"), and only the
+  // space says so: the provisioning stops at that type.
+  it('keeps every description and field name within the sizes Contentful accepts', () => {
+    for (const type of CONTENT_TYPES) {
+      expect(type.description.length, type.id).toBeLessThanOrEqual(500)
+
+      for (const field of type.fields) {
+        expect(field.name.length, `${type.id}.${field.id}`).toBeLessThanOrEqual(50)
+      }
+    }
+  })
+
   // Contentful opens a Text field in its Markdown editor unless told
   // otherwise, and the pages render none of its formatting.
   it('edits every copy field in a plain box with a hint of how it is read', () => {

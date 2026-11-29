@@ -10,19 +10,32 @@ import type { TerritoryNames } from '@/lib/territorios/territoryNames'
 import type { StepId } from '@/types/territorios'
 
 export interface CaatingaInterativaProps {
-  step:  StepId
-  names: TerritoryNames
+  step:     StepId
+  names:    TerritoryNames
+  /** An A4 sheet keeps the question and its text alone; its footer names the source. */
+  variant?: 'screen' | 'sheet'
 }
 
 /**
  * The box that closes every tab (Figma 19591:12088; spec, "Content column"):
  * why the theme matters, the glossary term behind it and a button opening
- * that term in the Glossário, then the source of the tab's data.
+ * that term in the Glossário, then the source of the tab's data. An A4 sheet
+ * closes on "Por que importa?" instead, the box's question and text under a
+ * rule, without the term or the button (Figma 19591:17198, note 6).
  */
-export default function CaatingaInterativa({ step, names }: CaatingaInterativaProps) {
+export default function CaatingaInterativa({ step, names, variant = 'screen' }: CaatingaInterativaProps) {
   const script = useStoryScript()
   const drawer = script.drawer[step]
   const slug = GLOSSARY_SLUGS[step]
+
+  if (variant === 'sheet') {
+    return (
+      <div className="territorios-folha-porque">
+        <h4 className="territorios-folha-porque-titulo">{drawer.title}</h4>
+        <p className="territorios-folha-porque-texto">{script.drawerText(step, names)}</p>
+      </div>
+    )
+  }
 
   return (
     <div className="territorios-interativa-bloco">

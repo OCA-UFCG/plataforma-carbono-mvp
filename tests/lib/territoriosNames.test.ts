@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { TERRITORY_TYPES, type TerritoryType } from '@/config/territorios/story'
 import { listFeicoes } from '@/lib/mapa/recorteRegistry'
-import { bandSubtitle, bandTitle, isPartial, scopeOfPhrase, scopePhrase, territoryNames } from '@/lib/territorios/territoryNames'
+import { analysedAreaLabel, bandSubtitle, bandTitle, isPartial, scopeOfPhrase, scopePhrase, territoryNames } from '@/lib/territorios/territoryNames'
 import type { BiomeReference, TerritoryPayload, TerritoryTypeId } from '@/types/territorios'
 
 const typeOf = (id: TerritoryTypeId): TerritoryType => TERRITORY_TYPES.find((t) => t.id === id)!
@@ -155,5 +155,18 @@ describe('bandSubtitle', () => {
     for (const f of listFeicoes('estados')) {
       expect(bandSubtitle(payload({ featureName: f.name }), estado), f.name).toMatch(/^Recorte [a-z]+ dentro da Caatinga$/)
     }
+  })
+})
+
+// The Território tab's map legend and the A4 sheets' (Figma 19591:12020, 19591:15361).
+describe('analysedAreaLabel', () => {
+  it('names the fill "Dentro da Caatinga (analisada)" where every figure was measured inside the biome', () => {
+    expect(analysedAreaLabel(paraiba, estado)).toBe('Dentro da Caatinga (analisada)')
+    expect(analysedAreaLabel(campinaGrande, municipio)).toBe('Dentro da Caatinga (analisada)')
+  })
+
+  it('names it "Área analisada" on the biome and on a municipality crossing its edge, measured whole', () => {
+    expect(analysedAreaLabel(bioma, biomaType)).toBe('Área analisada')
+    expect(analysedAreaLabel({ ...campinaGrande, caatingaSharePct: 60 }, municipio)).toBe('Área analisada')
   })
 })

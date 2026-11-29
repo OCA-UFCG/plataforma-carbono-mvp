@@ -6,6 +6,7 @@
 import { clippedToBiome, type TerritoryType } from '@/config/territorios/story'
 import {
   FEMININE_TYPES,
+  SHEET_SCRIPT,
   STATE_ARTICLE,
   STATE_DEMONYM,
   STATE_LOCATIVE,
@@ -94,6 +95,16 @@ export function measuredInsideBiome(territory: TerritoryPayload, type: Territory
   if (isBioma(type)) return false
   if (clippedToBiome(type)) return true
   return territory.caatingaSharePct !== null && wholeInside(territory.caatingaSharePct)
+}
+
+/**
+ * The legend of the territory's fill, on the Território tab's map and on the
+ * A4 sheets' outline (Figma 19591:12020, 19591:15361): "Dentro da Caatinga
+ * (analisada)" where every figure was measured inside the biome, "Área
+ * analisada" for the bioma and a municipality crossing its edge.
+ */
+export function analysedAreaLabel(territory: TerritoryPayload, type: TerritoryType): string {
+  return measuredInsideBiome(territory, type) ? SHEET_SCRIPT.insideBiome : SHEET_SCRIPT.analysed
 }
 
 /** "na parte analisada" when partial, else "no município", "no estado", "na terra indígena", "no território quilombola", "no assentamento", "no bioma". */

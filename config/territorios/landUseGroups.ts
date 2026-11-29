@@ -15,7 +15,7 @@ export interface LandUseGroup {
   label:  string
   codes:  number[]
   color:  string
-  /** Counts as "vegetação nativa" in the sentences and the summary. */
+  /** Counts as "vegetação nativa" in the cards, the year-by-year series and the map's comparator. */
   native: boolean
 }
 

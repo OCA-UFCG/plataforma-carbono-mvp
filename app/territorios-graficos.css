@@ -49,20 +49,12 @@
   font-variant-numeric: lining-nums tabular-nums;
 }
 
-.tg-muted {
-  color: var(--am-400, #526f78);
-}
-
 .tg-swatch {
   display: inline-block;
   flex: none;
   width: 12px;
   height: 12px;
   border-radius: 2px;
-}
-
-.tg-swatch--empty {
-  border: 1px dashed var(--am-400, #526f78);
 }
 
 .tg-legend {

@@ -15,7 +15,7 @@ import ThemeStep from '@/components/territorios/ThemeStep'
 import { TERRITORY_TYPES, type TerritoryType } from '@/config/territorios/story'
 import { copyFromEntry } from '@/lib/content/site/model'
 import { TERRITORIOS_COPY, territoriosCopyDefaults, type TerritoriosCopy } from '@/lib/content/territorios'
-import { themeLegend } from '@/lib/territorios/mapStyle'
+import { territoryLegend, themeLegend } from '@/lib/territorios/mapStyle'
 import type { BiomeReference, TerritoryPayload, TerritoryTypeId, ThemeData, ThemeResponse } from '@/types/territorios'
 
 // The panels read the story's words from the provider the page puts above
@@ -64,14 +64,20 @@ describe('ReportTabs', () => {
 })
 
 const ACTIONS: ReportActionsProps = {
-  type: typeOf('municipio'), onChangeType: noop, location: null, shareTitle: null, onDownload: null,
+  type: typeOf('municipio'), onChangeType: noop, location: null, shareTitle: null, download: null,
 }
+
+/** What "Baixar" offers on an open report; its menu is tested in territoriosSheets.test.ts. */
+const DOWNLOAD: ReportActionsProps['download'] = { key: 'municipios|juazeiro', tab: 'territorio', onChoose: noop }
+
+/** The buttons of a markup but the "Baixar" menu's items, which stay in the page while it is closed. */
+const actionButtons = (markup: string) => buttons(markup.replace(/<div[^>]*role="menu".*?<\/div>/, ''))
 
 describe('ReportActions', () => {
   it('asks for a location and disables both buttons before a territory is chosen', () => {
     const markup = html(ReportActions, ACTIONS)
     expect(markup).toContain('<p class="territorios-selo">Localização: escolher</p>')
-    expect(buttons(markup)).toEqual([
+    expect(actionButtons(markup)).toEqual([
       { text: 'Recorte: município. Trocar tipo', disabled: false },
       { text: 'Baixar', disabled: true },
       { text: 'Compartilhar', disabled: true },
@@ -81,9 +87,9 @@ describe('ReportActions', () => {
 
   it('names the chosen territory and opens the chooser from its badge', () => {
     const markup = html(ReportActions, {
-      ...ACTIONS, location: { value: 'Juazeiro (BA)', onEdit: noop }, shareTitle: 'Juazeiro (BA)', onDownload: noop,
+      ...ACTIONS, location: { value: 'Juazeiro (BA)', onEdit: noop }, shareTitle: 'Juazeiro (BA)', download: DOWNLOAD,
     })
-    expect(buttons(markup)).toEqual([
+    expect(actionButtons(markup)).toEqual([
       { text: 'Recorte: município. Trocar tipo', disabled: false },
       { text: 'Localização: Juazeiro (BA). Trocar território', disabled: false },
       { text: 'Baixar', disabled: false },
@@ -94,10 +100,10 @@ describe('ReportActions', () => {
 
   it('shows the bioma\'s location as a plain badge', () => {
     const markup = html(ReportActions, {
-      ...ACTIONS, type: typeOf('bioma'), location: { value: 'Caatinga', onEdit: null }, shareTitle: 'Caatinga', onDownload: noop,
+      ...ACTIONS, type: typeOf('bioma'), location: { value: 'Caatinga', onEdit: null }, shareTitle: 'Caatinga', download: DOWNLOAD,
     })
     expect(markup).toContain('<p class="territorios-selo">Localização: <b>Caatinga</b></p>')
-    expect(buttons(markup).map((b) => b.text)).toEqual(['Recorte: bioma. Trocar tipo', 'Baixar', 'Compartilhar'])
+    expect(actionButtons(markup).map((b) => b.text)).toEqual(['Recorte: bioma. Trocar tipo', 'Baixar', 'Compartilhar'])
   })
 
   it('leaves the location out while the territory loads', () => {
@@ -212,6 +218,13 @@ describe('MapLegend', () => {
     expect(markup).toContain('<ul class="territorios-mapa-classes">')
     expect(markup.match(/class="territorios-mapa-cor"/g)).toHaveLength(3)
     expect(markup).toContain('5 vezes ou mais')
+  })
+
+  it('names the Território map\'s fill alone, without "Fora da Caatinga", which the map does not paint', () => {
+    const markup = renderToStaticMarkup(createElement(MapLegend, { legend: territoryLegend('Dentro da Caatinga (analisada)') }))
+    expect(markup).toContain('<li><span class="territorios-mapa-cor" style="background:#587c22"></span>Dentro da Caatinga (analisada)</li>')
+    expect(markup.match(/class="territorios-mapa-cor"/g)).toHaveLength(1)
+    expect(markup).not.toContain('Fora da Caatinga')
   })
 })
 
@@ -633,7 +646,7 @@ describe('ThemeStep', () => {
     const markup = html(ThemeStep, { ...STEP, step: 'chuva' })
     expect(markup).toMatch(/Chuva<\/h3><p class="territorios-etapa-pergunta">2025 foi um ano seco ou chuvoso aqui\?<\/p>/)
     expect(markup).toContain('style="color:#2f6f82"')
-    expect(markup).toContain('Carregando os dados')
+    expect(markup).toContain('<p class="territorios-estado" role="status">Carregando os dados</p>')
     expect(markup).toContain('Por que a chuva é relevante na absorção de carbono?')
     expect(markup).toContain('Fonte dos dados: CHIRPS v3 (Funk et al., 2026)')
   })
@@ -1226,13 +1239,12 @@ describe('ThemeStep, Fluxo', () => {
     expect(markup).toContain('<h4 class="tg-section-title">Quanto da área tem árvores?</h4>')
     expect(markup).toContain('<h4 class="tg-section-title">Quanto carbono em cada hectare com árvores?</h4>')
     expect(markup).toContain('Fonte dos dados: Global Forest Watch (Harris et al., 2021)')
-    // The old figure, sentence and bars are not drawn in the frames; nor is a way on from the last tab.
+    // The old figure, sentence and bars are not drawn in the frames.
     expect(markup).not.toContain('tg-step-figure')
     expect(markup).not.toContain('Cobrem')
     expect(markup).not.toContain('Parte da área com árvores')
     expect(markup).not.toContain('Território <b')
     expect(markup).not.toContain('não analisada')
-    expect(markup).not.toContain('Próxima')
     expect(markup).not.toMatch(/NaN|undefined|Infinity/)
   })
 

@@ -159,6 +159,11 @@ describe('ShareBar', () => {
   it('makes the two printed shares add up to 100%', () => {
     // 92,5% prints as 93%, so the part outside reads 7%, not 8%.
     expect(text(html(ShareBar, { insidePct: 92.5, color: '#587c22', partial: true }))).toContain('7% Fora da Caatinga')
+    // 5,6% prints with a decimal, and so does the part outside: 94,4%, not 94%.
+    expect(text(html(ShareBar, { insidePct: 5.6, color: '#587c22', partial: true })))
+      .toBe('5,6% Dentro da Caatinga · analisada 94,4% Fora da Caatinga · não analisada')
+    // 9,96% prints as 10%, a whole number, and so does its complement.
+    expect(text(html(ShareBar, { insidePct: 9.96, color: '#587c22', partial: true }))).toContain('10% Dentro da Caatinga · analisada 90% Fora')
   })
 
   it('hides the bar itself, which the legend under it reads in words', () => {

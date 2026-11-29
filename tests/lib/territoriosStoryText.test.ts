@@ -226,17 +226,16 @@ describe('stepAnswer', () => {
       // The figures are the tab's cards (stockCards below).
       estoque: {
         question: 'Quanto carbono haveria na vegetação e no solo se a área mantivesse sua cobertura natural?',
-        headline: null,
         sentence: '',
       },
       // The figures are the tab's cards (fluxCards below).
-      fluxo: { question: 'As áreas com árvores tiraram ou lançaram carbono do ar?', headline: null, sentence: '' },
+      fluxo: { question: 'As áreas com árvores tiraram ou lançaram carbono do ar?', sentence: '' },
       // The figures are the tab's cards (landUseCards below).
-      uso: { question: 'Como estava a cobertura vegetal nativa?', headline: null, sentence: '' },
+      uso: { question: 'Como estava a cobertura vegetal nativa?', sentence: '' },
       // The figures are the tab's cards (fireCards below).
-      fogo: { question: 'Como o fogo afetou Campina Grande ao longo do tempo?', headline: null, sentence: '' },
+      fogo: { question: 'Como o fogo afetou Campina Grande ao longo do tempo?', sentence: '' },
       // The figures are the tab's cards (rainCards below).
-      chuva: { question: '2025 foi um ano seco ou chuvoso aqui?', headline: null, sentence: '' },
+      chuva: { question: '2025 foi um ano seco ou chuvoso aqui?', sentence: '' },
     })
   })
 
@@ -249,7 +248,6 @@ describe('stepAnswer', () => {
       fogo:       '',
       chuva:      '',
     })
-    expect(out.fogo.headline).toBeNull()
   })
 
   it('never compares the Caatinga with itself', () => {
@@ -268,15 +266,11 @@ describe('stepAnswer', () => {
       fogo:       '',
       chuva:      '',
     })
-    expect(out.fluxo.headline).toBeNull()
-    expect(out.fogo.headline).toBeNull()
   })
 
   it('says "sem dado" for each theme with nothing over the territory, never a zero', () => {
     const sentences = (['estoque', 'fluxo', 'uso', 'fogo', 'chuva'] as const).map((theme) => {
-      const out = step(theme, CG, municipio, answer(null, { theme }))
-      expect(out.headline).toBeNull()
-      return out.sentence
+      return step(theme, CG, municipio, answer(null, { theme })).sentence
     })
     expect(sentences).toEqual([
       'Sem dado de carbono para esta área.',
@@ -289,22 +283,21 @@ describe('stepAnswer', () => {
 
   it('leaves the answer empty while a theme loads or after it fails', () => {
     expect(step('estoque', CG, municipio)).toEqual({
-      question: 'Quanto carbono haveria na vegetação e no solo se a área mantivesse sua cobertura natural?', headline: null, sentence: '',
+      question: 'Quanto carbono haveria na vegetação e no solo se a área mantivesse sua cobertura natural?', sentence: '',
     })
     expect(step('chuva', CG, municipio, answer(null, { theme: 'chuva', status: 'unavailable', origin: null })).sentence).toBe('')
   })
 
   it('says "sem dado" where the inventory has no pixel', () => {
     expect(step('estoque', CG, municipio, answer(null, { theme: 'estoque' })))
-      .toMatchObject({ headline: null, sentence: 'Sem dado de carbono para esta área.' })
+      .toMatchObject({ sentence: 'Sem dado de carbono para esta área.' })
     // An answer without stock, never a zero.
     const empty = answer({ theme: 'estoque', report: { totalTc: 0, areaHa: 0, unit: 't C', pools: [], classes: [] } })
-    expect(step('estoque', CG, municipio, empty)).toMatchObject({ headline: null, sentence: 'Sem dado de carbono para esta área.' })
+    expect(step('estoque', CG, municipio, empty)).toMatchObject({ sentence: 'Sem dado de carbono para esta área.' })
   })
 
   it('says nothing burned, under the cards, without a figure or a comparison', () => {
     expect(step('fogo', PA, assentamento, NOTHING_BURNED)).toMatchObject({
-      headline: null,
       sentence: 'Nenhuma área queimada registrada de 1985 a 2023.',
     })
   })
@@ -312,14 +305,14 @@ describe('stepAnswer', () => {
   it('leaves the flux to its cards wherever trees were mapped, whichever way it went, and says where none were', () => {
     for (const totalMgCo2e of [0.4, 1_230, -1_230]) {
       expect(step('fluxo', CG, municipio, answer({ theme: 'fluxo', totalMgCo2e, forestAreaHa: 100, regionAreaHa: 2_000 })))
-        .toEqual({ question: 'As áreas com árvores tiraram ou lançaram carbono do ar?', headline: null, sentence: '' })
+        .toEqual({ question: 'As áreas com árvores tiraram ou lançaram carbono do ar?', sentence: '' })
     }
     expect(step('fluxo', CG, municipio, answer({ theme: 'fluxo', totalMgCo2e: -1_230, forestAreaHa: 0, regionAreaHa: 2_000 })))
-      .toMatchObject({ headline: null, sentence: 'Não há áreas com árvores mapeadas aqui.' })
+      .toMatchObject({ sentence: 'Não há áreas com árvores mapeadas aqui.' })
   })
 
   it('says 2025 has no rain data, in place of that year\'s cards', () => {
-    expect(step('chuva', CG, municipio, CG_RAIN_WITHOUT_2025)).toMatchObject({ headline: null, sentence: 'Sem dado de 2025 aqui.' })
+    expect(step('chuva', CG, municipio, CG_RAIN_WITHOUT_2025)).toMatchObject({ sentence: 'Sem dado de 2025 aqui.' })
   })
   it('reads its words from the script it is given', () => {
     const shipped = SHIPPED_STORY_SCRIPT
@@ -633,16 +626,14 @@ describe('rainLegendMarker', () => {
 describe('every answer', () => {
   // The longest question is the stock one of the report's frames (Figma
   // 19591:12689), at 15 words.
-  it('keeps questions within 15 words, answers with their figure within 40, and nothing unfilled', () => {
+  it('keeps questions within 15 words, answers within 40, and nothing unfilled', () => {
     expect(answers.length).toBeGreaterThan(20)
     for (const a of answers) {
       expect(words(a.question), a.question).toBeLessThanOrEqual(15)
-      // The big figure is part of the answer the visitor reads.
-      const said = [a.headline?.value, a.headline?.unit, a.sentence].filter(Boolean).join(' ')
-      expect(words(said), said).toBeLessThanOrEqual(40)
+      expect(words(a.sentence), a.sentence).toBeLessThanOrEqual(40)
     }
 
-    const lines = answers.flatMap((a) => [a.question, a.sentence, a.headline?.value ?? '', a.headline?.unit ?? ''])
+    const lines = answers.flatMap((a) => [a.question, a.sentence])
     for (const line of lines) expect(line).not.toMatch(/[{}]|undefined|NaN/)
   })
 })

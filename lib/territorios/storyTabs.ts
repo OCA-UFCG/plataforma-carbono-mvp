@@ -58,3 +58,31 @@ export function storyPath(pathname: string, recorteId: string | null, featureId:
   const query = params.toString()
   return query ? `${pathname}?${query}` : pathname
 }
+
+/** What "Baixar" builds: the open tab's sheet, or one per tab. */
+export type SheetScope = 'tab' | 'all'
+
+/** The tabs whose sheets a choice of "Baixar" builds, in reading order. */
+export function sheetSteps(scope: SheetScope, tab: StepId): StepId[] {
+  return scope === 'all' ? [...STEPS] : [tab]
+}
+
+/**
+ * Whether every sheet of `steps` can print: the territory's needs no theme,
+ * and a theme's has settled once its request answered, a failure included
+ * (its sheet says the data is unavailable). A theme not yet requested is
+ * still loading.
+ */
+export function sheetsSettled(steps: StepId[], loads: Partial<Record<ThemeId, { kind: string }>>): boolean {
+  return steps.every((step) => !isTheme(step) || (loads[step] !== undefined && loads[step].kind !== 'loading'))
+}
+
+/**
+ * The absolute address a sheet's footer prints (Figma 19591:17198, note 7):
+ * the report on that sheet's tab, the territory's without `etapa`.
+ */
+export function sheetPath(origin: string, recorteId: string, featureId: string, step: StepId): string {
+  const params = new URLSearchParams({ recorte: recorteId, feicao: featureId })
+  if (step !== 'territorio') params.set('etapa', step)
+  return `${origin}/territorios?${params}`
+}

@@ -49,6 +49,32 @@ describe('the Territórios copy', () => {
       expect(type.fields, type.id).toHaveProperty('termoBotao', expect.objectContaining({ kind: 'line', name: 'Interativa · Botão' }))
     }
   })
+
+  // An editor finds a field by the name the description quotes: "Número ·
+  // Unidade" names one field, "Resposta · …" every field it opens.
+  it('quotes in each tab\'s description only fields its type declares', () => {
+    const { territorio, chuva, uso, fogo, estoque, fluxo } = TERRITORIOS_COPY
+    for (const type of [territorio, chuva, uso, fogo, estoque, fluxo]) {
+      const names = Object.values(type.fields).map((field) => field.name)
+      const quoted = [...type.description.matchAll(/"([^"]+ · [^"]+)"/g)].map((match) => match[1])
+      expect(quoted.length, type.id).toBeGreaterThan(0)
+      for (const name of quoted) {
+        const matches = name.endsWith('…')
+          ? names.some((field) => field.startsWith(name.slice(0, -1)))
+          : names.includes(name)
+        expect(matches, `${type.id}: "${name}"`).toBe(true)
+      }
+    }
+  })
+
+  it('lists no answers for the Território tab, which shows its cards instead', () => {
+    expect(TERRITORIOS_COPY.territorio.description).not.toMatch(/respostas/)
+    expect(TERRITORIOS_COPY.territorio.description).toMatch(/"Resposta · …" e "Sobre os dados · …" não aparecem mais/)
+  })
+
+  it('marks "Sobre os dados" as legacy, since the page no longer shows it', () => {
+    expect(TERRITORIOS_COPY.sobre.description).toMatch(/^LEGADO: nenhum campo deste tipo aparece mais/)
+  })
 })
 
 // The shipped copy with one type's entry as an editor left it.
