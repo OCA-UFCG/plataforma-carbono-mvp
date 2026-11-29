@@ -528,13 +528,25 @@ describe('compositionShareText', () => {
 })
 
 describe('tonnesFigure', () => {
-  it('prints tonnes as a column headed "Toneladas" does, the scale word kept and the t dropped', () => {
-    expect(tonnesFigure(124_368_765.76)).toBe('124 milhões')
-    expect(tonnesFigure(742_206.7)).toBe('742 mil')
-    expect(tonnesFigure(8_337_705.9)).toBe('8,3 milhões')
-    expect(tonnesFigure(1_392_392.74)).toBe('1,4 milhão')
+  it('prints the composition\'s tonnes as the Estoque frames do (Figma 19591:12689, 19591:13583)', () => {
+    // Paraíba: millions with one decimal below 100, the ",0" kept.
+    expect(PB_POOLS.map((p) => tonnesFigure(p.tc))).toEqual(['60,6 milhões', '33,0 milhões', '8,3 milhões', '9,0 milhões', '124 milhões'])
+    // Campina Grande: the singular below 2, and thousands whole from 10.
+    expect(CG_POOLS.map((p) => tonnesFigure(p.tc))).toEqual(['742 mil', '385 mil', '94 mil', '107 mil', '1,4 milhão'])
+  })
+
+  it('keeps the scale words of tonnesParts, the t dropped', () => {
     expect(tonnesFigure(4_160_240_473)).toBe('4,2 bilhões')
+    expect(tonnesFigure(1_234)).toBe('1,2 mil')
     expect(tonnesFigure(812.4)).toBe('812')
+    expect(tonnesFigure(0.4)).toBe('menos de 1')
     expect(tonnesFigure(0)).toBe('0')
+  })
+
+  it('goes whole from 100 and plural from 2,0 as printed, and one scale up where the millions reach a thousand', () => {
+    expect(tonnesFigure(99_960_000)).toBe('100 milhões')
+    expect(tonnesFigure(1_960_000)).toBe('2,0 milhões')
+    expect(tonnesFigure(1_940_000)).toBe('1,9 milhão')
+    expect(tonnesFigure(999_960_000)).toBe('1,0 bilhão')
   })
 })

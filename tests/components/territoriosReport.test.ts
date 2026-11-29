@@ -1077,9 +1077,9 @@ describe('ThemeStep, Estoque', () => {
       'Onde está o carbono?', 'Como o estoque se divide entre o solo e as partes da vegetação.',
       'Do estoque', 'Toneladas',
       'Carbono orgânico do solo', '53%', '124 milhões',
-      'Biomassa aérea', '26%', '61 milhões',
-      'Biomassa subterrânea', '14%', '33 milhões',
-      'Serrapilheira', '4%', '9 milhões',
+      'Biomassa aérea', '26%', '60,6 milhões',
+      'Biomassa subterrânea', '14%', '33,0 milhões',
+      'Serrapilheira', '4%', '9,0 milhões',
       'Madeira morta', '3%', '8,3 milhões',
       'Por que o estoque de carbono importa?',
     ])

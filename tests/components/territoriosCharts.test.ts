@@ -156,9 +156,9 @@ describe('LevelsBar', () => {
 // Paraíba's pools as the API returned them on 2026-11-28 (Figma 19591:12689).
 const PB_COMPOSITION: CompositionRow[] = [
   { key: 'solo', label: 'Carbono orgânico do solo', color: STOCK_POOL_COLORS.solo, pct: 52.85, share: '53%', tonnes: '124 milhões' },
-  { key: 'aerea', label: 'Biomassa aérea', color: STOCK_POOL_COLORS.aerea, pct: 25.74, share: '26%', tonnes: '61 milhões' },
-  { key: 'subterranea', label: 'Biomassa subterrânea', color: STOCK_POOL_COLORS.subterranea, pct: 14.04, share: '14%', tonnes: '33 milhões' },
-  { key: 'serrapilheira', label: 'Serrapilheira', color: STOCK_POOL_COLORS.serrapilheira, pct: 3.84, share: '4%', tonnes: '9 milhões' },
+  { key: 'aerea', label: 'Biomassa aérea', color: STOCK_POOL_COLORS.aerea, pct: 25.74, share: '26%', tonnes: '60,6 milhões' },
+  { key: 'subterranea', label: 'Biomassa subterrânea', color: STOCK_POOL_COLORS.subterranea, pct: 14.04, share: '14%', tonnes: '33,0 milhões' },
+  { key: 'serrapilheira', label: 'Serrapilheira', color: STOCK_POOL_COLORS.serrapilheira, pct: 3.84, share: '4%', tonnes: '9,0 milhões' },
   { key: 'madeiraMorta', label: 'Madeira morta', color: STOCK_POOL_COLORS.madeiraMorta, pct: 3.54, share: '3%', tonnes: '8,3 milhões' },
 ]
 
@@ -189,9 +189,9 @@ describe('CompositionTable', () => {
     expect(cells(markup)).toEqual([
       ['Do estoque', 'Toneladas'],
       ['Carbono orgânico do solo', '53%', '124 milhões'],
-      ['Biomassa aérea', '26%', '61 milhões'],
-      ['Biomassa subterrânea', '14%', '33 milhões'],
-      ['Serrapilheira', '4%', '9 milhões'],
+      ['Biomassa aérea', '26%', '60,6 milhões'],
+      ['Biomassa subterrânea', '14%', '33,0 milhões'],
+      ['Serrapilheira', '4%', '9,0 milhões'],
       ['Madeira morta', '3%', '8,3 milhões'],
     ])
     expect(markup).toContain('<thead><tr><td></td><th scope="col">Do estoque</th><th scope="col">Toneladas</th></tr></thead>')

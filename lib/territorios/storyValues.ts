@@ -119,25 +119,42 @@ export function tonnesParts(t: number): Parts {
   if (!(a > 0)) return { value: '0', unit: 't' }
   if (a < 1) return { value: 'menos de 1', unit: 't' }
 
-  let i = 0
-  while (i < TONNE_SCALES.length - 1 && a >= TONNE_SCALES[i + 1].size) i++
-  // 999,700 t would print as "1.000 mil t"; one scale up it is "1 milhão de t".
-  if (i < TONNE_SCALES.length - 1 && printedValue(a / TONNE_SCALES[i].size) >= 1_000) i++
-
-  const scale = TONNE_SCALES[i]
-  const v = a / scale.size
-  const value = i === 0 ? numero(v, 0) : v >= 10 ? numero(v, 0) : scaledNumber.format(printedValue(v))
+  const { index, v } = tonneScale(a)
+  const scale = TONNE_SCALES[index]
+  const value = index === 0 ? numero(v, 0) : v >= 10 ? numero(v, 0) : scaledNumber.format(printedValue(v))
   return { value, unit: printedValue(v) < 2 ? scale.one : scale.many }
 }
 
+/** The scale of TONNE_SCALES a mass of at least 1 t prints in, and the mass in it. */
+function tonneScale(a: number): { index: number; v: number } {
+  let index = 0
+  while (index < TONNE_SCALES.length - 1 && a >= TONNE_SCALES[index + 1].size) index++
+  // 999,700 t would print as "1.000 mil t"; one scale up it is "1 milhão de t".
+  if (index < TONNE_SCALES.length - 1 && printedValue(a / TONNE_SCALES[index].size) >= 1_000) index++
+  return { index, v: a / TONNE_SCALES[index].size }
+}
+
 /**
- * A mass as a column headed "Toneladas" prints it: the scale word of
- * tonnesParts kept, its "t" dropped ("124 milhões", "742 mil", "812").
+ * A mass as the Estoque tab's composition table prints it, under the
+ * column "Toneladas" (Figma 19591:12689, 19591:13583): the scale word of
+ * tonnesParts without its "t", and millions and billions with one decimal
+ * below 100, the ",0" kept ("124 milhões", "60,6 milhões", "9,0 milhões",
+ * "1,4 milhão", singular below 2 as printed). Thousands and plain tonnes
+ * read as tonnesParts prints them ("742 mil", "94 mil", "812").
  */
 export function tonnesFigure(t: number): string {
+  const a = Math.abs(t)
+  if (a >= 1) {
+    const { index, v } = tonneScale(a)
+    const scale = TONNE_SCALES[index]
+    const tenths = Math.round(v * 10) / 10
+    if (scale.size >= 1e6 && tenths < 100) {
+      return `${numero(tenths, 1)} ${(tenths < 2 ? scale.one : scale.many).replace(/ de t$/, '')}`
+    }
+  }
   const { value, unit } = tonnesParts(t)
-  const scale = unit.replace(/( de)? ?t$/, '')
-  return scale ? `${value} ${scale}` : value
+  const word = unit.replace(/( de)? ?t$/, '')
+  return word ? `${value} ${word}` : value
 }
 
 // Territory
