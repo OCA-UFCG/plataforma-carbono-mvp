@@ -19,10 +19,9 @@ import {
   CLASS_TAG_COLORS,
   FIRE_COLORS,
   FIRE_YEAR_COLOR,
-  FLUX_COLORS,
+  FLUX_FIGURE_COLORS,
   LAND_USE_LINE_COLORS,
   RAIN_COLORS,
-  STEP_COLORS,
   STOCK_POOL_COLORS,
 } from '@/config/territorios/palette'
 import { LAND_USE_LAST_YEAR, type TerritoryType } from '@/config/territorios/story'
@@ -31,11 +30,9 @@ import { numero } from '@/lib/mapa/format'
 import { niceTicks, tickDecimals } from '@/lib/territorios/chartScale'
 import { COMPARATOR_YEARS } from '@/lib/territorios/comparator'
 import {
-  chartMax,
   compositionShareText,
   fireChart,
   fluxChart,
-  fluxMetrics,
   formatNumber,
   formatPercent,
   hasBurned,
@@ -46,6 +43,7 @@ import {
   rainPeriod,
   rainiestYear,
   printedReading,
+  shareFigure,
   stockChart,
   stockComposition,
   tonnesFigure,
@@ -82,31 +80,6 @@ export interface StepChartProps {
 function dataOf<K extends ThemeId>(response: ThemeResponse, theme: K): Extract<ThemeData, { theme: K }> | null {
   if (response.status !== 'available' || response.data?.theme !== theme) return null
   return response.data as Extract<ThemeData, { theme: K }>
-}
-
-function Bar({ value, label, format, color, max, alone }: {
-  value:   Comparison
-  /** Title above the bar, and the start of its accessible description. */
-  label:   string
-  format:  (n: number) => string
-  color:   string
-  max?:    number
-  /** The biome itself: no marker, and the bar is the Caatinga's. */
-  alone:   boolean
-}) {
-  const reference = alone ? null : value.reference
-  return (
-    <ComparisonBar
-      here={value.here}
-      reference={reference}
-      max={max ?? chartMax(value.here, reference)}
-      format={format}
-      color={color}
-      label={label}
-      hereLabel={alone ? CHART_SCRIPT.biome : CHART_SCRIPT.here}
-      description={CHART_SCRIPT.compare(label, format(value.here), reference === null ? null : format(reference))}
-    />
-  )
 }
 
 const RAIN_KINDS: RainYearKind[] = ['seco', 'normal', 'chuvoso']
@@ -421,6 +394,33 @@ function FireRecurrence({ chart, names, alone, level }: {
 }
 
 /**
+ * How much of the area has trees (Figma 19591:12828, 19591:13723): the
+ * territory's share as a fill on a track from 0 to 100%, the Caatinga's as a
+ * marker, each named with its figure. The biome alone has no marker.
+ */
+function TreeCover({ share, names, alone, level }: {
+  share: Comparison
+  names: TerritoryNames
+  alone: boolean
+  level: 4 | 5
+}) {
+  const t = CHART_SCRIPT.fluxo
+  const reference = alone ? null : share.reference
+  return (
+    <Section level={level} title={t.coverTitle} text={t.coverText} className="tg-section--cover">
+      <ComparisonBar
+        here={{ name: names.name, value: share.here }}
+        reference={reference === null ? null : { name: CHART_SCRIPT.biome, value: reference }}
+        max={100}
+        format={(pct) => ({ value: shareFigure(pct), unit: '%' })}
+        color={FLUX_FIGURE_COLORS.cover}
+        description={t.coverDescription(names.name, formatShare(share.here), reference === null ? null : formatShare(reference))}
+      />
+    </Section>
+  )
+}
+
+/**
  * Where the carbon is (Figma 19591:12689, 19591:13583): the bar of the pools
  * in the table's order, then the table, named by the section's question.
  */
@@ -447,7 +447,6 @@ export default function StepChart({
   theme, response, territory, type, titleLevel = 4, mapYears = LAND_USE_MAP_YEARS,
 }: StepChartProps) {
   const alone = type.id === 'bioma'
-  const bar = { alone }
 
   switch (theme) {
     // Figma 19591:12689 and 19591:13583: where the carbon is, under the
@@ -460,26 +459,14 @@ export default function StepChart({
       return <StockComposition parts={parts} level={titleLevel} />
     }
 
+    // Figma 19591:12828 and 19591:13723: the tree cover, between the tab's
+    // balance and its cards per hectare (StepContent). Where GFW maps no
+    // trees, the answer says so in place of all three.
     case 'fluxo': {
       const data = dataOf(response, 'fluxo')
       const chart = data && fluxChart(data, territory)
-      const m = data && fluxMetrics(data)
-      if (!chart || !m) return null
-      const perHa = chart.perForestHa && (
-        <Bar
-          {...bar}
-          value={chart.perForestHa}
-          label={CHART_SCRIPT.fluxoPerHa}
-          format={formatNumber}
-          color={m.direction === 'emission' ? FLUX_COLORS.emission : FLUX_COLORS.removal}
-        />
-      )
-      return (
-        <div className="territorios-graficos">
-          <Bar {...bar} value={chart.forestShare} label={CHART_SCRIPT.fluxoShare} format={formatPercent} color={STEP_COLORS.fluxo} max={100} />
-          {perHa}
-        </div>
-      )
+      if (!chart) return null
+      return <TreeCover share={chart.forestShare} names={territoryNames(territory, type)} alone={alone} level={titleLevel} />
     }
 
     // Figma 19591:12316 and 19591:13217: the chart under the tab's cards

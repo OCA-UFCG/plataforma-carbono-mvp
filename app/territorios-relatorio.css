@@ -314,6 +314,11 @@ button.territorios-selo:focus-visible {
   background: var(--bg-fundo);
 }
 
+/* The last tab has no way on: its way back spans the row (Figma 19591:12828). */
+.territorios-abas-nav > :only-child {
+  grid-column: 1 / -1;
+}
+
 /* A control reached with Tab stops above the buttons stuck over the column,
    not under them. */
 @media (min-width: 860px) {

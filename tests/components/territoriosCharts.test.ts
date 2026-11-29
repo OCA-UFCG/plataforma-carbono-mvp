@@ -6,13 +6,12 @@ import CompositionBar, { CompositionTable, type CompositionRow } from '@/compone
 import LevelsBar, { type Level, type LevelsBarProps } from '@/components/territorios/charts/LevelsBar'
 import RecurrenceTable, { type RecurrenceTableProps } from '@/components/territorios/charts/RecurrenceTable'
 import RainClassBar, { rainClassPct } from '@/components/territorios/charts/RainClassBar'
-import StepFigure from '@/components/territorios/charts/StepFigure'
 import YearLineChart, { LineKey, linePath, valueIn, type YearLineChartProps } from '@/components/territorios/charts/YearLineChart'
 import YearBarChart, { type YearBar, type YearBarChartProps } from '@/components/territorios/charts/YearBarChart'
 import YearSummary, { SummaryEntry } from '@/components/territorios/charts/YearSummary'
 import { useYearSelection, type YearSelectionOptions } from '@/components/territorios/charts/useYearSelection'
 import ClassTag from '@/components/territorios/kpi/ClassTag'
-import { FIRE_COLORS, LAND_USE_LINE_COLORS, RAIN_COLORS, STEP_COLORS, STOCK_POOL_COLORS } from '@/config/territorios/palette'
+import { FIRE_COLORS, LAND_USE_LINE_COLORS, RAIN_COLORS, STOCK_POOL_COLORS } from '@/config/territorios/palette'
 import type { RainYearKind } from '@/types/territorios'
 
 // Values of Campina Grande (PB) and of the whole Caatinga as the API returned
@@ -37,7 +36,6 @@ function expectSound(markup: string) {
 }
 
 const nf0 = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 })
-const tPerHa = (n: number) => `${nf0.format(n)} t`
 
 const FIRE_LEVELS: Level[] = [
   { key: 'never', name: 'Nunca queimou', color: FIRE_COLORS.never },
@@ -64,57 +62,62 @@ const CG_RAIN_MM = [
   447.03,
 ]
 
-const stock = (over: Partial<ComparisonBarProps> = {}): ComparisonBarProps => ({
-  here: 46.0, reference: 55.1, max: 60, format: tPerHa, color: STEP_COLORS.estoque,
-  description: 'Carbono por hectare: aqui 46 t, na Caatinga 55 t.', ...over,
-})
-
-describe('StepFigure', () => {
-  it('writes the number and its unit', () => {
-    const markup = html(StepFigure, { value: '2,7', unit: 'milhões de t', color: STEP_COLORS.estoque })
-    expect(markup).toContain('>2,7</span>')
-    expect(markup).toContain('>milhões de t</span>')
-    expect(markup).toContain(`color:${STEP_COLORS.estoque}`)
-    expectSound(markup)
-  })
+/** Paraíba's tree cover against the Caatinga's (Figma 19591:12828). */
+const cover = (over: Partial<ComparisonBarProps> = {}): ComparisonBarProps => ({
+  here: { name: 'Paraíba', value: 19.046 }, reference: { name: 'Caatinga', value: 26.778 }, max: 100,
+  format: (n) => ({ value: nf0.format(n), unit: '%' }), color: '#1b6464',
+  description: 'Paraíba: 19% da área com árvores. Caatinga: 27%.', ...over,
 })
 
 describe('ComparisonBar', () => {
-  it('draws Campina Grande against the Caatinga, with the description as the figure caption', () => {
-    const markup = html(ComparisonBar, stock())
-    expect(markup).toMatch(/^<figure class="tg-chart tg-cmp"><figcaption class="tg-sr">Carbono por hectare: aqui 46 t, na Caatinga 55 t.<\/figcaption><div class="tg-graphic" aria-hidden="true">/)
-    expect(markup).toContain('Aqui <b class="tg-num">46 t</b>')
-    expect(markup).toContain('Caatinga <b class="tg-num">55 t</b>')
-    expect(markup).toContain('width:76.67%')
-    expect(markup).toContain('--at:91.83%')
+  it('draws Paraíba\'s share as a fill and the Caatinga\'s as a marker, with the description as the figure caption', () => {
+    const markup = html(ComparisonBar, cover())
+    expect(markup).toMatch(/^<figure class="tg-chart tg-cmp"><figcaption class="tg-sr">Paraíba: 19% da área com árvores. Caatinga: 27%.<\/figcaption><div class="tg-graphic" aria-hidden="true">/)
+    // The territory named over the bar, its figure in the fill's color; the Caatinga under it, in the ink.
+    expect(markup).toContain('<p class="tg-cmp-label">Paraíba <b class="tg-cmp-figure" style="color:#1b6464">19</b>%</p>')
+    expect(markup).toContain('<p class="tg-cmp-label">Caatinga <b class="tg-cmp-figure" style="color:#001d27">27</b>%</p>')
+    expect(markup).toContain('class="tg-cmp-fill" style="width:19.05%;background:#1b6464"')
+    expect(markup).toContain('class="tg-cmp-marker" style="--at:26.78%;background:#001d27"')
+    // Each label centred on its value: in a box twice as wide as the value is from the start.
+    expect(markup).toContain('<div class="tg-cmp-label-box" style="width:38.1%">')
+    expect(markup).toContain('<div class="tg-cmp-label-box" style="width:53.56%">')
+    expect(markup.indexOf('Paraíba')).toBeLessThan(markup.indexOf('tg-cmp-track'))
+    expect(markup.indexOf('tg-cmp-track')).toBeLessThan(markup.lastIndexOf('Caatinga'))
     expectSound(markup)
   })
 
-  it('leaves the marker and its label out when the biome has no value', () => {
-    const markup = html(ComparisonBar, stock({ reference: null, description: 'Carbono por hectare: 46 t.' }))
+  it('leaves the marker and its label out without a reference', () => {
+    const markup = html(ComparisonBar, cover({ reference: null, description: 'Paraíba: 19% da área com árvores.' }))
     expect(markup).not.toContain('Caatinga')
     expect(markup).not.toContain('tg-cmp-marker')
+    expect(markup.match(/tg-cmp-label-box/g)).toHaveLength(1)
     expectSound(markup)
   })
 
-  it('draws no fill for a territory at 0 and keeps both labels inside the row', () => {
-    const markup = html(ComparisonBar, stock({ here: 0, reference: 60 }))
+  it('centres a label past the middle from the end, so a label near either end stays in the row', () => {
+    const markup = html(ComparisonBar, cover({ here: { name: 'Paraíba', value: 98 }, reference: { name: 'Caatinga', value: 1 } }))
+    expect(markup).toContain('<div class="tg-cmp-label-box" style="margin-left:96%;width:4%;flex-direction:row-reverse">')
+    expect(markup).toContain('<div class="tg-cmp-label-box" style="width:2%">')
+    expectSound(markup)
+  })
+
+  it('draws no fill for a territory at 0', () => {
+    const markup = html(ComparisonBar, cover({ here: { name: 'Paraíba', value: 0 } }))
     expect(markup).not.toContain('tg-cmp-fill')
-    expect(markup).toContain('padding-left:0%')
-    expect(markup).toContain('padding-right:0%;text-align:right')
+    expect(markup).toContain('<div class="tg-cmp-label-box" style="width:0%">')
     expectSound(markup)
   })
 
   it('stops a value past the maximum at the end of the bar and still prints it', () => {
-    const markup = html(ComparisonBar, stock({ here: 80, reference: 0 }))
-    expect(markup).toContain('width:100%')
-    expect(markup).toContain('Aqui <b class="tg-num">80 t</b>')
+    const markup = html(ComparisonBar, cover({ here: { name: 'Paraíba', value: 120 }, reference: { name: 'Caatinga', value: 0 } }))
+    expect(markup).toContain('width:100%;background:#1b6464')
+    expect(markup).toContain('>120</b>')
     expect(markup).toContain('--at:0%')
     expectSound(markup)
   })
 
   it('survives a scale without a maximum', () => {
-    expectSound(html(ComparisonBar, stock({ max: 0 })))
+    expectSound(html(ComparisonBar, cover({ max: 0 })))
   })
 })
 

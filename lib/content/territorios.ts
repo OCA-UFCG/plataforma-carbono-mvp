@@ -19,7 +19,9 @@ import { copyDefaults, defineCopy, line, paragraph, type Copy, type CopyType } f
 // Unidade" and every "Resposta · …" field but "Sem dado", for the same reason
 // (Figma 19591:12316), and the Fogo tab's "Resposta · Comparação", whose
 // figure the Caatinga's card now gives (Figma 19591:12454); its "Número ·
-// Unidade" stays read, under the territory's card. They stay declared because
+// Unidade" stays read, under the territory's card. The Fluxo tab's two
+// "Resposta · Parte da área" fields are unread too, since its tree cover bar
+// gives the share (Figma 19591:12828). They stay declared because
 // `npm run contentful:provision -- --apply` puts the whole content type, and
 // Contentful refuses to drop a field that was not omitted first (see
 // GLOSSARIO_PAGINA in lib/content/paginas.ts).
@@ -146,13 +148,21 @@ export const TERRITORIOS_ESTOQUE = defineCopy({
 export const TERRITORIOS_FLUXO = defineCopy({
   id: 'territoriosFluxo',
   name: 'Territórios · Fluxo',
-  description: tabDescription('Fluxo'),
+  description: tabDescription(
+    'Fluxo',
+    '"Resposta · Parte da área", "Resposta · Parte da área, sem comparação", "Resumo · Título do cartão" e "Sobre os dados · …"',
+  ),
   fields: {
     pergunta: line('Pergunta', 'As áreas com árvores tiraram ou lançaram carbono do ar?'),
-    unidade: line('Número · Unidade', '{toneladas} de CO₂e', { toneladas: 'escala da tonelada, como "mil t"' }),
-    respostaRemocao: line('Resposta · Remoção', 'Tiraram mais carbono do que lançaram.'),
-    respostaEmissao: line('Resposta · Emissão', 'Lançaram mais carbono do que tiraram.'),
-    respostaEquilibrio: line('Resposta · Equilíbrio', 'Tiraram e lançaram no ar a mesma quantidade de carbono.'),
+    // The balance's card (Figma 19591:12828): the scale word beside the
+    // number, then the unit in words and the answer, as its caption.
+    unidade: line('Número · Unidade', '{toneladas} de CO₂e', {
+      toneladas: '"toneladas", "de toneladas" ou "tonelada", conforme o número',
+    }),
+    respostaRemocao: line('Resposta · Remoção', 'As áreas com árvores tiraram mais carbono do que lançaram.'),
+    respostaEmissao: line('Resposta · Emissão', 'As áreas com árvores lançaram mais carbono do que tiraram.'),
+    respostaEquilibrio: line('Resposta · Equilíbrio', 'As áreas com árvores tiraram e lançaram no ar a mesma quantidade de carbono.'),
+    // LEGACY, see the note at the top: the two "Resposta · Parte da área" fields.
     respostaParte: line('Resposta · Parte da área', 'Cobrem {percentual} da área, {posicao} dos {percentualCaatinga} da Caatinga.', {
       percentual: 'parte do território com árvores',
       posicao: '"acima", "abaixo" ou "perto"',

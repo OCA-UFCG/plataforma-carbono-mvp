@@ -1,6 +1,6 @@
 // A chart of the redesigned tabs under its question and the line that says
 // how to read it (Figma 19591:12116, "Como esse ano é classificado?"). The
-// Estoque tab sets its pair of cards under one too (StepContent).
+// Estoque and Fluxo tabs set their pairs of cards under one too (StepContent).
 
 import type { ReactNode } from 'react'
 import '@/app/territorios-graficos.css'

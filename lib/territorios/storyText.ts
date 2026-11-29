@@ -8,9 +8,10 @@
 // drop the comparisons with the biome, which would compare the Caatinga with
 // itself. The Território tab has no answer: its cards read the payload
 // (components/territorios/StepContent.tsx), with the tiles of
-// territoryIndicators() below. The Chuva, Uso da terra, Fogo and Estoque
-// tabs' figures are their cards, from rainCards(), landUseCards(),
-// fireCards() and stockCards(); their answers only say what is missing.
+// territoryIndicators() below. The Chuva, Uso da terra, Fogo, Estoque and
+// Fluxo tabs' figures are their cards, from rainCards(), landUseCards(),
+// fireCards(), stockCards() and fluxCards(); their answers only say what is
+// missing.
 
 import { LAND_USE_LAST_YEAR, RAIN_LAST_YEAR, clippedToBiome, type TerritoryType } from '@/config/territorios/story'
 import { CHART_SCRIPT, FEMININE_TYPES, TERRITORY_SCRIPT, type StoryScript } from '@/config/territorios/storyScript'
@@ -24,8 +25,8 @@ import {
 import {
   biomeAreaSharePct,
   fireChart,
+  fluxChart,
   fluxMetrics,
-  forestSharePct,
   formatNumber,
   formatPercent,
   hasBurned,
@@ -127,25 +128,13 @@ function stockAnswer({ response, territory, script }: StepInput): Answer {
   return { headline: null, sentence: chart ? '' : script.answers.estoque.noData }
 }
 
-function fluxAnswer({ response, territory, type, script }: StepInput): Answer {
-  const s = script.answers.fluxo
+/**
+ * The Fluxo tab answers with its cards (fluxCards); the sentence only says
+ * when GFW maps no trees here, in place of the cards and the bar.
+ */
+function fluxAnswer({ response, script }: StepInput): Answer {
   const data = availableData(response, 'fluxo')
-  const m = data && fluxMetrics(data)
-  if (!data || !m) return { headline: null, sentence: s.noForest }
-
-  const tonnes = tonnesParts(m.magnitudeMg)
-  // Without the share, a reader credits the whole territory with the total.
-  const share = forestSharePct(data)
-  const cmp = share === null ? null : against(share, territory.biome.forestSharePct, type)
-  return {
-    headline: m.direction === 'neutral' ? null : { value: tonnes.value, unit: s.unit(tonnes.unit) },
-    sentence: joinSentences(
-      m.direction === 'removal' ? s.removal : m.direction === 'emission' ? s.emission : s.balance,
-      share !== null && (cmp
-        ? s.share(formatPercent(share), cmp.reading, formatPercent(cmp.reference))
-        : s.shareOnly(formatPercent(share))),
-    ),
-  }
+  return { headline: null, sentence: data && fluxMetrics(data) ? '' : script.answers.fluxo.noForest }
 }
 
 /**
@@ -212,6 +201,20 @@ export interface StockTotalCard {
   caption: string
 }
 
+/**
+ * A mass in tonnes as a card prints it: the scale word is the unit beside the
+ * number ("2,7" "milhões"), and the tonnes read in words under it, for the
+ * copy's `{toneladas}`: "de toneladas" after "milhões", "toneladas" after
+ * "mil" and below a thousand, "tonelada" for 1.
+ */
+function tonnesCard(t: number): { value: string; unit?: string; tonnes: string } {
+  const { value, unit } = tonnesParts(t)
+  const scaled = /^(mil|milhão|milhões|bilhão|bilhões)( de)? t$/.exec(unit)
+  if (scaled) return { value, unit: scaled[1], tonnes: `${scaled[2] ? 'de ' : ''}toneladas` }
+  const singular = value === '1' || value === 'menos de 1'
+  return { value, tonnes: singular ? 'tonelada' : 'toneladas' }
+}
+
 /** The cards of the Estoque tab (Figma 19591:12689, 19591:13583). */
 export interface StockCards {
   total:   StockTotalCard
@@ -219,17 +222,10 @@ export interface StockCards {
   density: PairCard[]
 }
 
-/**
- * The total as the stock tab's card: the scale word is the unit beside the
- * number ("2,7" "milhões"), and the tonnes read in words under it ("de
- * toneladas de carbono", "toneladas de carbono" after "mil").
- */
+/** The total as the stock tab's card (tonnesCard): "de toneladas de carbono", "toneladas de carbono" after "mil". */
 function stockTotal(totalTc: number, label: string, s: StoryScript['answers']['estoque']): StockTotalCard {
-  const { value, unit } = tonnesParts(totalTc)
-  const scaled = /^(mil|milhão|milhões|bilhão|bilhões)( de)? t$/.exec(unit)
-  if (scaled) return { label, value, unit: scaled[1], caption: s.unit(`${scaled[2] ? 'de ' : ''}toneladas`) }
-  const singular = value === '1' || value === 'menos de 1'
-  return { label, value, caption: s.unit(singular ? 'tonelada' : 'toneladas') }
+  const { tonnes, ...figure } = tonnesCard(totalTc)
+  return { label, ...figure, caption: s.unit(tonnes) }
 }
 
 /**
@@ -254,6 +250,76 @@ export function stockCards({ response, territory, type, script }: StepInput): St
       { label: names.title, ...perHa(here) },
       reference === null ? null : { label: CHART_SCRIPT.biome, ...perHa(reference) },
     ),
+  }
+}
+
+/**
+ * The balance of the Fluxo tab: an uppercase label, its class (null where
+ * neither way won), its figure with the scale word as its unit, and a caption
+ * that reads the tonnes in words and answers which way the trees' carbon went.
+ */
+export interface FluxBalanceCard {
+  label:   string
+  kind:    'removal' | 'emission' | null
+  /** The class tag's words: "Tirou carbono do ar". */
+  tag:     string | null
+  value:   string
+  /** "mil", "milhões"; none below a thousand tonnes. */
+  unit?:   string
+  caption: string
+}
+
+/** The cards of the Fluxo tab (Figma 19591:12828, 19591:13723). */
+export interface FluxCards {
+  balance: FluxBalanceCard
+  /**
+   * The carbon per hectare with trees, the territory's beside the Caatinga's
+   * (cardPair), under a line saying which way it went. Null where neither way
+   * won and where the territory and the biome went opposite ways
+   * (FluxChart.perForestHa), where the two figures would set a removal beside
+   * an emission.
+   */
+  perHa:   { text: string; cards: PairCard[] } | null
+}
+
+/**
+ * The cards of the Fluxo tab: the balance of the areas with trees with its
+ * class, and the carbon per hectare with trees beside the Caatinga's, not on
+ * the biome itself nor without the biome's figure. The tree cover bar between
+ * them is a chart (StepChart). Null where GFW maps no trees, while the theme
+ * loads and after it failed.
+ */
+export function fluxCards({ response, territory, type, script }: StepInput): FluxCards | null {
+  const data = availableData(response, 'fluxo')
+  const m = data && fluxMetrics(data)
+  if (!data || !m) return null
+
+  const t = CHART_SCRIPT.fluxo
+  const s = script.answers.fluxo
+  const kind = m.direction === 'neutral' ? null : m.direction
+  const { tonnes, ...figure } = tonnesCard(m.magnitudeMg)
+  const answer = kind === 'removal' ? s.removal : kind === 'emission' ? s.emission : s.balance
+  const balance: FluxBalanceCard = {
+    label:   t.balanceLabel,
+    kind,
+    tag:     kind && t.tag[kind],
+    ...figure,
+    caption: joinSentences(`${s.unit(tonnes)}.`, answer),
+  }
+
+  const perForestHa = fluxChart(data, territory)?.perForestHa ?? null
+  if (!kind || !perForestHa) return { balance, perHa: null }
+  const card = (value: number) => ({ value: formatNumber(value), unit: t.perHaUnit, caption: t.perHaCaption })
+  return {
+    balance,
+    perHa: {
+      text:  t.perHaText[kind],
+      cards: cardPair(
+        type,
+        { label: territoryNames(territory, type).title, ...card(perForestHa.here) },
+        perForestHa.reference === null ? null : { label: CHART_SCRIPT.biome, ...card(perForestHa.reference) },
+      ),
+    },
   }
 }
 

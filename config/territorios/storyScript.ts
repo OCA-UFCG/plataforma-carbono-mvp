@@ -244,7 +244,6 @@ function joinNonEmpty(...parts: (string | null)[]): string {
  * chart aloud with the figures the drawing labels.
  */
 export const CHART_SCRIPT = {
-  here:  'Território',
   biome: 'Caatinga',
   /** The question over each chart, as the step's title asks its own. */
   titles: {
@@ -252,8 +251,6 @@ export const CHART_SCRIPT = {
     chuvaClass:   'Como esse ano é classificado?',
     chuvaYears:   'Como foi a chuva ano a ano?',
   },
-  compare: (label: string, here: string, biome: string | null) =>
-    biome === null ? `${label}: ${here}.` : `${label}: aqui ${here}; na Caatinga, ${biome}.`,
   /**
    * The Estoque tab (Figma 19591:12689, 19591:13583): the total's card, the
    * stock per hectare beside the Caatinga's under its question, and where the
@@ -276,8 +273,31 @@ export const CHART_SCRIPT = {
     /** The tick on the map's stock ramp: "Traço: 46 t/ha, média da parte analisada". */
     mapMarker:        (perHa: string, scopeOf: string) => `Traço: ${perHa} t/ha, média ${scopeOf}`,
   },
-  fluxoShare: 'Parte da área com árvores',
-  fluxoPerHa: 't de CO₂e por hectare com árvores',
+  /**
+   * The Fluxo tab (Figma 19591:12828, 19591:13723): the balance's card with
+   * its class, the tree cover bar and the carbon per hectare beside the
+   * Caatinga's. The balance's caption comes from the copy (answers.fluxo).
+   */
+  fluxo: {
+    /** Uppercase on screen. */
+    balanceLabel: 'Saldo das áreas com árvores',
+    /** The balance's class tag, as the map legend names the two classes. */
+    tag:          { removal: 'Tirou carbono do ar', emission: 'Lançou carbono no ar' },
+    coverTitle:   'Quanto da área tem árvores?',
+    coverText:    'Parte da área coberta por árvores, de 0% a 100%.',
+    /** The bar as a screen reader reads it: "Paraíba: 19% da área com árvores. Caatinga: 27%." */
+    coverDescription: (name: string, share: string, biome: string | null) =>
+      `${name}: ${share} da área com árvores.${biome === null ? '' : ` Caatinga: ${biome}.`}`,
+    perHaTitle:   'Quanto carbono em cada hectare com árvores?',
+    /** Under the question, by which way the trees' carbon went. */
+    perHaText:    {
+      removal:  'Toneladas de CO₂e tirados do ar por hectare com árvores.',
+      emission: 'Toneladas de CO₂e lançados no ar por hectare com árvores.',
+    },
+    perHaUnit:    't/ha',
+    /** Under each figure per hectare, the territory's and the Caatinga's. */
+    perHaCaption: 'de CO₂e por hectare com árvores',
+  },
   /**
    * The Uso da terra tab (Figma 19591:12316, 19591:13217): its cards and the
    * year-by-year chart. `of` names the territory after "de" ("da Paraíba").
@@ -500,14 +520,14 @@ export function storyScript(copy: TerritoriosCopy) {
         unit:   (tonnes: string) => fill(estoque.unidade, { toneladas: tonnes }),
         noData: estoque.respostaSemDado,
       },
+      // The tab's figures are its cards (CHART_SCRIPT.fluxo); the answer
+      // only says when no trees were mapped.
       fluxo: {
+        /** Under the balance, before the answer: "de toneladas de CO₂e". */
         unit:      (tonnes: string) => fill(fluxo.unidade, { toneladas: tonnes }),
         removal:   fluxo.respostaRemocao,
         emission:  fluxo.respostaEmissao,
         balance:   fluxo.respostaEquilibrio,
-        share:     (pct: string, reading: Reading, biome: string) =>
-          fill(fluxo.respostaParte, { percentual: pct, posicao: reading, percentualCaatinga: biome }),
-        shareOnly: (pct: string) => fill(fluxo.respostaParteSemCaatinga, { percentual: pct }),
         noForest:  fluxo.respostaSemArvores,
       },
       // The tab's figures are its cards (CHART_SCRIPT.uso); the answer only
