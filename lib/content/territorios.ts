@@ -49,10 +49,15 @@ const TERMO = { termo: 'o campo "Por que importa · Palavra"' }
 const TERRITORIO = { territorio: 'nome do território com artigo, como "a Paraíba"' }
 const DO_TERRITORIO = { doTerritorio: 'nome do território com "de", como "da Paraíba"' }
 
-// `unread` names the LEGACY fields of the type (see the note at the top).
-function tabDescription(tab: string, unread = '"Resumo · Título do cartão" e "Sobre os dados · …"'): string {
-  return `Aba "${tab}" do Recorte Territorial (/territorios): a pergunta, as respostas, a caixa "Caatinga Interativa" ("Por que importa · …" e "Interativa · …") e a fonte dos dados, abaixo dela. Os campos ${unread} não aparecem mais na página. ${ONE_ENTRY}`
+// A tab type's description: `reads` lists what the page shows of it before
+// the box and the source every tab closes with, and `unread` names its LEGACY
+// fields (see the note at the top).
+function tabDescription(tab: string, reads: string, unread: string): string {
+  return `Aba "${tab}" do Recorte Territorial (/territorios): ${reads}, a caixa "Caatinga Interativa" ("Por que importa · …" e "Interativa · …") e a fonte dos dados, abaixo dela. Os campos ${unread} não aparecem mais na página. ${ONE_ENTRY}`
 }
+
+// The LEGACY fields every theme tab keeps from the summary.
+const SUMMARY_FIELDS = '"Resumo · Título do cartão" e "Sobre os dados · …"'
 
 // The glossary term of a tab's "Caatinga Interativa" box: its name, a line on
 // it and the button that opens it in the Glossário.
@@ -81,7 +86,11 @@ export const TERRITORIOS_APRESENTACAO = defineCopy({
 export const TERRITORIOS_TERRITORIO = defineCopy({
   id: 'territoriosTerritorio',
   name: 'Territórios · Território',
-  description: tabDescription('Território', '"Resposta · …" e "Sobre os dados · …"'),
+  description: tabDescription(
+    'Território',
+    'a pergunta (os cartões abaixo dela vêm dos dados, sem texto deste tipo)',
+    '"Resposta · …" e "Sobre os dados · …"',
+  ),
   fields: {
     pergunta: line('Pergunta', 'Onde fica e qual é o tamanho?'),
     // LEGACY, see the note at the top: the four "Resposta · …" fields.
@@ -118,7 +127,11 @@ export const TERRITORIOS_TERRITORIO = defineCopy({
 export const TERRITORIOS_ESTOQUE = defineCopy({
   id: 'territoriosEstoque',
   name: 'Territórios · Estoque',
-  description: tabDescription('Estoque'),
+  description: tabDescription(
+    'Estoque',
+    'a pergunta, a legenda do estoque total ("Número · Unidade"), a frase de quando não há dado ("Resposta · Sem dado")',
+    SUMMARY_FIELDS,
+  ),
   fields: {
     pergunta: line('Pergunta', 'Quanto carbono haveria na vegetação e no solo se a área mantivesse sua cobertura natural?'),
     unidade: line('Número · Unidade', '{toneladas} de carbono', {
@@ -150,7 +163,8 @@ export const TERRITORIOS_FLUXO = defineCopy({
   name: 'Territórios · Fluxo',
   description: tabDescription(
     'Fluxo',
-    '"Resposta · Parte da área", "Resposta · Parte da área, sem comparação", "Resumo · Título do cartão" e "Sobre os dados · …"',
+    'a pergunta, a legenda do saldo ("Número · Unidade", seguido de "Resposta · Remoção", "Resposta · Emissão" ou "Resposta · Equilíbrio"), a frase de quando não há árvores ("Resposta · Sem árvores")',
+    `"Resposta · Parte da área", "Resposta · Parte da área, sem comparação", ${SUMMARY_FIELDS}`,
   ),
   fields: {
     pergunta: line('Pergunta', 'As áreas com árvores tiraram ou lançaram carbono do ar?'),
@@ -197,7 +211,8 @@ export const TERRITORIOS_USO = defineCopy({
   name: 'Territórios · Uso da terra',
   description: tabDescription(
     'Uso da terra',
-    '"Número · Unidade", "Resposta · …" (exceto "Sem dado"), "Resumo · Título do cartão" e "Sobre os dados · …"',
+    'a pergunta, a frase de quando não há dado ("Resposta · Sem dado")',
+    `"Número · Unidade", "Resposta · …" (exceto "Sem dado"), ${SUMMARY_FIELDS}`,
   ),
   fields: {
     pergunta: line('Pergunta', 'Como estava a cobertura vegetal nativa?'),
@@ -259,7 +274,11 @@ export const TERRITORIOS_USO = defineCopy({
 export const TERRITORIOS_FOGO = defineCopy({
   id: 'territoriosFogo',
   name: 'Territórios · Fogo',
-  description: tabDescription('Fogo', '"Resposta · Comparação", "Resumo · Título do cartão" e "Sobre os dados · …"'),
+  description: tabDescription(
+    'Fogo',
+    'a pergunta, a legenda da área queimada ("Número · Unidade"), as frases de quando nada queimou ("Resposta · Sem fogo") e de quando não há dado ("Resposta · Sem dado")',
+    `"Resposta · Comparação", ${SUMMARY_FIELDS}`,
+  ),
   fields: {
     pergunta: line('Pergunta', 'Como o fogo afetou {territorio} ao longo do tempo?', TERRITORIO),
     unidade: line('Número · Unidade', 'da área queimou ao menos uma vez entre {anoInicial} e {anoFinal}', ANOS),
@@ -292,7 +311,8 @@ export const TERRITORIOS_CHUVA = defineCopy({
   name: 'Territórios · Chuva',
   description: tabDescription(
     'Chuva',
-    '"Número · …", "Resposta · …" (exceto "Sem dado do ano" e "Sem dado"), "Resumo · Título do cartão" e "Sobre os dados · …"',
+    'a pergunta, as frases de quando falta o dado do último ano ("Resposta · Sem dado do ano") ou toda a série ("Resposta · Sem dado")',
+    `"Número · …", "Resposta · …" (exceto "Sem dado do ano" e "Sem dado"), ${SUMMARY_FIELDS}`,
   ),
   fields: {
     pergunta: line('Pergunta', '{anoFinal} foi um ano seco ou chuvoso aqui?', ANO_FINAL),
@@ -347,7 +367,8 @@ export const TERRITORIOS_CHUVA = defineCopy({
 export const TERRITORIOS_SOBRE_DADOS = defineCopy({
   id: 'territoriosSobreDados',
   name: 'Territórios · Sobre os dados',
-  description: `Parte comum de "Sobre os dados", no fim do Recorte Territorial; a fonte de cada aba fica no tipo da aba. As notas entram no fim da fonte de uma aba quando o valor vem de um ponto do território ou foi calculado em quadrados maiores que os da camada. ${ONE_ENTRY}`,
+  description:
+    'LEGADO: nenhum campo deste tipo aparece mais no Recorte Territorial (/territorios). Era a parte comum de "Sobre os dados", que fechava o resumo, retirado da página; a fonte de cada aba fica no tipo da aba. O tipo fica declarado porque o provisionamento grava o tipo inteiro. Há uma única entrada deste tipo, e ela pode ficar como está; não crie outra.',
   fields: {
     titulo: line('Título', 'Sobre os dados'),
     unidadesTitulo: line('Unidades · Título', 'Unidades'),
