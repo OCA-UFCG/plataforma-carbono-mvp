@@ -8,6 +8,7 @@ import { TabNav } from './PanelNav'
 import ReportActions, { type LocationBadge } from './ReportActions'
 import ReportBand from './ReportBand'
 import ReportTabs from './ReportTabs'
+import ReportTop from './ReportTop'
 import { useStoryScript } from './StoryScriptContext'
 import ThemeStep, { type ThemeLoad } from './ThemeStep'
 import TypeCards from './TypeCards'
@@ -458,32 +459,35 @@ export default function TerritoriosApp({ initialRecorte, initialFeicao, initialE
 
   return (
     <section ref={sectionRef} className="territorios-secao" aria-labelledby="territorios-secao-titulo">
-      <ReportBand
-        title={bandTitleText}
-        headingRef={bandHeadingRef}
-        eyebrow={onReport ? UI.eyebrow : undefined}
-        subtitle={onReport ? bandSubtitle(payload, type) : undefined}
-        lead={screen === 'intro' ? script.intro.lead : undefined}
-      >
-        {screen !== 'intro' && type && (
-          <ReportActions
-            type={type}
-            onChangeType={changeType}
-            location={location}
-            shareTitle={screen === 'story' ? territoryTitle : null}
-            download={screen === 'story' && payload && territoryKey ? { key: territoryKey, tab, onChoose: openSheetsFor } : null}
+      {/* One tree on every screen, so a change of screen keeps the band's heading. */}
+      <ReportTop stuck={screen !== 'intro'}>
+        <ReportBand
+          title={bandTitleText}
+          headingRef={bandHeadingRef}
+          eyebrow={onReport ? UI.eyebrow : undefined}
+          subtitle={onReport ? bandSubtitle(payload, type) : undefined}
+          lead={screen === 'intro' ? script.intro.lead : undefined}
+        >
+          {screen !== 'intro' && type && (
+            <ReportActions
+              type={type}
+              onChangeType={changeType}
+              location={location}
+              shareTitle={screen === 'story' ? territoryTitle : null}
+              download={screen === 'story' && payload && territoryKey ? { key: territoryKey, tab, onChoose: openSheetsFor } : null}
+            />
+          )}
+        </ReportBand>
+
+        {screen !== 'intro' && (
+          <ReportTabs
+            current={screen === 'search' ? 'localizacao' : tab}
+            stepsEnabled={payload !== null}
+            onLocation={screen === 'story' && !isBioma ? changeTerritory : null}
+            onSelect={setTab}
           />
         )}
-      </ReportBand>
-
-      {screen !== 'intro' && (
-        <ReportTabs
-          current={screen === 'search' ? 'localizacao' : tab}
-          stepsEnabled={payload !== null}
-          onLocation={screen === 'story' && !isBioma ? changeTerritory : null}
-          onSelect={setTab}
-        />
-      )}
+      </ReportTop>
 
       {expired && (
         <p className="territorios-aviso territorios-no-print" role="alert">

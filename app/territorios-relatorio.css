@@ -265,7 +265,8 @@ button.territorios-selo:focus-visible {
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(320px, 42%, 640px);
   padding-left: max(clamp(16px, 5.6vw, 80px), calc((100% - var(--container-max)) / 2));
-  /* A change of tab brings the report's top under the site's sticky header. */
+  /* A change of tab brings the report's top under the site's sticky header.
+     On a desktop the page's scroll padding does it instead (below). */
   scroll-margin-top: var(--topo-fixo);
 }
 
@@ -288,8 +289,8 @@ button.territorios-selo:focus-visible {
   background: var(--am-100);
 }
 
-/* The map stays in view while the content column scrolls past it, under the
-   site's sticky header (spec, call 1). Fullscreen lifts it out
+/* The map stays in view while the content column scrolls past it, under what
+   sticks at the top (spec, call 1). Fullscreen lifts it out
    (territorios-mapa.css). */
 .territorios-relatorio-mapa > .territorios-mapa:not(.territorios-mapa--tela-cheia) {
   position: sticky;
@@ -324,6 +325,29 @@ button.territorios-selo:focus-visible {
 @media (min-width: 860px) {
   html:has(.territorios-abas-nav) {
     scroll-padding-bottom: 120px;
+  }
+}
+
+/* On a desktop the band and the tabs stay under the site header while the
+   page scrolls (ReportTop): over the report and the chooser, whose maps'
+   controls go up to 3, and under the site header and the fullscreen map (50)
+   and the sheets (60). */
+@media (min-width: 860px) {
+  .territorios-topo--fixo {
+    position: sticky;
+    top: var(--header-height, 0px);
+    z-index: 10;
+  }
+
+  /* A control reached with Tab, and the report's top after a change of tab,
+     stop under the block, not behind it. */
+  html:has(.territorios-topo--fixo) {
+    scroll-padding-top: var(--topo-fixo);
+  }
+
+  /* The padding above already clears the block; a margin would add to it. */
+  .territorios-relatorio {
+    scroll-margin-top: 0;
   }
 }
 
