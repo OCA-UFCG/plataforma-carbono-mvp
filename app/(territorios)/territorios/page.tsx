@@ -30,16 +30,14 @@ export default async function TerritoriosPage({
   const copy = await loadSiteCopy(TERRITORIOS_COPY)
 
   // Stands in for the home, where the section will live: the site's header and
-  // footer around it, and nothing else on the page. The story gets the footer
-  // too: on a desktop screen its report scrolls in its own column, which ends
-  // with it, and the page's footer hides (territorios-relatorio.css).
+  // footer around it, and nothing else on the page.
   return (
     <>
       <SiteHeader />
       <main>
         <h1 className="sr-only">Territórios</h1>
         <StoryScriptProvider copy={copy}>
-          <TerritoriosApp initialRecorte={recorte} initialFeicao={feicao} initialEtapa={etapa} footer={<SiteFooter />} />
+          <TerritoriosApp initialRecorte={recorte} initialFeicao={feicao} initialEtapa={etapa} />
         </StoryScriptProvider>
       </main>
       <SiteFooter />

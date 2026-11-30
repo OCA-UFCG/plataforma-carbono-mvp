@@ -6,6 +6,7 @@ import StepIcon from './StepIcon'
 import { useStoryScript } from './StoryScriptContext'
 import { STEP_COLORS } from '@/config/territorios/palette'
 import { STEP_LABELS, type TerritoryType } from '@/config/territorios/story'
+import { topClearance } from '@/lib/territorios/scrollClearance'
 import { sectionId } from '@/lib/territorios/storyTabs'
 import { territoryNames } from '@/lib/territorios/territoryNames'
 import type { StepId, TerritoryPayload, ThemeResponse } from '@/types/territorios'
@@ -45,15 +46,14 @@ export default function ThemeStep({
   const response = theme?.kind === 'ready' ? theme.response : undefined
 
   // The chart that replaces "Carregando" pushes what follows it down, and a
-  // focused control can leave the screen, or slip under what sticks at the
-  // top of the screen or the foot of the column, with its focus ring.
-  // `nearest` scrolls only when it is not in view, whether the page or the
-  // content column scrolls, and the control's scroll margins clear what sticks.
+  // focused control can leave the screen, or slip under what sticks at its
+  // top, with its focus ring.
   useLayoutEffect(() => {
     const focused = document.activeElement
     const report = sectionRef.current?.parentElement
     if (!(focused instanceof HTMLElement) || !report?.contains(focused)) return
-    focused.scrollIntoView({ block: 'nearest' })
+    const box = focused.getBoundingClientRect()
+    if (box.bottom > window.innerHeight || box.top < topClearance(focused)) focused.scrollIntoView({ block: 'nearest' })
   }, [theme?.kind, response])
 
   const id = sectionId(step)
