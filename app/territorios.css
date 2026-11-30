@@ -17,8 +17,17 @@
   --font-raleway: var(--font-sans);
   --font-titulo: var(--font-display), var(--font-sans), sans-serif;
 
-  /* What sticks over the top of the page above the section: the site header. */
-  --topo-fixo: var(--header-height, 0px);
+  /* What sticks over the top of the page: the site header and, on a desktop,
+     the band and the tabs under it, whose height ReportTop measures into
+     --topo-faixa while they are stuck (territorios-relatorio.css). */
+  --topo-fixo: calc(var(--header-height, 0px) + var(--topo-faixa, 0px));
+}
+
+/* Below 860 px the band and the tabs scroll with the page. */
+@media (max-width: 859px) {
+  :root {
+    --topo-fixo: var(--header-height, 0px);
+  }
 }
 
 /* globals.css animates every scroll of the viewport. A change of screen or of

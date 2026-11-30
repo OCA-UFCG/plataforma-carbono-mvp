@@ -6,6 +6,7 @@ import PanelNav, { TabNav } from '@/components/territorios/PanelNav'
 import ReportActions, { type ReportActionsProps } from '@/components/territorios/ReportActions'
 import ReportBand from '@/components/territorios/ReportBand'
 import ReportTabs from '@/components/territorios/ReportTabs'
+import ReportTop from '@/components/territorios/ReportTop'
 import { StoryScriptProvider } from '@/components/territorios/StoryScriptContext'
 import StepIcon from '@/components/territorios/StepIcon'
 import TerritoryChooser from '@/components/territorios/TerritoryChooser'
@@ -137,6 +138,18 @@ describe('ReportBand', () => {
     const markup = html(ReportBand, { title: 'Que território você quer conhecer?', headingRef: null })
     expect(markup).not.toContain('territorios-secao-sobretitulo')
     expect(markup).not.toContain('territorios-secao-subtitulo')
+  })
+})
+
+describe('ReportTop', () => {
+  it('sticks the band and the tabs as one block on the chooser and the report', () => {
+    const markup = html(ReportTop, { stuck: true, children: createElement('p', null, 'faixa') })
+    expect(markup).toBe('<div class="territorios-topo territorios-topo--fixo"><p>faixa</p></div>')
+  })
+
+  it('leaves the gallery\'s band in the page\'s flow', () => {
+    const markup = html(ReportTop, { stuck: false, children: createElement('p', null, 'faixa') })
+    expect(markup).toBe('<div class="territorios-topo"><p>faixa</p></div>')
   })
 })
 
