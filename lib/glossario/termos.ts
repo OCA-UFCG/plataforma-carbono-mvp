@@ -12,7 +12,7 @@ import type { SiteLocale } from '@/lib/locale'
 /** A text in each of the site's languages. */
 export type Bilingue = Record<SiteLocale, string>
 
-export type AnimacaoId = 'cicloAnual' | 'torreFluxo' | 'estoques' | 'cisterna' | 'fluxos' | 'cue' | 'degradacao' | 'agroecologia' | 'medirCarbono'
+export type AnimacaoId = 'cicloAnual' | 'torreFluxo' | 'estoques' | 'cisterna' | 'fluxos' | 'cue' | 'degradacao' | 'agroecologia' | 'medirCarbono' | 'unidadesCarbono'
 
 export interface Termo {
   slug: string
@@ -141,6 +141,16 @@ export const TERMOS: Termo[] = [
       id: 'medirCarbono',
       titulo: { pt: 'Medir o carbono de uma área', en: 'Measuring the carbon of an area' },
       descricao: { pt: 'Paisagem de Caatinga com três estratos, densa, aberta e degradada, mostrando o inventário em campo: o mapa dos estratos, as parcelas, a medição da circunferência dos caules a 1,30 m, a equação alométrica, a coleta de serapilheira, madeira morta e solo, a conversão da biomassa em carbono e a extrapolação para a área com a faixa de incerteza. Os botões avançam as etapas, e a régua muda o número de parcelas.', en: 'Caatinga landscape with three strata, dense, open and degraded, showing the field inventory: the map of the strata, the plots, measuring stem circumference at 1.30 m, the allometric equation, collecting litter, deadwood and soil, converting biomass into carbon and extrapolating to the area with the uncertainty range. The buttons step through the stages, and the slider changes the number of plots.' },
+    },
+  },
+  {
+    slug: 'carbono-co2-e-co2e',
+    titulo: { pt: 'Carbono, CO₂ e CO₂e', en: 'Carbon, CO₂ and CO₂e' },
+    paragrafos: { pt: [], en: [] },
+    animacao: {
+      id: 'unidadesCarbono',
+      titulo: { pt: 'Carbono, CO₂ e CO₂ equivalente', en: 'Carbon, CO₂ and CO₂ equivalent' },
+      descricao: { pt: 'Paisagem de Caatinga com as unidades em que o carbono é medido: os átomos de carbono guardados na vegetação e no solo, o CO₂ que eles formam ao ir para o ar, as moléculas de metano e de óxido nitroso, o valor de uma tonelada de cada gás em CO₂ equivalente e a conversão de toneladas de carbono em toneladas de CO₂. Os botões avançam as etapas, e a régua muda a quantidade de carbono.', en: 'Caatinga landscape with the units carbon is measured in: the carbon atoms stored in vegetation and soil, the CO₂ they form when they go into the air, the molecules of methane and nitrous oxide, what one tonne of each gas is worth in CO₂ equivalent, and the conversion of tonnes of carbon into tonnes of CO₂. The buttons step through the stages, and the slider changes the amount of carbon.' },
     },
   },
 ]
