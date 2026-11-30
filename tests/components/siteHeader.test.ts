@@ -45,7 +45,7 @@ describe('SiteHeader on the marketing pages', () => {
   it('offers both languages as buttons, Portuguese pressed', () => {
     pathname.current = '/'
     const markup = render()
-    const portugues = markup.match(/<button [^>]*>PT-BR<\/button>/g) ?? []
+    const portugues = markup.match(/<button [^>]*>PT<\/button>/g) ?? []
     const ingles = markup.match(/<button [^>]*>EN<\/button>/g) ?? []
 
     // The inline bar and the mobile panel each carry the switch.
