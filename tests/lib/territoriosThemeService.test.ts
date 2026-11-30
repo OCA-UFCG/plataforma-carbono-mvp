@@ -95,7 +95,6 @@ describe('biome reference', () => {
     const { biome } = getTerritory('municipios', 'campina-grande')
 
     expect(biome.stockDensityTcHa).toBeCloseTo(55.10, 2)
-    expect(biome.forestSharePct).toBeCloseTo(26.78, 2)
     // Signed: the Caatinga removed more than it emitted.
     expect(biome.fluxPerForestHaMg).toBeCloseTo(-68.13, 2)
     expect(biome.nativeSharePct?.['1985']).toBeCloseTo(74.06, 2)
@@ -114,7 +113,8 @@ describe('biome reference', () => {
     expect(stock.density.here).toBe(stock.density.reference)
 
     const flux = fluxChart(biomeData('fluxo'), caatinga)!
-    expect(flux.forestShare.here).toBe(flux.forestShare.reference)
+    // The precomputed parcels add up to the balance, within what the 100 m reduction moves it.
+    expect(flux.parcels!.emissions - flux.parcels!.removals).toBeCloseTo(biomeData('fluxo').totalMgCo2e, -7)
     expect(flux.perForestHa?.here).toBeCloseTo(flux.perForestHa!.reference!, 10)
 
     const landUse = landUseChart(biomeData('uso'), caatinga)!

@@ -44,8 +44,6 @@ export interface BiomeReference {
   stockTotalTc: number | null
   /** Reference stock per hectare with stock data, t C/ha (total / report.areaHa). */
   stockDensityTcHa: number | null
-  /** Percent (0..100) of the region inside the GFW forest extent. */
-  forestSharePct: number | null
   /** Signed net flux 2001-2024 per hectare of GFW forest, Mg CO2e/ha. Negative = removal. */
   fluxPerForestHaMg: number | null
   /** Percent (0..100) of native vegetation, per year. */
@@ -94,8 +92,10 @@ export interface StockPart {
 }
 
 export interface FluxChart {
-  /** Percent (0..100) of the area inside the GFW forest extent. */
-  forestShare: Comparison
+  /** The balance's two parcels, Mg CO2e, never negative; null in an answer computed before them. */
+  parcels: { removals: number; emissions: number } | null
+  /** Percent (0..100) of the area the model counts, its forest extent; null without a region area. */
+  countedSharePct: number | null
   /**
    * Mg CO2e per hectare of forest, as magnitudes. null when the territory and
    * the biome went opposite ways, where two lengths on one axis would compare
@@ -228,6 +228,10 @@ export interface FluxThemeData {
   theme: 'fluxo'
   /** Signed net flux 2001-2024 over the GFW forest extent, in Mg CO2e. Negative = removal. */
   totalMgCo2e:  number
+  /** Gross emissions 2001-2024, in Mg CO2e, never negative. Absent from answers computed before the chart. */
+  emissionsMgCo2e?: number
+  /** Gross removals 2001-2024, in Mg CO2, never negative. The balance is emissions minus removals. */
+  removalsMgCo2?:   number
   /** Area of the GFW forest extent inside the territory (unmasked pixels), in hectares. */
   forestAreaHa: number
   /**

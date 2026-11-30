@@ -168,7 +168,7 @@ describe('storyScript', () => {
   // question fills no year.
   it('keeps the shipped question when the edit copies a placeholder into a tab that fills none', () => {
     expect(storyScript(edited('fluxo', { pergunta: 'O carbono mudou desde {anoInicial}?' })).question('fluxo', PARAIBA))
-      .toBe('As áreas com árvores tiraram ou lançaram carbono do ar?')
+      .toBe('Entre 2001 e 2024, as áreas com árvores tiraram ou lançaram carbono do ar?')
   })
 
   it('carries the edited presentation', () => {

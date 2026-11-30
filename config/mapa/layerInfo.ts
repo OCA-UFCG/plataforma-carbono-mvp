@@ -58,6 +58,9 @@ const CHIRPS3_CITATION = 'Funk, C., Peterson, P., Harrison, L., et al. (2026). T
 const ANNUAL_MEAN = 'A média anual esconde a grande variação entre a estação chuvosa e a seca.'
 const GFW_SOURCE = 'Global Forest Watch, fluxos de carbono florestal, modelo v1.4.2 (Harris et al., 2021; Gibbs et al., 2025)'
 const GFW_EXTENT = 'Só entram áreas com dossel acima de 30% em 2000, de árvores com mais de 5 m, ou com ganho de cobertura de 2000 a 2020.'
+const GFW_LOW_VEGETATION = 'A vegetação mais baixa ou mais aberta da Caatinga fica fora desse critério e não é contabilizada.'
+const GFW_MODELLED = 'Estimativa por modelo, com imagens de satélite e taxas de referência, sem medição em campo.'
+const GFW_TOWERS = 'Em cinco torres de fluxo na Caatinga, a remoção líquida medida foi de 7,7 t C/ha por ano, em média (Mendes et al., 2025).'
 
 // Municipal emissions (config/emissoes/emissoes.json). The SEEG data carry no
 // open license on the producer's pages (its platform reads "Todos os direitos
@@ -339,7 +342,7 @@ export const LAYER_INFO: Record<string, LayerInfo> = {
   },
   gfw_netflux: {
     summary: 'Saldo entre emissões e remoções de carbono em áreas florestais, acumulado de 2001 a 2024, em que valores positivos indicam emissão líquida e negativos, remoção líquida.',
-    cautions: [GFW_EXTENT],
+    cautions: [GFW_EXTENT, GFW_LOW_VEGETATION, GFW_MODELLED, GFW_TOWERS],
     period: '2001-2024',
     resolution: '30 m',
     coverage: 26,
@@ -349,7 +352,7 @@ export const LAYER_INFO: Record<string, LayerInfo> = {
   },
   gfw_emissions: {
     summary: 'Emissões de CO2, CH4 e N2O, em CO2 equivalente, da perda de cobertura arbórea por desmatamento, fogo e outras perturbações que eliminam o dossel, acumuladas de 2001 a 2024.',
-    cautions: ['Os reservatórios e os gases variam conforme a causa da perda.', 'Só há dado onde houve perda de cobertura arbórea.'],
+    cautions: ['Os reservatórios e os gases variam conforme a causa da perda.', 'Só há dado onde houve perda de cobertura arbórea.', GFW_LOW_VEGETATION, GFW_MODELLED],
     period: '2001-2024',
     resolution: '30 m',
     coverage: 4,
@@ -359,7 +362,7 @@ export const LAYER_INFO: Record<string, LayerInfo> = {
   },
   gfw_removals: {
     summary: 'Remoções de CO2 da atmosfera pelo crescimento e pela rebrota da vegetação florestal, na biomassa aérea e nas raízes, acumuladas de 2001 a 2024.',
-    cautions: [GFW_EXTENT, 'A incerteza é maior que a das emissões.'],
+    cautions: [GFW_EXTENT, GFW_LOW_VEGETATION, GFW_MODELLED, 'A incerteza é maior que a das emissões.'],
     period: '2001-2024',
     resolution: '30 m',
     coverage: 26,

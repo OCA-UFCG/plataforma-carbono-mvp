@@ -15,6 +15,8 @@ import {
   FIRE_LAST_YEAR,
   FLUX_COARSE_ABOVE_HA,
   FLUX_COARSE_SCALE_M,
+  FLUX_EMISSIONS_LAYER_ID,
+  FLUX_REMOVALS_LAYER_ID,
   LAND_USE_FIRST_YEAR,
   LAND_USE_LAST_YEAR,
   LAND_USE_SERIES_YEARS,
@@ -43,12 +45,15 @@ export interface ThemeComputation {
   data:         ThemeData | null
 }
 
-function assetOf(theme: ThemeId): GeeAssetConfig {
-  const { layerId } = storyTheme(theme)
+function layerAsset(layerId: string): GeeAssetConfig {
   const layer = (appConfig.layers as RasterLayerConfig[]).find((l) => l.id === layerId)
   const asset = layer?.gee?.asset
   if (!asset) throw new Error(`Layer ${layerId} has no GEE asset`)
   return asset
+}
+
+function assetOf(theme: ThemeId): GeeAssetConfig {
+  return layerAsset(storyTheme(theme).layerId)
 }
 
 function noPixels(origin: ThemeOrigin, coarseScaleM: number | null = null): ThemeComputation {
@@ -86,9 +91,15 @@ async function flux(ee: any, geometry: Geometry, areaHa: number): Promise<ThemeC
   // forest band is the pixel area where the model has a value, since outside
   // its forest extent the asset is masked rather than zero. The unmasked region
   // band goes through the same reduction so the forest share has one base.
-  const sums = await evaluate<{ flux?: number | null; forest?: number | null; region?: number | null }>(
+  // The gross emissions and removals, the two parcels of the net flux, are
+  // masked where the model has neither, and the sum skips those pixels.
+  const total = (layerId: string, band: string) =>
+    buildEeImage(ee, layerAsset(layerId)).multiply(ee.Image.pixelArea()).divide(1e4).rename(band)
+  const sums = await evaluate<Partial<Record<'flux' | 'emissions' | 'removals' | 'forest' | 'region', number | null>>>(
     ee.Image.cat(
       image.multiply(ee.Image.pixelArea()).divide(1e4).rename('flux'),
+      total(FLUX_EMISSIONS_LAYER_ID, 'emissions'),
+      total(FLUX_REMOVALS_LAYER_ID, 'removals'),
       ee.Image.pixelArea().divide(1e4).updateMask(image.mask()).rename('forest'),
       ee.Image.pixelArea().divide(1e4).rename('region'),
     ).reduceRegion({
@@ -116,7 +127,14 @@ async function flux(ee: any, geometry: Geometry, areaHa: number): Promise<ThemeC
     status: 'available',
     origin: 'zonal',
     coarseScaleM,
-    data: { theme: 'fluxo', totalMgCo2e, forestAreaHa, regionAreaHa },
+    data: {
+      theme: 'fluxo',
+      totalMgCo2e,
+      emissionsMgCo2e: Math.max(0, sums?.emissions ?? 0),
+      removalsMgCo2:   Math.max(0, sums?.removals ?? 0),
+      forestAreaHa,
+      regionAreaHa,
+    },
   }
 }
 

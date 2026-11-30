@@ -269,25 +269,16 @@ export interface FluxBalanceCard {
   caption: string
 }
 
-/** The cards of the Fluxo tab (Figma 19591:12828, 19591:13723). */
+/** The card of the Fluxo tab; the chart under it is StepChart's. */
 export interface FluxCards {
   balance: FluxBalanceCard
-  /**
-   * The carbon per hectare with trees, the territory's beside the Caatinga's
-   * (cardPair), under a line saying which way it went. Null where neither way
-   * won and where the territory and the biome went opposite ways
-   * (FluxChart.perForestHa), where the two figures would set a removal beside
-   * an emission.
-   */
-  perHa:   { text: string; cards: PairCard[] } | null
 }
 
 /**
- * The cards of the Fluxo tab: the balance of the areas with trees with its
- * class, and the carbon per hectare with trees beside the Caatinga's, not on
- * the biome itself nor without the biome's figure. The tree cover bar between
- * them is a chart (StepChart). Null where GFW maps no trees, while the theme
- * loads and after it failed.
+ * The balance of the areas with trees with its class; its caption closes with
+ * the balance per hectare with trees, beside the Caatinga's where the two went
+ * the same way and not on the biome itself. Null where GFW maps no trees,
+ * while the theme loads and after it failed.
  */
 export function fluxCards({ response, territory, type, script }: StepInput): FluxCards | null {
   const data = availableData(response, 'fluxo')
@@ -299,26 +290,19 @@ export function fluxCards({ response, territory, type, script }: StepInput): Flu
   const kind = m.direction === 'neutral' ? null : m.direction
   const { tonnes, ...figure } = tonnesCard(m.magnitudeMg)
   const answer = kind === 'removal' ? s.removal : kind === 'emission' ? s.emission : s.balance
-  const balance: FluxBalanceCard = {
-    label:   t.balanceLabel,
-    kind,
-    tag:     kind && t.tag[kind],
-    ...figure,
-    caption: joinSentences(`${s.unit(tonnes)}.`, answer),
-  }
-
-  const perForestHa = fluxChart(data, territory)?.perForestHa ?? null
-  if (!kind || !perForestHa) return { balance, perHa: null }
-  const card = (value: number) => ({ value: formatNumber(value), unit: t.perHaUnit, caption: t.perHaCaption })
+  const perHa = kind ? fluxChart(data, territory)?.perForestHa ?? null : null
+  const perHaAnswer = kind && perHa && joinSentences(
+    t.perHa[kind](formatNumber(perHa.here)),
+    !isBioma(type) && perHa.reference !== null && t.perHa.biome(formatNumber(perHa.reference)),
+  )
   return {
-    balance,
-    perHa: {
-      text:  t.perHaText[kind],
-      cards: cardPair(
-        type,
-        { label: territoryNames(territory, type).title, ...card(perForestHa.here) },
-        perForestHa.reference === null ? null : { label: CHART_SCRIPT.biome, ...card(perForestHa.reference) },
-      ),
+    balance: {
+      label:   t.balanceLabel,
+      kind,
+      tag:     kind && t.tag[kind],
+      ...figure,
+      // The tab writes its one unit one way, "t de CO₂e": "de t" after millions.
+      caption: joinSentences(`${s.unit(tonnes.startsWith('de ') ? 'de t' : 't')}.`, answer, perHaAnswer),
     },
   }
 }

@@ -21,7 +21,6 @@ import {
   fireBurnedSharePct,
   fireRecurrenceSharesPct,
   fluxPerForestHa,
-  forestSharePct,
   nativeSharePct,
   rainMeanMm,
   stockDensity,
@@ -107,7 +106,6 @@ function getBiomeReference(): BiomeReference {
   biomeReference = {
     stockTotalTc:            stock && stock.report.totalTc > 0 ? stock.report.totalTc : null,
     stockDensityTcHa:        stock ? stockDensity(stock.report) : null,
-    forestSharePct:          flux ? forestSharePct(flux) : null,
     fluxPerForestHaMg:       flux ? fluxPerForestHa(flux) : null,
     nativeSharePct:          native1985 !== null && native2025 !== null ? { '1985': native1985, '2025': native2025 } : null,
     nativeSeries:            landUse ? landUse.series : null,
