@@ -32,6 +32,7 @@ import {
   type ComparatorPick,
   type ComparatorSide,
 } from '@/lib/territorios/comparator'
+import { topClearance } from '@/lib/territorios/scrollClearance'
 import { rainLegendMarker, stockLegendMarker } from '@/lib/territorios/storyText'
 import { landUseChart } from '@/lib/territorios/storyValues'
 import {
@@ -374,17 +375,30 @@ export default function TerritoriosApp({ initialRecorte, initialFeicao, initialE
   const changeTerritory = () => (type?.recorteId === BIOMA_RECORTE_ID ? changeType() : goTo(type, ''))
 
   /**
-   * A button between tabs: the new tab opens with the report's top at the top
-   * of the screen, under the site's header, when the visitor had scrolled past
-   * it, and its title takes the focus.
+   * A new tab opens with the report's top right under what sticks at the top
+   * of the screen when the visitor had scrolled past it.
    */
+  function scrollToReport() {
+    const report = reportRef.current
+    if (report && report.getBoundingClientRect().top < topClearance(report)) {
+      report.scrollIntoView({ block: 'start', behavior: 'instant' })
+    }
+  }
+
+  /** A button between tabs: it unmounts with its panel, so the new tab's title takes the focus. */
   function openTab(step: StepId) {
     focusPanelRef.current = true
     setTab(step)
-    const report = reportRef.current
-    if (!report) return
-    const header = parseFloat(getComputedStyle(report).scrollMarginTop) || 0
-    if (report.getBoundingClientRect().top < header) report.scrollIntoView({ block: 'start', behavior: 'instant' })
+    scrollToReport()
+  }
+
+  /**
+   * A tab of the bar, which stays in view on a desktop: the new tab opens at
+   * its top too, and the focus stays on the tab, which stays mounted.
+   */
+  function selectTab(step: StepId) {
+    setTab(step)
+    scrollToReport()
   }
 
   /** "Baixar": the sheets of the open tab or of every tab, dated today. */
@@ -484,7 +498,7 @@ export default function TerritoriosApp({ initialRecorte, initialFeicao, initialE
             current={screen === 'search' ? 'localizacao' : tab}
             stepsEnabled={payload !== null}
             onLocation={screen === 'story' && !isBioma ? changeTerritory : null}
-            onSelect={setTab}
+            onSelect={selectTab}
           />
         )}
       </ReportTop>
