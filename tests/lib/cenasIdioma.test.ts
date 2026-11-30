@@ -18,6 +18,7 @@ const CENAS: Record<AnimacaoId, () => Promise<{ criarCena: CriarCena }>> = {
   degradacao: () => import('@/lib/cenas/gerado/degradacao'),
   agroecologia: () => import('@/lib/cenas/gerado/agroecologia'),
   medirCarbono: () => import('@/lib/cenas/gerado/medirCarbono'),
+  unidadesCarbono: () => import('@/lib/cenas/gerado/unidadesCarbono'),
 }
 
 // A 2D context that draws nothing and keeps every string it is asked to draw.

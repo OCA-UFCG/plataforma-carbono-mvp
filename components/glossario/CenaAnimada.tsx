@@ -22,6 +22,7 @@ const CENAS: Record<AnimacaoId, () => Promise<{ criarCena: CriarCena }>> = {
   degradacao: () => import("@/lib/cenas/gerado/degradacao"),
   agroecologia: () => import("@/lib/cenas/gerado/agroecologia"),
   medirCarbono: () => import("@/lib/cenas/gerado/medirCarbono"),
+  unidadesCarbono: () => import("@/lib/cenas/gerado/unidadesCarbono"),
 };
 
 // Rows of controls the page draws for each scene, known before its chunk
@@ -37,6 +38,7 @@ const LINHAS: Record<AnimacaoId, number> = {
   degradacao: 1,
   agroecologia: 1,
   medirCarbono: 2,
+  unidadesCarbono: 2,
 };
 
 // Extra lines the step buttons wrap to in the Glossário's 1057px column
