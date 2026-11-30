@@ -31,7 +31,6 @@ import {
   stepAnswer,
   stockCards,
   territoryIndicators,
-  type PairCard,
 } from '@/lib/territorios/storyText'
 import { areaParts, formatNumber } from '@/lib/territorios/storyValues'
 import { isPartial, scopePhrase, territoryNames } from '@/lib/territorios/territoryNames'
@@ -261,19 +260,10 @@ function StockBody({ territory, type, response, script, variant, map }: {
   )
 }
 
-/** A card per hectare's color: the anchor green, as drawn, and the territory's the emission red where its trees lançaram. */
-function perHaColor(key: PairCard['key'], kind: 'removal' | 'emission'): string {
-  if (key === 'biome') return FLUX_FIGURE_COLORS.biome
-  return kind === 'emission' ? CLASS_TAG_COLORS.emission.text : FLUX_FIGURE_COLORS.here
-}
-
 /**
- * The Fluxo tab (Figma 19591:12828, 19591:13723): the balance of the areas
- * with trees with its class, the tree cover bar (StepChart), then the carbon
- * per hectare with trees beside the Caatinga's under their question, 16
- * apart. The cards per hectare are left out where neither way won and where
- * the territory and the biome went opposite ways (fluxCards). Where GFW maps
- * no trees, the answer says so in place of all of it.
+ * The Fluxo tab: the balance of the areas with trees with its class, then
+ * what they tiraram and lançaram, the balance's two parcels (StepChart). Where
+ * GFW maps no trees, the answer says so in place of both.
  */
 function FluxBody({ territory, type, response, script, variant, map }: {
   territory: TerritoryPayload
@@ -290,7 +280,7 @@ function FluxBody({ territory, type, response, script, variant, map }: {
     return <div className="territorios-resposta">{sentence && <p className="territorios-resposta-frase">{sentence}</p>}{map}</div>
   }
 
-  const { balance, perHa } = cards
+  const { balance } = cards
   const kind = balance.kind
   return (
     <>
@@ -305,11 +295,6 @@ function FluxBody({ territory, type, response, script, variant, map }: {
       />
       {map}
       {response && <StepChart theme="fluxo" response={response} territory={territory} type={type} variant={variant} />}
-      {kind && perHa && (
-        <Section title={CHART_SCRIPT.fluxo.perHaTitle} text={perHa.text} className="tg-section--pair">
-          <KpiPair cards={perHa.cards.map((card) => ({ ...card, color: perHaColor(card.key, kind) }))} />
-        </Section>
-      )}
     </>
   )
 }

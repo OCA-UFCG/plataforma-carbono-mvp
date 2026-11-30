@@ -325,20 +325,29 @@ export const CHART_SCRIPT = {
     balanceLabel: 'Saldo das áreas com árvores',
     /** The balance's class tag, as the map legend names the two classes. */
     tag:          { removal: 'Tirou carbono do ar', emission: 'Lançou carbono no ar' },
-    coverTitle:   'Quanto da área tem árvores?',
-    coverText:    'Parte da área coberta por árvores, de 0% a 100%.',
-    /** The bar as a screen reader reads it: "Paraíba: 19% da área com árvores. Caatinga: 27%." */
-    coverDescription: (name: string, share: string, biome: string | null) =>
-      `${name}: ${share} da área com árvores.${biome === null ? '' : ` Caatinga: ${biome}.`}`,
-    perHaTitle:   'Quanto carbono em cada hectare com árvores?',
-    /** Under the question, by which way the trees' carbon went. */
-    perHaText:    {
-      removal:  'Toneladas de CO₂e tirados do ar por hectare com árvores.',
-      emission: 'Toneladas de CO₂e lançados no ar por hectare com árvores.',
+    /** Over each bar, as the class tag names the two ways. */
+    parcel:       { removal: 'Tirou do ar', emission: 'Lançou no ar' },
+    /** After a figure, "de" after millions and billions: "740 mil t de CO₂e", "88,1 milhões de t de CO₂e". */
+    parcelUnit:   (figure: string) => (/(lhão|lhões)$/.test(figure) ? 'de t de CO₂e' : 't de CO₂e'),
+    /** The chart as a screen reader reads it: "Tirou do ar: 740 mil toneladas de CO₂e. Lançou no ar: 280 mil toneladas de CO₂e." */
+    parcelsDescription: (removals: string, emissions: string) => {
+      const tonnes = (figure: string) => `${figure} ${/(lhão|lhões)$/.test(figure) ? 'de ' : ''}toneladas de CO₂e`
+      return `Tirou do ar: ${tonnes(removals)}. Lançou no ar: ${tonnes(emissions)}.`
     },
-    perHaUnit:    't/ha',
-    /** Under each figure per hectare, the territory's and the Caatinga's. */
-    perHaCaption: 'de CO₂e por hectare com árvores',
+    /**
+     * Under the bars, what the data leave out: Harris et al. (2021) count only
+     * the taller, closed vegetation, here the share of the area it covers
+     * ("13% de Campina Grande").
+     */
+    extent: (share: string | null, of: string) =>
+      `O dado conta só as áreas com árvores de mais de 5 m e copas cobrindo mais de 30% do chão${share === null ? '' : `, ${share} ${of}`}. `
+      + 'A vegetação mais baixa ou mais aberta da Caatinga fica fora deste saldo.',
+    /** Closes the balance's caption: the balance per hectare with trees, by which way it went, and the Caatinga's where it went the same way. */
+    perHa: {
+      removal:  (here: string) => `Em cada hectare com árvores, o saldo foi de ${here} t de CO₂e tiradas do ar.`,
+      emission: (here: string) => `Em cada hectare com árvores, o saldo foi de ${here} t de CO₂e lançadas no ar.`,
+      biome:    (biome: string) => `Na Caatinga, foi de ${biome} t de CO₂e.`,
+    },
   },
   /**
    * The Uso da terra tab (Figma 19591:12316, 19591:13217): its cards and the
@@ -565,7 +574,7 @@ export function storyScript(copy: TerritoriosCopy) {
       // The tab's figures are its cards (CHART_SCRIPT.fluxo); the answer
       // only says when no trees were mapped.
       fluxo: {
-        /** Under the balance, before the answer: "de toneladas de CO₂e". */
+        /** Under the balance, before the answer: "de t de CO₂e". */
         unit:      (tonnes: string) => fill(fluxo.unidade, { toneladas: tonnes }),
         removal:   fluxo.respostaRemocao,
         emission:  fluxo.respostaEmissao,

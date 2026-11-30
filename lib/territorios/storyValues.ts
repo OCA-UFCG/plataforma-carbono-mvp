@@ -171,8 +171,6 @@ export interface FluxMetrics {
   /** Never negative. */
   magnitudeMg:   number
   perForestHaMg: number
-  /** null when the answer carries no region area to divide by. */
-  forestSharePct: number | null
 }
 
 /** Null when GFW maps no forest in the territory. */
@@ -188,7 +186,6 @@ export function fluxMetrics(data: FluxThemeData): FluxMetrics | null {
     direction,
     magnitudeMg:    neutral ? 0 : flux.magnitude,
     perForestHaMg:  neutral ? 0 : flux.magnitude / data.forestAreaHa,
-    forestSharePct: data.regionAreaHa > 0 ? Math.min(100, (data.forestAreaHa / data.regionAreaHa) * 100) : null,
   }
 }
 
@@ -270,12 +267,6 @@ export function rainComparison(valueMm: number, meanMm: number): RainComparison 
 /** Reference stock per hectare with stock data, t C/ha; null without stock. */
 export function stockDensity(report: StockReport): number | null {
   return report.totalTc > 0 && report.areaHa > 0 ? report.totalTc / report.areaHa : null
-}
-
-/** Percent (0..100) of the region inside the GFW forest extent; null without a region area. */
-export function forestSharePct(data: FluxThemeData): number | null {
-  if (!(data.regionAreaHa > 0) || !(data.forestAreaHa >= 0)) return null
-  return Math.min(100, (data.forestAreaHa / data.regionAreaHa) * 100)
 }
 
 /** Signed Mg CO2e per hectare of GFW forest, negative for a removal; null without forest. */
@@ -455,11 +446,10 @@ export function biomeFluxDirection(perHaMg: number): FluxMetrics['direction'] {
   return perHaMg < 0 ? 'removal' : 'emission'
 }
 
-/** Null when GFW maps no forest in the territory, or the answer carries no region area. */
+/** Null when GFW maps no forest in the territory. */
 export function fluxChart(data: FluxThemeData, territory: TerritoryPayload): FluxChart | null {
   const m = fluxMetrics(data)
-  const share = forestSharePct(data)
-  if (!m || share === null) return null
+  if (!m) return null
 
   const biomePerHa = territory.biome.fluxPerForestHaMg
   let perForestHa: FluxChart['perForestHa'] = null
@@ -471,8 +461,11 @@ export function fluxChart(data: FluxThemeData, territory: TerritoryPayload): Flu
     }
   }
 
+  const { removalsMgCo2: removals, emissionsMgCo2e: emissions } = data
+  const measured = typeof removals === 'number' && typeof emissions === 'number' && (removals > 0 || emissions > 0)
   return {
-    forestShare: { here: share, reference: territory.biome.forestSharePct },
+    parcels: measured ? { removals, emissions } : null,
+    countedSharePct: data.regionAreaHa > 0 ? Math.min(100, (data.forestAreaHa / data.regionAreaHa) * 100) : null,
     perForestHa,
   }
 }

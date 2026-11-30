@@ -252,13 +252,12 @@ describe('Territórios palette', () => {
 
   it('takes the flux classes and the flux figures of the frames', () => {
     // Figma 19591:12828: the map legend's two classes, the borders of the
-    // class tags; the tree cover's fill and figure in the removal teal; the
-    // cards per hectare in the anchor green.
+    // class tags; the balance in the ink where neither way won.
     expect(FLUX_COLORS).toEqual({ removal: '#2a8f8f', emission: '#c0392b' })
-    expect(FLUX_FIGURE_COLORS).toEqual({ neutral: '#001d27', cover: '#1b6464', here: '#587c22', biome: '#587c22' })
+    expect(FLUX_FIGURE_COLORS).toEqual({ neutral: '#001d27' })
   })
 
-  it('reads the flux figures and the tree cover bar at 3:1 on the page, and the balance\'s classes at text contrast', () => {
+  it('reads the flux figures and the bars of the chart at 3:1 on the page, and the balance\'s classes at text contrast', () => {
     // 66 and 56 px bold numbers, the bar's 22 px bold figure and its 31 px
     // fill: large text and graphics. The balance takes its tag's text color.
     for (const [name, color] of Object.entries(FLUX_FIGURE_COLORS)) {

@@ -298,7 +298,7 @@ describe('StepIcon', () => {
 })
 
 const NO_BIOME: BiomeReference = {
-  stockTotalTc: null, stockDensityTcHa: null, forestSharePct: null, fluxPerForestHaMg: null,
+  stockTotalTc: null, stockDensityTcHa: null, fluxPerForestHaMg: null,
   nativeSharePct: null, nativeSeries: null, fireBurnedSharePct: null, fireRecurrenceSharesPct: null,
   fireAnnualMeanSharePct: null, rainMeanMm: null,
 }
@@ -536,13 +536,20 @@ function stock(data: StockData): ThemeResponse {
 
 type FluxData = Extract<ThemeData, { theme: 'fluxo' }>
 
-// Paraíba and Campina Grande, as the API returned them on 2026-11-29: the
-// flux the two Fluxo frames draw (Figma 19591:12828, 19591:13723).
-const PB_FLUX: FluxData = { theme: 'fluxo', totalMgCo2e: -52_762_971.71, forestAreaHa: 997_279.51, regionAreaHa: 5_236_069.74 }
-const CG_FLUX: FluxData = { theme: 'fluxo', totalMgCo2e: -459_753.72, forestAreaHa: 7_925.97, regionAreaHa: 59_144.75 }
+// Paraíba and Campina Grande, as the API returned them on 2026-11-30.
+const PB_FLUX: FluxData = {
+  theme: 'fluxo', totalMgCo2e: -52_762_971.71, emissionsMgCo2e: 35_386_473.13, removalsMgCo2: 88_149_444.85,
+  forestAreaHa: 997_279.51, regionAreaHa: 5_236_069.74,
+}
+const CG_FLUX: FluxData = {
+  theme: 'fluxo', totalMgCo2e: -459_753.72, emissionsMgCo2e: 279_960.30, removalsMgCo2: 739_714.02,
+  forestAreaHa: 7_925.97, regionAreaHa: 59_144.75,
+}
+/** Campina Grande had its trees lançado more than they tiraram. */
+const CG_EMISSION: FluxData = { ...CG_FLUX, totalMgCo2e: 120_400, emissionsMgCo2e: 400_000, removalsMgCo2: 279_600 }
 
-/** The Caatinga's tree cover and flux per hectare of trees (precomputed.json). */
-const FLUX_BIOME: BiomeReference = { ...NO_BIOME, forestSharePct: 26.777871129590096, fluxPerForestHaMg: -68.1317101317378 }
+/** The Caatinga's flux per hectare of trees (precomputed.json). */
+const FLUX_BIOME: BiomeReference = { ...NO_BIOME, fluxPerForestHaMg: -68.1317101317378 }
 const PARAIBA_FLUX_PAYLOAD: TerritoryPayload = { ...PARAIBA, biome: FLUX_BIOME }
 const CAMPINA_GRANDE_FLUX_PAYLOAD: TerritoryPayload = { ...CAMPINA_GRANDE, biome: FLUX_BIOME }
 
@@ -1206,17 +1213,15 @@ describe('ThemeStep, Fluxo', () => {
   const fluxStep = (territory: TerritoryPayload, response: ThemeResponse, type = typeOf('municipio')) =>
     html(ThemeStep, { ...STEP, territory, type, step: 'fluxo', load: { kind: 'ready', response } })
 
-  it('lays out the flux of Paraíba as Figma 19591:12828 draws it', () => {
+  it('lays out the flux of Paraíba: the balance, its two parcels and the balance per hectare', () => {
     const markup = fluxStep(PARAIBA_FLUX_PAYLOAD, flux(PB_FLUX), typeOf('estado'))
     expectInOrder(markup, [
-      'As áreas com árvores tiraram ou lançaram carbono do ar?',
+      'Entre 2001 e 2024, as áreas com árvores tiraram ou lançaram carbono do ar?',
       'Saldo das áreas com árvores', 'Tirou carbono do ar', '53', 'milhões',
-      'de toneladas de CO₂e. As áreas com árvores tiraram mais carbono do que lançaram.',
-      'Quanto da área tem árvores?', 'Parte da área coberta por árvores, de 0% a 100%.',
-      'Paraíba', '19', '%', 'Caatinga', '27', '%',
-      'Quanto carbono em cada hectare com árvores?', 'Toneladas de CO₂e tirados do ar por hectare com árvores.',
-      'Paraíba', '53', 't/ha', 'de CO₂e por hectare com árvores',
-      'Caatinga', '68', 't/ha', 'de CO₂e por hectare com árvores',
+      'de t de CO₂e. As áreas com árvores tiraram mais carbono do que lançaram. Em cada hectare com árvores, o saldo foi de 53 t de CO₂e tiradas do ar. Na Caatinga, foi de 68 t de CO₂e.',
+      'Tirou do ar', '88,1 milhões', 'de t de CO₂e', 'Lançou no ar', '35,4 milhões', 'de t de CO₂e',
+      'O dado conta só as áreas com árvores de mais de 5 m e copas cobrindo mais de 30% do chão, 19% da Paraíba. '
+        + 'A vegetação mais baixa ou mais aberta da Caatinga fica fora deste saldo.',
       'Por que o fluxo de carbono importa?',
     ])
     // The balance across the column in its class's color, the class tagged at its top right; read in words.
@@ -1225,114 +1230,95 @@ describe('ThemeStep, Fluxo', () => {
     expect(markup).toContain(
       '<span class="territorios-tag territorios-tag--removal" style="color:#1b6464;background:#e0f1f1;border-color:#2a8f8f">Tirou carbono do ar</span>',
     )
-    // The tree cover: the territory's share as a fill on the 0-100 track, the
-    // Caatinga's as a marker, each figure in its color; a screen reader reads the caption.
-    expect(markup).toContain('<figcaption class="tg-sr">Paraíba: 19% da área com árvores. Caatinga: 27%.</figcaption>')
-    expect(markup).toContain('class="tg-cmp-fill" style="width:19.05%;background:#1b6464"')
-    expect(markup).toContain('--at:26.78%')
-    expect(markup).toContain('Paraíba <b class="tg-cmp-figure" style="color:#1b6464">19</b>%')
-    expect(markup).toContain('Caatinga <b class="tg-cmp-figure" style="color:#001d27">27</b>%')
-    // The cards per hectare in the anchor green, as drawn, under their question, a heading of the tab.
-    expect(markup).toContain('style="color:#587c22" role="img" aria-label="53 toneladas por hectare"')
-    expect(markup).toContain('style="color:#587c22" role="img" aria-label="68 toneladas por hectare"')
-    expect(markup.match(/class="territorios-kpi territorios-kpi--large"/g)).toHaveLength(2)
-    expect(markup).toContain('<h4 class="tg-section-title">Quanto da área tem árvores?</h4>')
-    expect(markup).toContain('<h4 class="tg-section-title">Quanto carbono em cada hectare com árvores?</h4>')
+    // The parcels on one scale, each in its way's color: the larger runs its row; a screen reader reads the caption.
+    expect(markup).toContain(
+      '<figcaption class="tg-sr">Tirou do ar: 88,1 milhões de toneladas de CO₂e. Lançou no ar: 35,4 milhões de toneladas de CO₂e.</figcaption>',
+    )
+    expect(markup).toContain('class="tg-bars-fill" style="width:100%;background:#1b6464"')
+    expect(markup).toContain('class="tg-bars-fill" style="width:40.14%;background:#8f2a20"')
+    expect(markup).toContain('<b class="tg-bars-figure" style="color:#1b6464">88,1 milhões</b> de t de CO₂e</span>')
+    // One question, the tab's, with the period; the bars have none of their own.
+    expect(markup).not.toContain('tg-section-title')
     expect(markup).toContain('Fonte dos dados: Global Forest Watch (Harris et al., 2021)')
-    // The old figure, sentence and bars are not drawn in the frames.
-    expect(markup).not.toContain('tg-step-figure')
-    expect(markup).not.toContain('Cobrem')
-    expect(markup).not.toContain('Parte da área com árvores')
-    expect(markup).not.toContain('Território <b')
-    expect(markup).not.toContain('não analisada')
+    // The tree cover bar and the cards per hectare gave way to the chart.
+    expect(markup).not.toContain('Quanto da área tem árvores?')
+    expect(markup).not.toContain('territorios-kpi--large')
     expect(markup).not.toMatch(/NaN|undefined|Infinity/)
   })
 
-  it('lays out the flux of Campina Grande as Figma 19591:13723 draws it', () => {
+  it('lays out the flux of Campina Grande, in thousands', () => {
     const markup = fluxStep(CAMPINA_GRANDE_FLUX_PAYLOAD, flux(CG_FLUX))
     expectInOrder(markup, [
       'Saldo das áreas com árvores', 'Tirou carbono do ar', '460', 'mil',
-      'toneladas de CO₂e. As áreas com árvores tiraram mais carbono do que lançaram.',
-      'Quanto da área tem árvores?', 'Campina Grande', '13', '%', 'Caatinga', '27', '%',
-      'Quanto carbono em cada hectare com árvores?', 'Toneladas de CO₂e tirados do ar por hectare com árvores.',
-      'Campina Grande (PB)', '58', 't/ha', 'Caatinga', '68', 't/ha',
+      't de CO₂e. As áreas com árvores tiraram mais carbono do que lançaram. Em cada hectare com árvores, o saldo foi de 58 t de CO₂e tiradas do ar. Na Caatinga, foi de 68 t de CO₂e.',
+      'Tirou do ar', '740 mil', 't de CO₂e', 'Lançou no ar', '280 mil', 't de CO₂e',
+      'copas cobrindo mais de 30% do chão, 13% de Campina Grande.',
     ])
     expect(markup).toContain('aria-label="460 mil"')
+    expect(markup).toContain('class="tg-bars-fill" style="width:37.85%;background:#8f2a20"')
+    expect(markup).toContain('<b class="tg-bars-figure" style="color:#8f2a20">280 mil</b> t de CO₂e</span>')
     // "mil toneladas", as pt-BR writes it after "mil" and the Estoque total reads.
-    expect(markup).not.toContain('de toneladas de CO₂e')
+    expect(markup).not.toContain('de t de CO₂e')
     expect(markup).not.toMatch(/NaN|undefined|Infinity/)
   })
 
-  it('tags an emission in its red, and leaves the cards per hectare out where the Caatinga removed', () => {
-    const markup = fluxStep(CAMPINA_GRANDE_FLUX_PAYLOAD, flux({ ...CG_FLUX, totalMgCo2e: 120_400 }))
+  it('tags an emission in its red, and leaves the balance per hectare out where the Caatinga removed', () => {
+    const markup = fluxStep(CAMPINA_GRANDE_FLUX_PAYLOAD, flux(CG_EMISSION))
     expectInOrder(markup, [
       'Saldo das áreas com árvores', 'Lançou carbono no ar', '120', 'mil',
-      'toneladas de CO₂e. As áreas com árvores lançaram mais carbono do que tiraram.',
-      'Quanto da área tem árvores?', 'Campina Grande', '13', '%',
+      't de CO₂e. As áreas com árvores lançaram mais carbono do que tiraram.',
+      'Tirou do ar', '280 mil', 'Lançou no ar', '400 mil',
     ])
     expect(markup).toContain(
       '<span class="territorios-tag territorios-tag--emission" style="color:#8f2a20;background:#f8e5e2;border-color:#c0392b">Lançou carbono no ar</span>',
     )
     expect(markup).toContain('style="color:#8f2a20" role="img" aria-label="120 mil"')
-    expect(markup).not.toContain('Quanto carbono em cada hectare com árvores?')
-    expect(markup).not.toContain('territorios-kpi--large')
+    expect(markup).toContain('class="tg-bars-fill" style="width:69.9%;background:#1b6464"')
+    expect(markup).toContain('class="tg-bars-fill" style="width:100%;background:#8f2a20"')
+    expect(markup).not.toContain('Em cada hectare com árvores')
   })
 
-  it('says per hectare what an emission put in the air, in its red, where the biome has no figure', () => {
-    const markup = fluxStep({ ...CAMPINA_GRANDE, biome: { ...FLUX_BIOME, fluxPerForestHaMg: null } }, flux({ ...CG_FLUX, totalMgCo2e: 120_400 }))
-    expectInOrder(markup, [
-      'Quanto carbono em cada hectare com árvores?', 'Toneladas de CO₂e lançados no ar por hectare com árvores.',
-      'Campina Grande (PB)', '15', 't/ha', 'de CO₂e por hectare com árvores',
-    ])
-    expect(markup).toContain('style="color:#8f2a20" role="img" aria-label="15 toneladas por hectare"')
-    expect(markup.match(/class="territorios-kpi territorios-kpi--large"/g)).toHaveLength(1)
-    expect(markup).not.toContain('tirados do ar')
+  it('says per hectare what an emission put in the air where the biome has no figure, without the Caatinga', () => {
+    const markup = fluxStep({ ...CAMPINA_GRANDE, biome: { ...FLUX_BIOME, fluxPerForestHaMg: null } }, flux(CG_EMISSION))
+    expect(markup).toContain('lançaram mais carbono do que tiraram. Em cada hectare com árvores, o saldo foi de 15 t de CO₂e lançadas no ar.</p>')
+    expect(markup).not.toContain('Na Caatinga')
   })
 
-  it('states an equilibrium in the ink, with no class and no cards per hectare', () => {
-    const markup = fluxStep(CAMPINA_GRANDE_FLUX_PAYLOAD, flux({ ...CG_FLUX, totalMgCo2e: 0.4 }))
+  it('states an equilibrium in the ink, with no class and no balance per hectare', () => {
+    const markup = fluxStep(CAMPINA_GRANDE_FLUX_PAYLOAD, flux({ ...CG_FLUX, totalMgCo2e: 0.4, emissionsMgCo2e: 500.4, removalsMgCo2: 500 }))
     expectInOrder(markup, [
-      'Saldo das áreas com árvores', '0', 'toneladas de CO₂e. As áreas com árvores tiraram e lançaram no ar a mesma quantidade de carbono.',
-      'Quanto da área tem árvores?',
+      'Saldo das áreas com árvores', '0', 't de CO₂e. As áreas com árvores tiraram e lançaram no ar a mesma quantidade de carbono.',
+      'Tirou do ar', 'Lançou no ar',
     ])
     expect(markup).toContain('style="color:#001d27" role="img" aria-label="0"')
     expect(markup).not.toContain('territorios-tag')
-    expect(markup).not.toContain('Quanto carbono em cada hectare com árvores?')
+    expect(markup).not.toContain('Em cada hectare com árvores')
   })
 
-  it('says no trees were mapped, with no card and no bar, where GFW maps none or has no pixel', () => {
+  it('says no trees were mapped, with no card and no chart, where GFW maps none or has no pixel', () => {
     for (const response of [flux({ ...CG_FLUX, forestAreaHa: 0 }), flux(null)]) {
       const markup = fluxStep(CAMPINA_GRANDE_FLUX_PAYLOAD, response)
       expect(markup).toContain('Não há áreas com árvores mapeadas aqui.')
       expect(markup).not.toContain('territorios-kpi')
-      expect(markup).not.toContain('tg-cmp')
-      expect(markup).not.toContain('Quanto da área tem árvores?')
-      expect(markup).not.toContain('Quanto carbono em cada hectare com árvores?')
+      expect(markup).not.toContain('tg-bars')
       expect(markup).toContain('Fonte dos dados: Global Forest Watch (Harris et al., 2021)')
       expect(markup).not.toMatch(/NaN|undefined|Infinity/)
     }
   })
 
-  it('gives the biome its own bar without a marker and one card per hectare, never the Caatinga against itself', () => {
+  it('gives the biome its parcels and its balance per hectare, never the Caatinga against itself', () => {
     const markup = fluxStep({ ...BIOMA, biome: FLUX_BIOME }, flux(PB_FLUX), typeOf('bioma'))
-    expectInOrder(markup, [
-      'Saldo das áreas com árvores', '53', 'milhões',
-      'Quanto da área tem árvores?', 'Caatinga', '19', '%',
-      'Quanto carbono em cada hectare com árvores?', 'Caatinga', '53', 't/ha',
-    ])
-    expect(markup).toContain('<figcaption class="tg-sr">Caatinga: 19% da área com árvores.</figcaption>')
-    expect(markup).not.toContain('tg-cmp-marker')
-    expect(markup).not.toContain('>27<')
-    expect(markup.match(/class="territorios-kpi territorios-kpi--large"/g)).toHaveLength(1)
-    expect(markup).not.toContain('aria-label="68 toneladas por hectare"')
+    expectInOrder(markup, ['Saldo das áreas com árvores', '53', 'milhões', '88,1 milhões', '35,4 milhões'])
+    expect(markup).toContain('o saldo foi de 53 t de CO₂e tiradas do ar.</p>')
+    expect(markup).not.toContain('Na Caatinga')
     expect(markup).not.toMatch(/NaN|undefined|Infinity/)
   })
 
-  it('draws the bar without a marker where the biome has no tree cover', () => {
-    const markup = fluxStep({ ...CAMPINA_GRANDE, biome: { ...FLUX_BIOME, forestSharePct: null } }, flux(CG_FLUX))
-    expect(markup).toContain('<figcaption class="tg-sr">Campina Grande: 13% da área com árvores.</figcaption>')
-    expect(markup).not.toContain('tg-cmp-marker')
-    expectInOrder(markup, ['Quanto carbono em cada hectare com árvores?', 'Campina Grande (PB)', '58', 'Caatinga', '68'])
+  it('keeps the balance alone for an answer computed before the parcels', () => {
+    const before: FluxData = { theme: 'fluxo', totalMgCo2e: CG_FLUX.totalMgCo2e, forestAreaHa: CG_FLUX.forestAreaHa, regionAreaHa: CG_FLUX.regionAreaHa }
+    const markup = fluxStep(CAMPINA_GRANDE_FLUX_PAYLOAD, flux(before))
+    expect(markup).toContain('aria-label="460 mil"')
+    expect(markup).not.toContain('tg-bars')
   })
 })
 

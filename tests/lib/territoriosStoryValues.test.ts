@@ -40,7 +40,7 @@ import type { BiomeReference, FireThemeData, NativeShareYear, TerritoryPayload }
 const yearly = (values: number[]): NativeShareYear[] => values.map((sharePct, i) => ({ year: 1985 + i, sharePct }))
 
 const NO_BIOME: BiomeReference = {
-  stockTotalTc: 4_160_240_473, stockDensityTcHa: null, forestSharePct: null, fluxPerForestHaMg: null,
+  stockTotalTc: 4_160_240_473, stockDensityTcHa: null, fluxPerForestHaMg: null,
   nativeSharePct: null, nativeSeries: null, fireBurnedSharePct: 12, fireRecurrenceSharesPct: null, fireAnnualMeanSharePct: null,
   rainMeanMm: null,
 }
@@ -60,7 +60,6 @@ const territory: TerritoryPayload = {
 const BIOME: BiomeReference = {
   stockTotalTc:      4_160_240_473.1142607,
   stockDensityTcHa:  55.098642014364884,
-  forestSharePct:    26.777871129590096,
   fluxPerForestHaMg: -68.1317101317378,
   nativeSharePct:    { '1985': 74.06124587380222, '2025': 62.59887178552211 },
   nativeSeries:      yearly([
@@ -95,16 +94,6 @@ describe('fluxMetrics', () => {
   it('reads a total that prints as zero as equilibrium', () => {
     expect(fluxMetrics({ theme: 'fluxo', totalMgCo2e: 0.4, forestAreaHa: 10, regionAreaHa: 20 })?.direction).toBe('neutral')
     expect(fluxMetrics({ theme: 'fluxo', totalMgCo2e: 0.5, forestAreaHa: 10, regionAreaHa: 20 })?.direction).toBe('emission')
-  })
-
-  it('divides the forest by the region the reduction weighed, capped at 100%', () => {
-    expect(fluxMetrics({ theme: 'fluxo', totalMgCo2e: -120, forestAreaHa: 3, regionAreaHa: 6 })?.forestSharePct).toBe(50)
-    expect(fluxMetrics({ theme: 'fluxo', totalMgCo2e: -120, forestAreaHa: 6.000001, regionAreaHa: 6 })?.forestSharePct).toBe(100)
-  })
-
-  it('has no forest share when the answer carries no region area', () => {
-    // An answer cached before regionAreaHa existed would otherwise print "cobre 0,0%".
-    expect(fluxMetrics({ theme: 'fluxo', totalMgCo2e: -120, forestAreaHa: 3, regionAreaHa: 0 })?.forestSharePct).toBeNull()
   })
 
   it('is null without mapped forest', () => {
@@ -360,14 +349,11 @@ describe('comparison with the Caatinga', () => {
 
   it('compares the flux per hectare of forest only when the territory and the biome go the same way', () => {
     const removal = fluxChart({ theme: 'fluxo', totalMgCo2e: -461_632.34, forestAreaHa: 7_967.42, regionAreaHa: 59_298.67 }, withBiome)!
-    expect(removal.forestShare.here).toBeCloseTo(13.44, 2)
-    expect(removal.forestShare.reference).toBe(BIOME.forestSharePct)
     expect(removal.perForestHa?.here).toBeCloseTo(57.94, 2)
     expect(removal.perForestHa?.reference).toBeCloseTo(68.13, 2)
 
     const emission = fluxChart({ theme: 'fluxo', totalMgCo2e: 1_200, forestAreaHa: 100, regionAreaHa: 2_000 }, withBiome)!
     expect(emission.perForestHa).toBeNull()
-    expect(emission.forestShare.here).toBe(5)
 
     const balance = fluxChart({ theme: 'fluxo', totalMgCo2e: 0.4, forestAreaHa: 100, regionAreaHa: 2_000 }, withBiome)!
     expect(balance.perForestHa).toBeNull()
@@ -375,6 +361,18 @@ describe('comparison with the Caatinga', () => {
     const evenBiome = { ...withBiome, biome: { ...BIOME, fluxPerForestHaMg: 0 } }
     expect(fluxChart({ theme: 'fluxo', totalMgCo2e: -120, forestAreaHa: 3, regionAreaHa: 6 }, evenBiome)?.perForestHa).toBeNull()
     expect(fluxChart({ theme: 'fluxo', totalMgCo2e: 0, forestAreaHa: 0, regionAreaHa: 6 }, withBiome)).toBeNull()
+  })
+
+  it('carries the two parcels of the balance, and none in an answer computed before them', () => {
+    const base = { theme: 'fluxo' as const, totalMgCo2e: -459_753.72, forestAreaHa: 7_925.97, regionAreaHa: 59_144.75 }
+    expect(fluxChart({ ...base, emissionsMgCo2e: 279_960.30, removalsMgCo2: 739_714.02 }, withBiome)?.parcels)
+      .toEqual({ removals: 739_714.02, emissions: 279_960.30 })
+    expect(fluxChart(base, withBiome)?.parcels).toBeNull()
+    // The share of the area the model counts, capped at 100% and null without a region area.
+    expect(fluxChart(base, withBiome)?.countedSharePct).toBeCloseTo(13.4, 1)
+    expect(fluxChart({ ...base, forestAreaHa: 60_000 }, withBiome)?.countedSharePct).toBe(100)
+    expect(fluxChart({ ...base, regionAreaHa: 0 }, withBiome)?.countedSharePct).toBeNull()
+    expect(fluxChart({ ...base, emissionsMgCo2e: 0, removalsMgCo2: 0 }, withBiome)?.parcels).toBeNull()
   })
 
   it('counts every native code in the land use chart, the campestre ones too', () => {

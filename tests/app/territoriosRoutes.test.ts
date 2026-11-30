@@ -76,7 +76,7 @@ describe('GET /api/territorios/territorio', () => {
     expect(body.biome.fireBurnedSharePct).toBeGreaterThan(0)
     expect(body.biome.fireBurnedSharePct).toBeLessThan(100)
     // Every comparison of the story has its Caatinga value in the payload.
-    for (const key of ['stockDensityTcHa', 'forestSharePct', 'rainMeanMm']) expect(body.biome[key], key).toBeGreaterThan(0)
+    for (const key of ['stockDensityTcHa', 'rainMeanMm']) expect(body.biome[key], key).toBeGreaterThan(0)
     expect(body.biome.fluxPerForestHaMg).toBeLessThan(0)
     expect(Object.keys(body.biome.nativeSharePct)).toEqual(['1985', '2025'])
     expect(Object.keys(body.biome.fireRecurrenceSharesPct)).toEqual(['never', 'once', 'twoToFour', 'fivePlus'])

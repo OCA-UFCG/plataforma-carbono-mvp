@@ -130,6 +130,9 @@ export function storyTheme(id: ThemeId): StoryTheme {
  */
 export const FLUX_COARSE_ABOVE_HA = 15_000_000
 export const FLUX_COARSE_SCALE_M = 100
+/** The two parcels of the net flux (Harris et al., 2021): what the trees lançaram and what they tiraram. */
+export const FLUX_EMISSIONS_LAYER_ID = 'gfw_emissions'
+export const FLUX_REMOVALS_LAYER_ID = 'gfw_removals'
 
 /**
  * Below this area the rain series is read at a point from the start: one

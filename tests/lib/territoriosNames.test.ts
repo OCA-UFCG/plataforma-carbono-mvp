@@ -14,7 +14,7 @@ const assentamento = typeOf('assentamento')
 const biomaType = typeOf('bioma')
 
 const NO_BIOME: BiomeReference = {
-  stockTotalTc: null, stockDensityTcHa: null, forestSharePct: null, fluxPerForestHaMg: null,
+  stockTotalTc: null, stockDensityTcHa: null, fluxPerForestHaMg: null,
   nativeSharePct: null, nativeSeries: null, fireBurnedSharePct: null, fireRecurrenceSharesPct: null,
   fireAnnualMeanSharePct: null, rainMeanMm: null,
 }

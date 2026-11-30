@@ -3,9 +3,9 @@
 // nothing to compare with, so the single row is the Caatinga.
 
 import { useId } from 'react'
-import ComparisonBar from './charts/ComparisonBar'
 import CompositionBar, { CompositionTable, type CompositionRow } from './charts/CompositionBar'
 import LevelsBar, { type Level } from './charts/LevelsBar'
+import PairBars from './charts/PairBars'
 import RainClassBar from './charts/RainClassBar'
 import RecurrenceTable from './charts/RecurrenceTable'
 import Section from './charts/Section'
@@ -19,7 +19,6 @@ import {
   CLASS_TAG_COLORS,
   FIRE_COLORS,
   FIRE_YEAR_COLOR,
-  FLUX_FIGURE_COLORS,
   LAND_USE_LINE_COLORS,
   RAIN_COLORS,
   STOCK_POOL_COLORS,
@@ -43,14 +42,13 @@ import {
   rainPeriod,
   rainiestYear,
   printedReading,
-  shareFigure,
   stockChart,
   stockComposition,
   tonnesFigure,
 } from '@/lib/territorios/storyValues'
 import { measuredInsideBiome, territoryNames, type TerritoryNames } from '@/lib/territorios/territoryNames'
 import type {
-  Comparison,
+  FluxChart,
   FireChart,
   LandUseChart,
   NativeShareYear,
@@ -397,28 +395,29 @@ function FireRecurrence({ chart, names, alone, withBar }: {
 }
 
 /**
- * How much of the area has trees (Figma 19591:12828, 19591:13723): the
- * territory's share as a fill on a track from 0 to 100%, the Caatinga's as a
- * marker, each named with its figure. The biome alone has no marker.
+ * What the areas with trees tiraram and lançaram, the two parcels of the
+ * balance, one bar under the other on one scale. The tab's question names
+ * the period and the balance's card the unit, so the bars stand without a
+ * question of their own.
  */
-function TreeCover({ share, names, alone }: {
-  share: Comparison
-  names: TerritoryNames
-  alone: boolean
+function FluxParcels({ parcels, countedSharePct, names }: {
+  parcels:         NonNullable<FluxChart['parcels']>
+  countedSharePct: number | null
+  names:           TerritoryNames
 }) {
   const t = CHART_SCRIPT.fluxo
-  const reference = alone ? null : share.reference
+  const bar = (way: 'removal' | 'emission', value: number) => {
+    const figure = tonnesFigure(value)
+    return { name: t.parcel[way], value, figure: { value: figure, unit: t.parcelUnit(figure) }, color: CLASS_TAG_COLORS[way].text }
+  }
   return (
-    <Section title={t.coverTitle} text={t.coverText} className="tg-section--cover">
-      <ComparisonBar
-        here={{ name: names.name, value: share.here }}
-        reference={reference === null ? null : { name: CHART_SCRIPT.biome, value: reference }}
-        max={100}
-        format={(pct) => ({ value: shareFigure(pct), unit: '%' })}
-        color={FLUX_FIGURE_COLORS.cover}
-        description={t.coverDescription(names.name, formatShare(share.here), reference === null ? null : formatShare(reference))}
+    <>
+      <PairBars
+        bars={[bar('removal', parcels.removals), bar('emission', parcels.emissions)]}
+        description={t.parcelsDescription(tonnesFigure(parcels.removals), tonnesFigure(parcels.emissions))}
       />
-    </Section>
+      <p className="tg-section-note">{t.extent(countedSharePct === null ? null : formatShare(countedSharePct), names.of)}</p>
+    </>
   )
 }
 
@@ -462,14 +461,13 @@ export default function StepChart({
       return <StockComposition parts={parts} />
     }
 
-    // Figma 19591:12828 and 19591:13723: the tree cover, between the tab's
-    // balance and its cards per hectare (StepContent). Where GFW maps no
-    // trees, the answer says so in place of all three.
+    // The balance's two parcels, under the tab's balance (StepContent). Where
+    // GFW maps no trees, the answer says so in place of both.
     case 'fluxo': {
       const data = dataOf(response, 'fluxo')
       const chart = data && fluxChart(data, territory)
-      if (!chart) return null
-      return <TreeCover share={chart.forestShare} names={territoryNames(territory, type)} alone={alone} />
+      if (!chart?.parcels) return null
+      return <FluxParcels parcels={chart.parcels} countedSharePct={chart.countedSharePct} names={territoryNames(territory, type)} />
     }
 
     // Figma 19591:12316 and 19591:13217: the chart under the tab's cards

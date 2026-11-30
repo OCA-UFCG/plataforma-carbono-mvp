@@ -46,7 +46,6 @@ const yearly = (values: number[]): NativeShareYear[] => values.map((sharePct, i)
 const BIOME: BiomeReference = {
   stockTotalTc:      4_160_240_473.1142607,
   stockDensityTcHa:  55.098642014364884,
-  forestSharePct:    26.777871129590096,
   fluxPerForestHaMg: -68.1317101317378,
   nativeSharePct:    { '1985': 74.06124587380222, '2025': 62.59887178552211 },
   nativeSeries:      yearly([
@@ -229,7 +228,7 @@ describe('stepAnswer', () => {
         sentence: '',
       },
       // The figures are the tab's cards (fluxCards below).
-      fluxo: { question: 'As áreas com árvores tiraram ou lançaram carbono do ar?', sentence: '' },
+      fluxo: { question: 'Entre 2001 e 2024, as áreas com árvores tiraram ou lançaram carbono do ar?', sentence: '' },
       // The figures are the tab's cards (landUseCards below).
       uso: { question: 'Como estava a cobertura vegetal nativa?', sentence: '' },
       // The figures are the tab's cards (fireCards below).
@@ -305,7 +304,7 @@ describe('stepAnswer', () => {
   it('leaves the flux to its cards wherever trees were mapped, whichever way it went, and says where none were', () => {
     for (const totalMgCo2e of [0.4, 1_230, -1_230]) {
       expect(step('fluxo', CG, municipio, answer({ theme: 'fluxo', totalMgCo2e, forestAreaHa: 100, regionAreaHa: 2_000 })))
-        .toEqual({ question: 'As áreas com árvores tiraram ou lançaram carbono do ar?', sentence: '' })
+        .toEqual({ question: 'Entre 2001 e 2024, as áreas com árvores tiraram ou lançaram carbono do ar?', sentence: '' })
     }
     expect(step('fluxo', CG, municipio, answer({ theme: 'fluxo', totalMgCo2e: -1_230, forestAreaHa: 0, regionAreaHa: 2_000 })))
       .toMatchObject({ sentence: 'Não há áreas com árvores mapeadas aqui.' })
@@ -518,62 +517,46 @@ describe('fluxCards', () => {
   const flux = (totalMgCo2e: number, forestAreaHa = 100, regionAreaHa = 2_000) =>
     answer({ theme: 'fluxo', totalMgCo2e, forestAreaHa, regionAreaHa })
   const paraiba = payload({ recorteId: 'estados', featureId: 'paraiba', featureName: 'Paraíba', context: undefined, caatingaSharePct: 92.7 })
-  const perHaCard = (key: 'here' | 'biome', label: string, value: string) =>
-    ({ key, label, value, unit: 't/ha', caption: 'de CO₂e por hectare com árvores' })
   const label = 'Saldo das áreas com árvores'
 
-  it('gives Campina Grande its balance and class, and its carbon per hectare beside the Caatinga\'s (Figma 19591:13723)', () => {
+  it('gives Campina Grande its balance and class, closing with the balance per hectare beside the Caatinga\'s', () => {
     expect(cards(CG, municipio, CG_ANSWERS.fluxo)).toEqual({
       balance: {
         label, kind: 'removal', tag: 'Tirou carbono do ar', value: '462', unit: 'mil',
-        caption: 'toneladas de CO₂e. As áreas com árvores tiraram mais carbono do que lançaram.',
-      },
-      perHa: {
-        text:  'Toneladas de CO₂e tirados do ar por hectare com árvores.',
-        cards: [perHaCard('here', 'Campina Grande (PB)', '58'), perHaCard('biome', 'Caatinga', '68')],
+        caption: 't de CO₂e. As áreas com árvores tiraram mais carbono do que lançaram. '
+          + 'Em cada hectare com árvores, o saldo foi de 58 t de CO₂e tiradas do ar. Na Caatinga, foi de 68 t de CO₂e.',
       },
     })
   })
 
-  it('reads millions "de toneladas" (Figma 19591:12828)', () => {
-    // Paraíba as the API returned it on 2026-11-29.
-    const out = cards(paraiba, typeOf('estado'), flux(-52_762_971.71, 997_279.51, 5_236_069.74))!
-    expect(out.balance).toEqual({
-      label, kind: 'removal', tag: 'Tirou carbono do ar', value: '53', unit: 'milhões',
-      caption: 'de toneladas de CO₂e. As áreas com árvores tiraram mais carbono do que lançaram.',
-    })
-    expect(out.perHa!.cards.map((c) => [c.label, c.value])).toEqual([['Paraíba', '53'], ['Caatinga', '68']])
-  })
-
-  it('tags an emission, and leaves the cards per hectare out where the Caatinga removed', () => {
-    const out = cards(CG, municipio, flux(1_230))!
-    expect(out.balance).toEqual({
-      label, kind: 'emission', tag: 'Lançou carbono no ar', value: '1,2', unit: 'mil',
-      caption: 'toneladas de CO₂e. As áreas com árvores lançaram mais carbono do que tiraram.',
-    })
-    expect(out.perHa).toBeNull()
-  })
-
-  it('says per hectare what an emission put in the air where the biome has no figure, the territory\'s card alone', () => {
-    const out = cards(payload({ biome: { ...BIOME, fluxPerForestHaMg: null } }), municipio, flux(1_230))!
-    expect(out.perHa).toEqual({
-      text:  'Toneladas de CO₂e lançados no ar por hectare com árvores.',
-      cards: [perHaCard('here', 'Campina Grande (PB)', '12')],
-    })
-  })
-
-  it('gives the biome one card per hectare, its own', () => {
+  it('leaves the Caatinga out of the balance per hectare on the biome and without its figure', () => {
     const caatinga = payload({ recorteId: 'bioma', featureName: 'Bioma Caatinga', context: undefined })
-    expect(cards(caatinga, bioma, CG_ANSWERS.fluxo)!.perHa!.cards).toEqual([perHaCard('here', 'Caatinga', '58')])
+    expect(cards(caatinga, bioma, CG_ANSWERS.fluxo)!.balance.caption).toMatch(/de 58 t de CO₂e tiradas do ar\.$/)
+    expect(cards(payload({ biome: { ...BIOME, fluxPerForestHaMg: null } }), municipio, flux(1_230))!.balance.caption)
+      .toMatch(/lançaram mais carbono do que tiraram\. Em cada hectare com árvores, o saldo foi de 12 t de CO₂e lançadas no ar\.$/)
   })
 
-  it('states an equilibrium without a class, and without cards per hectare', () => {
-    const out = cards(CG, municipio, flux(0.4))!
-    expect(out.balance).toEqual({
-      label, kind: null, tag: null, value: '0',
-      caption: 'toneladas de CO₂e. As áreas com árvores tiraram e lançaram no ar a mesma quantidade de carbono.',
+  it('reads millions "de toneladas"', () => {
+    // Paraíba as the API returned it on 2026-11-29.
+    expect(cards(paraiba, typeOf('estado'), flux(-52_762_971.71, 997_279.51, 5_236_069.74))!.balance).toEqual({
+      label, kind: 'removal', tag: 'Tirou carbono do ar', value: '53', unit: 'milhões',
+      caption: 'de t de CO₂e. As áreas com árvores tiraram mais carbono do que lançaram. '
+        + 'Em cada hectare com árvores, o saldo foi de 53 t de CO₂e tiradas do ar. Na Caatinga, foi de 68 t de CO₂e.',
     })
-    expect(out.perHa).toBeNull()
+  })
+
+  it('tags an emission, without the balance per hectare where the Caatinga removed', () => {
+    expect(cards(CG, municipio, flux(1_230))!.balance).toEqual({
+      label, kind: 'emission', tag: 'Lançou carbono no ar', value: '1,2', unit: 'mil',
+      caption: 't de CO₂e. As áreas com árvores lançaram mais carbono do que tiraram.',
+    })
+  })
+
+  it('states an equilibrium without a class', () => {
+    expect(cards(CG, municipio, flux(0.4))!.balance).toEqual({
+      label, kind: null, tag: null, value: '0',
+      caption: 't de CO₂e. As áreas com árvores tiraram e lançaram no ar a mesma quantidade de carbono.',
+    })
   })
 
   it('has no cards without trees, without data, nor while the theme loads', () => {

@@ -168,11 +168,11 @@ export const TERRITORIOS_FLUXO = defineCopy({
     `"Resposta · Parte da área" (com e sem comparação), ${SUMMARY_FIELDS}`,
   ),
   fields: {
-    pergunta: line('Pergunta', 'As áreas com árvores tiraram ou lançaram carbono do ar?'),
+    pergunta: line('Pergunta', 'Entre 2001 e 2024, as áreas com árvores tiraram ou lançaram carbono do ar?'),
     // The balance's card (Figma 19591:12828): the scale word beside the
     // number, then the unit in words and the answer, as its caption.
     unidade: line('Número · Unidade', '{toneladas} de CO₂e', {
-      toneladas: '"toneladas", "de toneladas" ou "tonelada", conforme o número',
+      toneladas: '"t" ou "de t", conforme o número',
     }),
     respostaRemocao: line('Resposta · Remoção', 'As áreas com árvores tiraram mais carbono do que lançaram.'),
     respostaEmissao: line('Resposta · Emissão', 'As áreas com árvores lançaram mais carbono do que tiraram.'),

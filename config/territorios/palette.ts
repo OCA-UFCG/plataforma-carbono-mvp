@@ -132,19 +132,12 @@ export const FLUX_COLORS = {
 } as const
 
 /**
- * The Fluxo tab's figures (Figma 19591:12828, 19591:13723). The balance takes
- * its class tag's text color (CLASS_TAG_COLORS), the ink where neither way
- * won; the tree cover's fill and figure the removal teal, whichever way the
- * flux went, since the bar measures the trees; the cards per hectare the
- * anchor green, as the frames draw them, the territory's taking the emission
- * red where its trees lançaram. The Caatinga's marker on the bar is
- * REFERENCE_COLOR.
+ * The Fluxo tab's figures. The balance takes its class tag's text color
+ * (CLASS_TAG_COLORS), the ink where neither way won; each bar of the chart
+ * and its figure, the text color of its own way.
  */
 export const FLUX_FIGURE_COLORS = {
   neutral: '#001d27',
-  cover:   '#1b6464',
-  here:    '#587c22',
-  biome:   '#587c22',
 } as const
 
 /**

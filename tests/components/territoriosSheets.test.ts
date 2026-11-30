@@ -33,7 +33,7 @@ const ring = (west: number, south: number, east: number, north: number) =>
   [[west, south], [east, south], [east, north], [west, north], [west, south]]
 
 const NO_BIOME: BiomeReference = {
-  stockTotalTc: null, stockDensityTcHa: null, forestSharePct: null, fluxPerForestHaMg: null,
+  stockTotalTc: null, stockDensityTcHa: null, fluxPerForestHaMg: null,
   nativeSharePct: null, nativeSeries: null, fireBurnedSharePct: null, fireRecurrenceSharesPct: null,
   fireAnnualMeanSharePct: null, rainMeanMm: null,
 }
