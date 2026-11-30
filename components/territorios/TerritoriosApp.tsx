@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic'
 import { usePathname } from 'next/navigation'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { DOWNLOAD_TRIGGER_ID } from './DownloadMenu'
 import { TabNav } from './PanelNav'
 import ReportActions, { type LocationBadge } from './ReportActions'
@@ -66,6 +66,12 @@ export interface TerritoriosAppProps {
   initialRecorte: string
   initialFeicao:  string
   initialEtapa:   string
+  /**
+   * The site footer, rendered by the page. On a desktop screen the report's
+   * content column scrolls on its own and ends with it, while the page's own
+   * footer hides (territorios-relatorio.css).
+   */
+  footer?:        ReactNode
 }
 
 /**
@@ -132,7 +138,7 @@ function stateFromQuery(params: URLSearchParams): { type: TerritoryType | null; 
  * the report (Figma 19254:37325). Each change of screen is an entry in the
  * browser's history; a change of tab replaces the current one.
  */
-export default function TerritoriosApp({ initialRecorte, initialFeicao, initialEtapa }: TerritoriosAppProps) {
+export default function TerritoriosApp({ initialRecorte, initialFeicao, initialEtapa, footer }: TerritoriosAppProps) {
   const pathname = usePathname()
   const script = useStoryScript()
   const [type, setType] = useState<TerritoryType | null>(() => typeOf(initialRecorte))
@@ -152,6 +158,8 @@ export default function TerritoriosApp({ initialRecorte, initialFeicao, initialE
 
   const sectionRef = useRef<HTMLElement | null>(null)
   const reportRef = useRef<HTMLDivElement | null>(null)
+  /** The report's content column, which scrolls on its own on a desktop screen. */
+  const columnRef = useRef<HTMLDivElement | null>(null)
   const bandHeadingRef = useRef<HTMLHeadingElement | null>(null)
   const schedulerRef = useRef<Scheduler | null>(null)
   /** Set when the visitor changes screen, since the control they used unmounts with the old one. */
@@ -375,10 +383,13 @@ export default function TerritoriosApp({ initialRecorte, initialFeicao, initialE
   const changeTerritory = () => (type?.recorteId === BIOMA_RECORTE_ID ? changeType() : goTo(type, ''))
 
   /**
-   * A new tab opens with the report's top right under what sticks at the top
-   * of the screen when the visitor had scrolled past it.
+   * A new tab opens at its top: the content column back at its start where it
+   * scrolls on its own, and the report's top right under what sticks at the
+   * top of the screen when the page had scrolled past it.
    */
   function scrollToReport() {
+    const column = columnRef.current
+    if (column && column.scrollTop > 0) column.scrollTop = 0
     const report = reportRef.current
     if (report && report.getBoundingClientRect().top < topClearance(report)) {
       report.scrollIntoView({ block: 'start', behavior: 'instant' })
@@ -545,21 +556,25 @@ export default function TerritoriosApp({ initialRecorte, initialFeicao, initialE
 
       {/* The report runs from edge to edge (Figma 19591:12020): the open tab
           and the buttons between tabs in the content column, the map in the
-          column beside it, from the tabs down to the footer. */}
+          column beside it. On a desktop screen the content column scrolls on
+          its own and ends with the site footer, as the prototype draws it. */}
       {screen === 'story' && type && payload && (
         <div ref={reportRef} className="territorios-relatorio">
-          <div className="territorios-relatorio-conteudo">
-            <ThemeStep
-              key={tab}
-              step={tab}
-              territory={payload}
-              type={type}
-              load={isTheme(tab) ? loads[tab] : LOADING}
-              expired={expired}
-              onRetry={() => { if (isTheme(tab)) retryTheme(tab) }}
-              mapYears={mapYears}
-            />
-            {stepNav}
+          <div ref={columnRef} className="territorios-relatorio-rolagem">
+            <div className="territorios-relatorio-conteudo">
+              <ThemeStep
+                key={tab}
+                step={tab}
+                territory={payload}
+                type={type}
+                load={isTheme(tab) ? loads[tab] : LOADING}
+                expired={expired}
+                onRetry={() => { if (isTheme(tab)) retryTheme(tab) }}
+                mapYears={mapYears}
+              />
+              {stepNav}
+            </div>
+            {footer && <div className="territorios-relatorio-rodape">{footer}</div>}
           </div>
           {/* The one MapLibre instance of the report, kept mounted across the tabs. */}
           {/* A region, not an aside: a named aside inside the section's region

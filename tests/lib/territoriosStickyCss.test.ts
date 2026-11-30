@@ -69,14 +69,18 @@ describe('the Territórios band stuck at the top', () => {
     expect(mediaRule('territorios.css', '(max-width: 859px)', ':root')['--topo-fixo']).toBe('var(--header-height, 0px)')
   })
 
-  // A scroll padding on <html> would also cover the block itself: focusing
+  // A scroll padding would also cover what sticks inside it: focusing
   // "Baixar"'s menu, a tab or a header link would scroll the page under them
-  // (final review, 2026-11-30). The margin goes on what scrolls under the
-  // block instead.
+  // (final review, 2026-11-30), and the buttons between tabs would scroll
+  // their column. The margin goes on what scrolls under them instead.
   it('keeps a control focused under the block clear of it, the block\'s own controls left where they are', () => {
-    expect(read('territorios-relatorio.css')).not.toMatch(/scroll-padding-top/)
+    expect(read('territorios-relatorio.css')).not.toMatch(/scroll-padding/)
+    // The report scrolls in its own column, whose top is already under the block.
     expect(
-      mediaRule('territorios-relatorio.css', '(min-width: 860px)', '.territorios-topo--fixo ~ *,\n  .territorios-topo--fixo ~ * *')['scroll-margin-top'],
+      mediaRule(
+        'territorios-relatorio.css', '(min-width: 860px)',
+        '.territorios-topo--fixo ~ :not(.territorios-relatorio),\n  .territorios-topo--fixo ~ :not(.territorios-relatorio) *',
+      )['scroll-margin-top'],
     ).toBe('var(--topo-fixo)')
     expect(
       mediaRule('territorios-relatorio.css', '(min-width: 860px)', '.territorios-topo--fixo ~ * .territorios-escolha-cartao')['scroll-margin-top'],
@@ -86,5 +90,53 @@ describe('the Territórios band stuck at the top', () => {
   it('brings the report\'s top under the block after a change of tab, at every width', () => {
     expect(rule('territorios-relatorio.css', '.territorios-relatorio')['scroll-margin-top']).toBe('var(--topo-fixo)')
     expect(() => mediaRule('territorios-relatorio.css', '(min-width: 860px)', '.territorios-relatorio')).toThrow()
+  })
+})
+
+// Option B of the design (2026-11-30), as the prototype draws it: on a
+// desktop screen the report is one screen high, its content column scrolls on
+// its own with the site footer at its end, and the map fills its column.
+describe('the Territórios report scrolling in its own column', () => {
+  const B = 'screen and (min-width: 860px)'
+
+  it('fills the screen under the site header with the block and the two columns', () => {
+    const section = mediaRule('territorios-relatorio.css', B, '.territorios-secao:has(> .territorios-relatorio)')
+    expect(section.display).toBe('flex')
+    expect(section['flex-direction']).toBe('column')
+    expect(section.height).toBe('calc(100vh - var(--header-height, 0px))')
+    const report = mediaRule('territorios-relatorio.css', B, '.territorios-secao > .territorios-relatorio')
+    expect(report.flex).toBe('1')
+    expect(report['min-height']).toBe('0')
+    expect(report['grid-template-rows']).toBe('minmax(0, 1fr)')
+  })
+
+  it('scrolls the content column, not the page, and fills the map column with the map', () => {
+    const column = mediaRule('territorios-relatorio.css', B, '.territorios-relatorio-rolagem')
+    expect(column['overflow-y']).toBe('auto')
+    // The containing block of what it holds absolutely positioned (the
+    // screen-reader tables of the charts), or that overflows the page instead.
+    expect(column.position).toBe('relative')
+    const map = mediaRule('territorios-relatorio.css', B, '.territorios-relatorio-mapa > .territorios-mapa:not(.territorios-mapa--tela-cheia)')
+    expect(map.position).toBe('relative')
+    expect(map.top).toBe('auto')
+    expect(map.height).toBe('100%')
+  })
+
+  it('runs the column, and the footer at its end, from the page\'s left edge, keeping the map\'s width', () => {
+    const report = mediaRule('territorios-relatorio.css', B, '.territorios-secao > .territorios-relatorio')
+    expect(report['padding-left']).toBe('0')
+    expect(report['--relatorio-margem']).toBe('max(clamp(16px, 5.6vw, 80px), calc((100vw - var(--container-max)) / 2))')
+    expect(report['grid-template-columns']).toBe('minmax(0, 1fr) clamp(320px, calc((100% - var(--relatorio-margem)) * 0.42), 640px)')
+    expect(mediaRule('territorios-relatorio.css', B, '.territorios-relatorio-conteudo')['padding-left']).toBe('var(--relatorio-margem)')
+  })
+
+  it('moves the site footer to the end of the column on a desktop screen only', () => {
+    expect(rule('territorios-relatorio.css', '.territorios-relatorio-rodape').display).toBe('none')
+    expect(mediaRule('territorios-relatorio.css', B, '.territorios-relatorio-rodape').display).toBe('block')
+    expect(mediaRule('territorios-relatorio.css', B, 'main:has(.territorios-relatorio) ~ footer').display).toBe('none')
+  })
+
+  it('stops a control reached with Tab above the buttons stuck at the foot of the column', () => {
+    expect(mediaRule('territorios-relatorio.css', B, '.territorios-etapa-painel *')['scroll-margin-bottom']).toBe('120px')
   })
 })

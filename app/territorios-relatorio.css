@@ -256,8 +256,8 @@ button.territorios-selo:focus-visible {
   flex: none;
 }
 
-/* The report (19591:12020; spec, call 1): one page scroll, the content column
-   beside the map column. The map column is clamp(320px, 42%, 640px) of the
+/* The report (19591:12020): the content column beside the map column; on a
+   desktop screen the content column scrolls on its own (below). The map column is clamp(320px, 42%, 640px) of the
    row less its left gutter, which gives the frames' 570 at 1436 and leaves the
    content its 754. The gutter is the band's: clamp(16px, 5.6vw, 80px), and on
    a screen wider than the band's container, the container's left edge. */
@@ -267,6 +267,12 @@ button.territorios-selo:focus-visible {
   padding-left: max(clamp(16px, 5.6vw, 80px), calc((100% - var(--container-max)) / 2));
   /* A change of tab brings the report's top under what sticks at the top. */
   scroll-margin-top: var(--topo-fixo);
+}
+
+/* What scrolls on a desktop screen: the content column and, at its end, the
+   site footer. */
+.territorios-relatorio-rolagem {
+  min-width: 0;
 }
 
 /* "Coluna de conteúdo": 40 above, 32 before the map, 24 under the buttons
@@ -280,17 +286,22 @@ button.territorios-selo:focus-visible {
   padding: 40px 32px 24px 0;
 }
 
-/* The map column on #e6eaeb, from the tabs down to the footer, at least a
-   screen high so the page keeps its height while the map is in fullscreen. */
+/* The site footer at the end of the content column, on a desktop screen only
+   (below); elsewhere the page's own footer stays. */
+.territorios-relatorio-rodape {
+  display: none;
+}
+
+/* The map column on #e6eaeb, at least a screen high so the page keeps its
+   height while the map is in fullscreen. */
 .territorios-relatorio-mapa {
   min-width: 0;
   min-height: calc(100vh - var(--topo-fixo));
   background: var(--am-100);
 }
 
-/* The map stays in view while the content column scrolls past it, under what
-   sticks at the top (spec, call 1). Fullscreen lifts it out
-   (territorios-mapa.css). */
+/* The map stays in view while the page scrolls past it, under what sticks at
+   the top. Fullscreen lifts it out (territorios-mapa.css). */
 .territorios-relatorio-mapa > .territorios-mapa:not(.territorios-mapa--tela-cheia) {
   position: sticky;
   top: var(--topo-fixo);
@@ -319,14 +330,6 @@ button.territorios-selo:focus-visible {
   grid-column: 1 / -1;
 }
 
-/* A control reached with Tab stops above the buttons stuck over the column,
-   not under them. */
-@media (min-width: 860px) {
-  html:has(.territorios-abas-nav) {
-    scroll-padding-bottom: 120px;
-  }
-}
-
 /* On a desktop the band and the tabs stay under the site header while the
    page scrolls (ReportTop): over the report and the chooser, whose maps'
    controls go up to 3, and under the site header and the fullscreen map (50)
@@ -342,14 +345,76 @@ button.territorios-selo:focus-visible {
      it. The margin goes on what scrolls under the block, not as a scroll
      padding on <html>, which would cover the block too: focusing "Baixar"'s
      menu, a tab or a header link would then scroll the page under them. */
-  .territorios-topo--fixo ~ *,
-  .territorios-topo--fixo ~ * * {
+  .territorios-topo--fixo ~ :not(.territorios-relatorio),
+  .territorios-topo--fixo ~ :not(.territorios-relatorio) * {
     scroll-margin-top: var(--topo-fixo);
   }
 
   /* The confirmation keeps its 16 px of air (territorios-escolha.css). */
   .territorios-topo--fixo ~ * .territorios-escolha-cartao {
     scroll-margin-top: calc(var(--topo-fixo) + 16px);
+  }
+}
+
+/* Option B of the design (2026-11-30), as the redesign's prototype draws it:
+   on a desktop screen the report is one screen high under the site header,
+   the band and the tabs; the content column scrolls on its own, with the site
+   footer at its end, and the map fills the column beside it. A screen only:
+   printed, the page flows as before. */
+@media screen and (min-width: 860px) {
+  .territorios-secao:has(> .territorios-relatorio) {
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - var(--header-height, 0px));
+  }
+
+  /* The gutter moves into the content column, so the column and the footer
+     at its end run from the page's left edge. With no page scroll, 100vw is
+     the row's width, and the map keeps its 42% of the row less the gutter. */
+  .territorios-secao > .territorios-relatorio {
+    --relatorio-margem: max(clamp(16px, 5.6vw, 80px), calc((100vw - var(--container-max)) / 2));
+    flex: 1;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) clamp(320px, calc((100% - var(--relatorio-margem)) * 0.42), 640px);
+    padding-left: 0;
+  }
+
+  /* Relative: what the column holds absolutely positioned (the charts' bars
+     and grids, their screen-reader tables) scrolls with it; contained by the
+     page instead, it would stretch the page and bring its scroll back. */
+  .territorios-relatorio-rolagem {
+    position: relative;
+    overflow-y: auto;
+  }
+
+  .territorios-relatorio-conteudo {
+    padding-left: var(--relatorio-margem);
+  }
+
+  .territorios-relatorio-rodape {
+    display: block;
+  }
+
+  main:has(.territorios-relatorio) ~ footer {
+    display: none;
+  }
+
+  .territorios-relatorio-mapa {
+    min-height: 0;
+  }
+
+  .territorios-relatorio-mapa > .territorios-mapa:not(.territorios-mapa--tela-cheia) {
+    position: relative;
+    top: auto;
+    height: 100%;
+  }
+
+  /* A control reached with Tab stops above the buttons stuck at the foot of
+     the column, not under them. A margin on the tab's own content, not a
+     scroll padding on the column, which would cover those buttons too. */
+  .territorios-etapa-painel * {
+    scroll-margin-bottom: 120px;
   }
 }
 
