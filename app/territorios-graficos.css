@@ -122,6 +122,127 @@
   color: var(--foreground, #292829);
 }
 
+/* LevelsBar (Figma 19591:12454): a row per region, its name in Inter Medium
+   13/20 and 12 from the bar; the bar 22 high inside a 1 px outline, its
+   levels side by side, a level of any share at least 2 wide. Rows 10 apart;
+   the bar runs to the column's edge, as the Campina Grande frame draws it.
+   The Estoque tab's composition (CompositionBar, Figma 19591:12689) is the
+   same bar across the column, a pool per segment. */
+
+.tg-levels {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 10px 12px;
+  align-items: center;
+}
+
+.tg-levels-row {
+  display: contents;
+}
+
+.tg-levels-name {
+  min-width: 64px;
+  font-family: var(--font-ui, 'Inter'), sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--bg-texto-primario, #001d27);
+}
+
+.tg-levels-bar,
+.tg-composition-bar {
+  display: flex;
+  box-sizing: border-box;
+  height: 22px;
+  min-width: 0;
+  border: 1px solid var(--bg-borda, #526f78);
+  border-radius: 6px;
+  overflow: hidden;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.tg-levels-seg,
+.tg-composition-seg {
+  flex: 1 1 0;
+  min-width: 2px;
+}
+
+/* The report's table (Figma 19591:12454, 19591:12689): the head in Inter
+   Medium 12/16 over a 1 px #bfcace rule, rows 37 high over 1 px #e6eaeb
+   rules, a 14 × 14 swatch 8 before each name, the figures in Rubik Bold
+   16/20 against their column's right edge, as the frames align them. The
+   Estoque tab's composition shares it. */
+
+.territorios-tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--foreground, #292829);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.territorios-tabela th,
+.territorios-tabela td {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--am-100, #e6eaeb);
+  vertical-align: middle;
+}
+
+.territorios-tabela thead th,
+.territorios-tabela thead td {
+  border-bottom-color: var(--am-200, #bfcace);
+}
+
+.territorios-tabela thead th {
+  font-family: var(--font-ui, 'Inter'), sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  text-align: right;
+  color: var(--am-400, #526f78);
+}
+
+.territorios-tabela tbody th {
+  font-weight: 400;
+  text-align: left;
+}
+
+/* 170 of the column's 754, as wide as on a phone the names still fit. */
+.territorios-tabela tbody td {
+  width: 22.5%;
+  padding-left: 16px;
+  font-size: 16px;
+  font-weight: 700;
+  text-align: right;
+  white-space: nowrap;
+  color: var(--bg-texto-primario, #001d27);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* The composition's tonnes, "124 milhões", 194 of the 754 as the Paraíba
+   frame draws them (19591:12689). */
+.territorios-tabela--composicao tbody td:last-child {
+  width: 25.7%;
+}
+
+.territorios-tabela-amostra {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  margin-right: 8px;
+  border: 1px solid var(--bg-borda, #526f78);
+  border-radius: 3px;
+  vertical-align: -2px;
+}
+
+/* The redesigned tabs' charts (Figma 19591:12116): each under its question,
+   Rubik Medium 16/24, and the line that says how to read it, 14/20. The
+   parts of a chart sit 8 apart; the class bar 4 under its text. */
+
 .tg-section {
   display: grid;
   gap: 8px;
