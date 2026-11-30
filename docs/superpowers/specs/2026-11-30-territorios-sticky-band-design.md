@@ -72,3 +72,16 @@ download and share it at hand, wherever they are in a long tab.
 - Exact z-index value within those bounds.
 - Whether the measured height lives on `<html>` or on the section, as long as
   `scroll-padding-top` can read it.
+
+## Decision: one scrollbar (2026-11-30)
+
+Option B (the report's content column scrolling on its own, the site footer at
+its end) was built on PR #202 and reverted the same day. The designer: "mantenha
+uma barra de scroll, deixando o cabeçalho e o mapa fixos", which option A gives:
+the page's one scroll, the band and the tabs stuck under the site header, the
+map sticky beside the content.
+
+The prototype's second scrollbar, the page's, is not part of its design: a
+screen-reader span (`.sr`, absolutely positioned) inside its content column,
+which has no `position: relative`, stretches the page by 440 px of blank space
+at 1436 × 800. With the column positioned, the page stops scrolling.
