@@ -69,10 +69,22 @@ describe('the Territórios band stuck at the top', () => {
     expect(mediaRule('territorios.css', '(max-width: 859px)', ':root')['--topo-fixo']).toBe('var(--header-height, 0px)')
   })
 
-  it('keeps a focused control clear of the block, without the report adding its own offset on top', () => {
+  // A scroll padding on <html> would also cover the block itself: focusing
+  // "Baixar"'s menu, a tab or a header link would scroll the page under them
+  // (final review, 2026-11-30). The margin goes on what scrolls under the
+  // block instead.
+  it('keeps a control focused under the block clear of it, the block\'s own controls left where they are', () => {
+    expect(read('territorios-relatorio.css')).not.toMatch(/scroll-padding-top/)
     expect(
-      mediaRule('territorios-relatorio.css', '(min-width: 860px)', 'html:has(.territorios-topo--fixo)')['scroll-padding-top'],
+      mediaRule('territorios-relatorio.css', '(min-width: 860px)', '.territorios-topo--fixo ~ *,\n  .territorios-topo--fixo ~ * *')['scroll-margin-top'],
     ).toBe('var(--topo-fixo)')
-    expect(mediaRule('territorios-relatorio.css', '(min-width: 860px)', '.territorios-relatorio')['scroll-margin-top']).toBe('0')
+    expect(
+      mediaRule('territorios-relatorio.css', '(min-width: 860px)', '.territorios-topo--fixo ~ * .territorios-escolha-cartao')['scroll-margin-top'],
+    ).toBe('calc(var(--topo-fixo) + 16px)')
+  })
+
+  it('brings the report\'s top under the block after a change of tab, at every width', () => {
+    expect(rule('territorios-relatorio.css', '.territorios-relatorio')['scroll-margin-top']).toBe('var(--topo-fixo)')
+    expect(() => mediaRule('territorios-relatorio.css', '(min-width: 860px)', '.territorios-relatorio')).toThrow()
   })
 })

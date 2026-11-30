@@ -55,9 +55,11 @@ download and share it at hand, wherever they are in a long tab.
 - `--topo-fixo` becomes the site header plus the measured block (a
   ResizeObserver writes the block's height into a custom property while it is
   mounted), and drops back to the site header alone below 860 px.
-- While the block is stuck, the page reserves its height at the top of the
-  viewport for focus (`scroll-padding-top`), so tabbing never ends under it;
-  the report's own top offset gives way to it so the two do not add up.
+- While the block is stuck, what scrolls under it carries its height as
+  `scroll-margin-top`, so tabbing never ends under it. Not as a
+  `scroll-padding-top` on `<html>`: that would cover the block too, and
+  focusing one of its own controls ("Baixar"'s menu, a tab) or a header link
+  would scroll the page (final review, 2026-11-30).
 - Choosing a tab in the stuck bar brings the new tab's top under the block, as
   the buttons between tabs already do (spec 2026-11-27: "scrolls the content
   to the top"); the focus stays on the tab.

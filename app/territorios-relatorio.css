@@ -265,8 +265,7 @@ button.territorios-selo:focus-visible {
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(320px, 42%, 640px);
   padding-left: max(clamp(16px, 5.6vw, 80px), calc((100% - var(--container-max)) / 2));
-  /* A change of tab brings the report's top under the site's sticky header.
-     On a desktop the page's scroll padding does it instead (below). */
+  /* A change of tab brings the report's top under what sticks at the top. */
   scroll-margin-top: var(--topo-fixo);
 }
 
@@ -339,15 +338,18 @@ button.territorios-selo:focus-visible {
     z-index: 10;
   }
 
-  /* A control reached with Tab, and the report's top after a change of tab,
-     stop under the block, not behind it. */
-  html:has(.territorios-topo--fixo) {
-    scroll-padding-top: var(--topo-fixo);
+  /* A control reached with Tab under the block stops below it, not behind
+     it. The margin goes on what scrolls under the block, not as a scroll
+     padding on <html>, which would cover the block too: focusing "Baixar"'s
+     menu, a tab or a header link would then scroll the page under them. */
+  .territorios-topo--fixo ~ *,
+  .territorios-topo--fixo ~ * * {
+    scroll-margin-top: var(--topo-fixo);
   }
 
-  /* The padding above already clears the block; a margin would add to it. */
-  .territorios-relatorio {
-    scroll-margin-top: 0;
+  /* The confirmation keeps its 16 px of air (territorios-escolha.css). */
+  .territorios-topo--fixo ~ * .territorios-escolha-cartao {
+    scroll-margin-top: calc(var(--topo-fixo) + 16px);
   }
 }
 
