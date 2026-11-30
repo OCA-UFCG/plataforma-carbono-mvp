@@ -143,12 +143,12 @@ describe('ReportBand', () => {
 
 describe('ReportTop', () => {
   it('sticks the band and the tabs as one block on the chooser and the report', () => {
-    const markup = renderToStaticMarkup(createElement(ReportTop, { stuck: true, children: createElement('p', null, 'faixa') }))
+    const markup = html(ReportTop, { stuck: true, children: createElement('p', null, 'faixa') })
     expect(markup).toBe('<div class="territorios-topo territorios-topo--fixo"><p>faixa</p></div>')
   })
 
   it('leaves the gallery\'s band in the page\'s flow', () => {
-    const markup = renderToStaticMarkup(createElement(ReportTop, { stuck: false, children: createElement('p', null, 'faixa') }))
+    const markup = html(ReportTop, { stuck: false, children: createElement('p', null, 'faixa') })
     expect(markup).toBe('<div class="territorios-topo"><p>faixa</p></div>')
   })
 })
