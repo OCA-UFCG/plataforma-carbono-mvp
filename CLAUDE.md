@@ -1,7 +1,5 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
-
 Write code, comments, and documentation in English. Source comments are in English; keep it that way. The one exception is the glossary's scenes: `lib/cenas/fonte/` was ported from a Portuguese package and keeps its Portuguese comments, so a new comment there is written in Portuguese to match its file, as is `lib/cenas/REGRAS_CENAS.md`. The Portuguese prose docs (`DOCUMENTACAO.md`, `README.md`, `REVISAO_TECNICA.md`) stay as-is unless asked.
 
 User-facing UI strings are written in Portuguese first — the product is for a Brazilian audience — and the translated pages carry English beside them (see "Languages" below). An English comment still quotes those strings verbatim when it cites a UI label or a data value (`"Área desenhada"`, `'chuva'`), and keeps the domain terms the codebase uses untranslated (`recorte`, `mata branca`).
@@ -9,12 +7,6 @@ User-facing UI strings are written in Portuguese first — the product is for a 
 ## Commands
 
 ```bash
-npm run dev              # dev server at http://localhost:3000
-npm run build            # production build (standalone output)
-npm run lint             # eslint (flat config, eslint-config-next)
-npm test                 # vitest run (tests/**/*.test.ts, node environment)
-npx vitest run tests/lib/stockReport.test.ts     # a single test file
-npx vitest run -t "case name"                    # a single case by name
 python tests/scripts/test_build_sif.py           # unit tests of scripts/build-sif.py (stdlib unittest)
 npm run contrast         # WCAG contrast check of the 12 monthly accents; runs in CI
 npm run a11y             # axe on scripts/a11y/routes.ts (A11Y_BASE_URL, A11Y_SESSION); runs in CI
@@ -29,7 +21,7 @@ Data/GEE scripts (require the service account credential): `npm run breaks` (Jen
 
 ## Architecture
 
-A single Next.js 16 app (App Router, React 19, strict TS) holding two things in one repo: the institutional marketing pages (`/`) and the Caatinga carbon maps-and-analysis module (`/mapa`). Import alias: `@/*` → repo root.
+One app holding two things: the institutional marketing pages (`/`) and the Caatinga carbon maps-and-analysis module (`/mapa`).
 
 ### Three sibling root layouts, not one shared layout
 
@@ -48,34 +40,19 @@ The ~21 layers are declared in JSON, not in code. That file governs far more tha
 - **Security allowlist**: the `/api/gee/*` routes accept an asset config from the client, but `lib/mapa/geeAllowlist.ts` only admits `id::band` pairs present in `layers.json`. Without it the service account would become a proxy to any Earth Engine asset. Layers with `asset.bandPattern` get their year range expanded into the allowlist at load time — forgetting that yields a 403 when stepping through time.
 - **Behavior branches by block**: `gee.temporal` makes a layer year-navigable; `gee.classify` applies Jenks classification; `gee.stocks` makes a click open the carbon stock report (`lib/mapa/stockReport.ts`) instead of the visible band's statistics. The routes branch on the presence of the block.
 - **Physical scaling**: `multiplier`/`offset`/`validMin`/`validMax` are applied inside `lib/mapa/geeImage.ts` (`buildEeImage`). **Tile, stats, point value and time series must all go through `buildEeImage`** — any path that builds its own `ee.Image` returns raw units and diverges from the map.
-- **Order matters**: vectors sit above rasters, which is what lets a click on a feature compute statistics for the raster beneath it. The store's `layers` is derived by `lib/mapa/layerOrder.ts`: vectors on top in `layers.json` order (the monitoring-site points first, so no polygon recorte covers them), then rasters by the user's theme order and subtheme order (`themeOrder` / `subthemeOrder`, dragged by grips in the sidebar and persisted). Every thematic subtheme is exclusive, so that fixes the order of the visible rasters; the one combination is an `overlay` layer (a Relevo hillshade) over altitude or slope, which sorts ahead of them in the default order so it draws on top. Among vectors, though, order does *not* decide which one a click belongs to: overlapping recortes are resolved by `pickPriority` (higher = finer = wins, `lib/mapa/pickVector.ts`), because `bioma` is the topmost polygon recorte and contains every other one (all but the edges of the municipalities that cross it, which are kept whole: `clippedToBiome: false`), so "topmost wins" would make it swallow every click. Between recortes of one priority, which nest both ways (an APA holds whole settlements, a park lies inside an indigenous land), the smaller feature wins, measured whole on the source GeoJSON (`fullFeatureArea` in `MapView.tsx`): a rendered feature is clipped to its tile, so its area changes with zoom. Order only breaks what is left, equal areas or an area still loading.
-- **Panel navigation**: layers declare only `theme`/`subtheme`; the accordion structure and order live in `config/mapa/groups.ts`, where `exclusive: true` makes a choice replace the previous one in that subtheme.
+- **Order and panel navigation**: layer order, click priority among overlapping vectors and the accordion groups are in `lib/mapa/CLAUDE.md`.
 
 Sensitive configuration never travels from the client: the server resolves `clipId` → geometry in `lib/mapa/clipRegistry.ts` and `layerId` → `stocks` block in `lib/mapa/stocksRegistry.ts`, rejecting with 400 when the id does not match the asset sent.
 
 ### GEE routes
 
-`app/api/gee/{tile,stats,point,timeseries}/route.ts` — all `POST`, Node runtime, `force-dynamic`. Each one: validates input (`lib/mapa/geeValidation.ts`), checks the allowlist, authenticates (`lib/mapa/geeAuth.ts`, with `setDeadline`), builds the image via `buildEeImage`, evaluates with a timeout (`lib/mapa/geeEvaluate.ts`). There is an in-memory per-IP rate limiter (`lib/mapa/rateLimit.ts`) and a server-side `tileUrl` cache with a 90 min TTL (`lib/mapa/tileCache.ts`; the `unmaskValue` flag is part of the cache key, without which the two ESA CCI layers would serve the same tile). Error messages are deliberately generic — they must not leak the credentials path.
+Error messages are deliberately generic — they must not leak the credentials path. Route anatomy, rate limiter and tile cache: `app/api/gee/CLAUDE.md`.
 
 `@google/earthengine` is listed in `serverExternalPackages` in `next.config.ts` (CommonJS with Node-only deps; Turbopack cannot bundle it).
 
-### Map client
-
-`app/(mapa)/mapa/page.tsx` does `dynamic(..., { ssr: false })` on `components/mapa/Mapa.tsx` — MapLibre needs WebGL/`window`. Global state is Zustand (`lib/mapa/store.ts`); `MapView.tsx` owns the map, drawing (mapbox-gl-draw) and click-to-stats; results are cached under `layer:static:geometryHash`.
-
-The platform renders the site header (`SiteHeader` with `account`) and, under it, a row of columns (`Mapa.tsx`, widths in `lib/mapa/layout.ts`): the layer panel, the ficha when open, the map and the results. A column that closes leaves the row, and the map takes its width. `app/(mapa)/layout.tsx` loads `globals.css` before `mapa.css`, so the site's tokens and type classes apply there too.
-
-The first-visit tour (`components/mapa/tour/`, `driver.js`, ported from SEDES's) opens by itself once per browser at desktop width and replays from the "?" in the map controls. Its steps point at `data-tour="…"` attributes, which the panel and control tests pin, all but the map column's `data-tour="map"` (`Mapa.tsx`): renaming that one leaves step 6 without a target unnoticed. Before the first step it opens the panel and the folds marked `data-tour-reveal`. It never touches the map: no layer on, no recorte chosen. To show a changed tour to everyone again, bump the `v1` in `caativar.platformTour.v1.seen` (`tourSteps.ts`).
-
 ### Institutional copy in Contentful
 
-The words of the marketing pages (`/`, `/sobre/*`, `/comunicacao`) come from Contentful, one content type per section or page, each holding a single entry. The types are declared in `lib/content/` with `defineCopy` (`lib/content/site/model.ts`): each field is a `line`, `paragraph`, `text` (paragraphs split on a blank line) or `list` (one item per line), and its value in the code is both the fallback and what seeds a new space. Pages read them with `loadSiteCopy` (`lib/content/site/fetch.ts`); a failed request, a missing entry or an empty required field falls back to the code, field by field. Images, icons, links and interface labels (`"Ver mais"`, `"Plataforma"`) stay in the code, the labels and alt texts in `messages/<locale>.json`, and so does the number of cards in each section.
-
-The landing's hero is the exception: its banners are entries of the `bannerInicio` type, one per banner, photo included (`lib/content/banners.ts`), so editors add, unpublish and reorder them (`order`) without a deploy. `getBanners` reads every published one, drops one missing its title, text or photo, keeps a banner without its button when the button is half filled or its link is neither a site path nor an `https://` address (`lib/content/bannerLink.ts`, the same rule Contentful validates), and falls back to `DEFAULT_BANNERS`, the shipped photos in `public/images/hero/`, when none is usable. The `inicioHero` type it replaced on 2026-11-23 is no longer read or provisioned, but still exists in the space.
-
-Changing a field means changing three things together: the definition in `lib/content/`, the content type in the space (`npm run contentful:provision -- --apply` with `CONTENTFUL_MANAGEMENT_TOKEN`; it never overwrites an existing entry) and, when the copy itself changes, the entry. The entry wins over the code, so new copy committed to `lib/content/` does not reach the page until the entry is updated too. `tests/lib/contentfulSpace.test.ts` runs every copy query against the configured space and fails on a missing type or field. Published edits reach the pages within the hour (`REVALIDATE_SECONDS` in `lib/contentful.ts`).
-
-The Territórios story (`/territorios`) reads its copy the same way: one type per tab of the report's six (Território, Chuva, Uso da terra, Fogo, Estoque, Fluxo), each holding the tab's question, its Caatinga Interativa box and its source, plus the presentation over the gallery (`lib/content/territorios.ts`). The summary and its "Sobre os dados" are gone; their fields stay declared as legacy, since provisioning puts the whole type. The page loads it on the server, and `StoryScriptProvider` (`components/territorios/StoryScriptContext.tsx`) turns it into the script `lib/territorios/storyText.ts` fills, through `storyScript()` in `config/territorios/storyScript.ts`; panels read it with `useStoryScript()`. A copy field may declare placeholders (`line('Pergunta', 'Como mudou a vegetação nativa desde {anoInicial}?', { anoInicial: '…' })`). An entry naming any other placeholder, or leaving a brace unpaired, falls back to the code for that field. The years of each series are always placeholders, so a data update reaches the copy. Interface labels, chart descriptions and the grammar tables stay in `config/territorios/`.
+The marketing pages, the landing banners and the Territórios story read their words from Contentful and fall back to the code field by field (`lib/content/CLAUDE.md`, `lib/territorios/CLAUDE.md`). To change a copy field, use the `contentful-field-change` skill: the entry wins over the code, so copy committed to `lib/content/` alone does not reach the page.
 
 ### Languages (Portuguese and English)
 
@@ -85,10 +62,6 @@ The site speaks Portuguese and, page by page, English. The visitor's choice is t
 - **Interface labels and alt texts** live in `messages/pt.json` and `messages/en.json`; `tests/i18n/messages.test.ts` keeps their keys and placeholders in step. Each root layout's `NextIntlClientProvider` sends the browser only the namespaces its client components read (`i18n/clientMessages.ts`): a new client component that calls `useTranslations` needs its namespace listed there.
 - `<html lang>` stays `pt-BR`; the header, the footer and a translated page's `<main>` declare their own `lang` (`HTML_LANG`).
 - Translated so far: the landing page, Comunicação (its publication pages included), the four Sobre pages and the Glossário. The glossary's terms carry both languages side by side (`lib/glossario/termos.ts`), and its scenes take the language in `opcoes.idioma` (`lib/cenas/REGRAS_CENAS.md`). The Territórios story and the platform are still Portuguese only. A server component reads the language with `getSiteLocale()` (`i18n/siteLocale.ts`).
-
-### Platform theme
-
-The platform wears the site's fixed palette, light only: `config/mapa/platforms.ts::buildSiteTheme` derives the accent tones from the site's brand green with `buildAccent`, and `Mapa.tsx` writes them as the `--acc*` CSS vars inline on its root, so the JS theme stays their single source. Until the redesign the accent was the current month's color, derived from a 40-year NDFI series (`lib/phenology.ts`, `lib/ndfi-series.json`), with a month picker and a dark mode. That machinery no longer reaches the screen, but `npm run contrast` still runs `buildAccent` across 12 months × 2 modes, and the carbon flux inks are still derived against the hardest month. The script also checks the site theme and the report theme, and fails below 4.5:1.
 
 ## Supporting documentation
 

@@ -1,0 +1,3 @@
+# Platform theme
+
+The platform wears the site's fixed palette, light only: `config/mapa/platforms.ts::buildSiteTheme` derives the accent tones from the site's brand green with `buildAccent`, and `Mapa.tsx` writes them as the `--acc*` CSS vars inline on its root, so the JS theme stays their single source. Until the redesign the accent was the current month's color, derived from a 40-year NDFI series (`lib/phenology.ts`, `lib/ndfi-series.json`), with a month picker and a dark mode. That machinery no longer reaches the screen, but `npm run contrast` still runs `buildAccent` across 12 months × 2 modes, and the carbon flux inks are still derived against the hardest month. The script also checks the site theme and the report theme, and fails below 4.5:1.
